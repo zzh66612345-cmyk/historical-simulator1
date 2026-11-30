@@ -6,6 +6,7 @@ def releaseStore = providers.environmentVariable('KEYSTORE_PATH')
 android {
     namespace 'com.historical.simulator'
     compileSdk 35
+    buildToolsVersion '35.0.0'
 
     defaultConfig {
         applicationId 'com.historical.simulator'
