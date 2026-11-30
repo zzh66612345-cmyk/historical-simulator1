@@ -16,7 +16,6 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
-            
         with:
           gradle-version: '8.9'
       - name: Setup Android SDK
@@ -34,8 +33,45 @@ jobs:
           test -n "$KEYSTORE_B64" && test -n "$KEYSTORE_PASSWORD"
           export KEYSTORE_PATH="$RUNNER_TEMP/release.p12"
           printf '%s' "$KEYSTORE_B64" | base64 -d > "$KEYSTORE_PATH"
+          cat > "$RUNNER_TEMP/SigningCheck.java" <<'JAVA'
+          import java.nio.file.*;
+          import java.security.*;
+          class SigningCheck {
+            public static void main(String[] args) throws Exception {
+              String alias = System.getenv("KEY_ALIAS");
+              char[] store = System.getenv("KEYSTORE_PASSWORD").toCharArray();
+              char[] key = System.getenv("KEY_PASSWORD").toCharArray();
+              KeyStore ks = KeyStore.getInstance("PKCS12");
+              try (var in = Files.newInputStream(Path.of(System.getenv("KEYSTORE_PATH")))) {
+                ks.load(in, store);
+              } catch (Exception e) {
+                System.err.println("::error::Cannot open PKCS12: check keystore data and store password.");
+                System.exit(1);
+              }
+              if (alias == null || !ks.isKeyEntry(alias)) {
+                System.err.println("::error::Configured alias is not a key entry.");
+                System.exit(1);
+              }
+              boolean valid = false;
+              try { valid = ks.getKey(alias, key) instanceof PrivateKey; } catch (Exception ignored) {}
+              if (valid) { System.out.println("Signing credentials verified."); return; }
+              try { valid = ks.getKey(alias, store) instanceof PrivateKey; } catch (Exception ignored) {}
+              if (valid) { System.exit(42); }
+              System.err.println("::error::Cannot recover private key with either configured password.");
+              System.exit(1);
+            }
+          }
+          JAVA
+          check_status=0
+          java "$RUNNER_TEMP/SigningCheck.java" || check_status=$?
+          if [ "$check_status" -eq 42 ]; then
+            export KEY_PASSWORD="$KEYSTORE_PASSWORD"
+            echo "Private key verified using store password; using it for this build only."
+          elif [ "$check_status" -ne 0 ]; then
+            exit "$check_status"
+          fi
           sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
-          gradle -p android assembleRelease
+          gradle -p android assembleRelease --stacktrace
           cp android/app/build/outputs/apk/release/app-release.apk historical-simulator.apk
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify historical-simulator.apk
       - uses: actions/upload-artifact@v4
