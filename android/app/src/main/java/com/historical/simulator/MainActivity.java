@@ -1,0 +1,285 @@
+package com.historical.simulator;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.view.View;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.Toast;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
+
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
+
+public final class MainActivity extends Activity {
+    private static final String ASSETS = "file:///android_asset/";
+    private static final Set<String> GAME_FILES = new HashSet<>(Arrays.asList(
+            "index.html", "interface.css", "interface.js", "save-system.js",
+            "icon.svg", "tang-palace.svg", "manifest.webmanifest", "sw.js", "version.json"));
+    private static final int IMPORT_SAVE = 2;
+    private static final int INSTALL_PERMISSION = 3;
+    private static final int EXPORT_SAVE = 4;
+    private static final int MAX_EXPORT_BYTES = 2 * 1024 * 1024;
+
+    private WebView web;
+    private ApkUpdater updater;
+    private ValueCallback<Uri[]> picker;
+    private byte[] pendingExport;
+    private AlertDialog exitDialog;
+    private OnBackInvokedCallback backCallback;
+    private boolean fullscreen = true;
+    private boolean exitRequested;
+
+    @Override
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        if (Build.VERSION.SDK_INT >= 28) {
+            WindowManager.LayoutParams attributes = getWindow().getAttributes();
+            attributes.layoutInDisplayCutoutMode =
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_NEVER;
+            getWindow().setAttributes(attributes);
+        }
+        updater = new ApkUpdater(this);
+        web = new WebView(this);
+        web.setBackgroundColor(0xff181310);
+        web.getSettings().setJavaScriptEnabled(true);
+        web.getSettings().setDomStorageEnabled(true);
+        web.getSettings().setAllowFileAccess(false);
+        web.getSettings().setAllowContentAccess(true);
+        web.getSettings().setBlockNetworkLoads(true);
+        web.addJavascriptInterface(new Bridge(), "NativeGame");
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                return true;
+            }
+
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                String url = request.getUrl().toString();
+                if (!request.isForMainFrame() && url.startsWith("data:image/svg+xml,")) {
+                    // The court roster renders its portraits as inline SVG images.
+                    return null;
+                }
+                if (url.startsWith(ASSETS) && GAME_FILES.contains(url.substring(ASSETS.length()))) {
+                    return null;
+                }
+                return new WebResourceResponse("text/plain", "UTF-8",
+                        new ByteArrayInputStream(new byte[0]));
+            }
+        });
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (picker != null) picker.onReceiveValue(null);
+                picker = callback;
+                Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                        .addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+                try {
+                    startActivityForResult(intent, IMPORT_SAVE);
+                } catch (RuntimeException error) {
+                    picker.onReceiveValue(null);
+                    picker = null;
+                    notifyUser("无法打开存档选择器。");
+                }
+                return true;
+            }
+        });
+        setContentView(web);
+        // Preserve the file origin used by older installed APKs for their localStorage.
+        web.loadUrl(ASSETS + "index.html");
+        applyFullscreen();
+        if (Build.VERSION.SDK_INT >= 33) {
+            backCallback = this::confirmExit;
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    OnBackInvokedDispatcher.PRIORITY_DEFAULT, backCallback);
+        }
+        if (state != null) updater.restorePending(state.getInt("pendingUpdate", 0));
+    }
+
+    private void applyFullscreen() {
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController controller = getWindow().getInsetsController();
+            if (controller == null) return;
+            controller.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            if (fullscreen) controller.hide(WindowInsets.Type.systemBars());
+            else controller.show(WindowInsets.Type.systemBars());
+        } else {
+            int flags = View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                    | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION;
+            getWindow().getDecorView().setSystemUiVisibility(fullscreen ? flags : 0);
+        }
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) applyFullscreen();
+    }
+
+    @Override
+    protected void onPause() {
+        if (!exitRequested) {
+            web.evaluateJavascript("typeof activeGame === 'function' && preferences.autoSave && persistGame()", null);
+        }
+        super.onPause();
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle state) {
+        state.putInt("pendingUpdate", updater.pendingVersion());
+        super.onSaveInstanceState(state);
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (Build.VERSION.SDK_INT >= 33 && backCallback != null) {
+            getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(backCallback);
+        }
+        updater.close();
+        if (picker != null) picker.onReceiveValue(null);
+        web.removeJavascriptInterface("NativeGame");
+        setContentView(new View(this));
+        web.destroy();
+        super.onDestroy();
+    }
+
+    public final class Bridge {
+        @JavascriptInterface
+        public void setFullscreen(boolean enabled) {
+            runOnUiThread(() -> {
+                fullscreen = enabled;
+                applyFullscreen();
+            });
+        }
+
+        @JavascriptInterface
+        public void checkUpdate(boolean manual) {
+            runOnUiThread(() -> updater.check(manual));
+        }
+
+        @JavascriptInterface
+        public void requestExit() {
+            runOnUiThread(MainActivity.this::confirmExit);
+        }
+
+        @JavascriptInterface
+        public void exportSave(String filename, String json) {
+            if (json == null || json.length() > MAX_EXPORT_BYTES) return;
+            byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
+            if (bytes.length > MAX_EXPORT_BYTES) {
+                runOnUiThread(() -> notifyUser("存档过大，无法导出。"));
+                return;
+            }
+            runOnUiThread(() -> openExportPicker(filename, bytes));
+        }
+    }
+
+    private void openExportPicker(String filename, byte[] bytes) {
+        if (pendingExport != null) return;
+        pendingExport = bytes;
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                .setType("application/json").putExtra(Intent.EXTRA_TITLE, filename);
+        try {
+            startActivityForResult(intent, EXPORT_SAVE);
+        } catch (RuntimeException error) {
+            pendingExport = null;
+            notifyUser("无法打开存档导出位置。");
+        }
+    }
+
+    @Override
+    public void onBackPressed() {
+        confirmExit();
+    }
+
+    private void confirmExit() {
+        if (exitRequested || exitDialog != null) return;
+        web.evaluateJavascript("typeof activeGame === 'function' && activeGame()", value -> {
+            if (isFinishing() || isDestroyed() || exitDialog != null) return;
+            boolean active = "true".equals(value);
+            AlertDialog.Builder builder = new AlertDialog.Builder(this)
+                    .setTitle("退出游戏").setNegativeButton("继续游戏", null);
+            if (active) {
+                builder.setMessage("退出前是否保存当前游戏？")
+                        .setPositiveButton("保存并退出", (dialog, which) -> saveThen(this::finishGame))
+                        .setNeutralButton("不保存退出", (dialog, which) -> discardAndFinish());
+            } else {
+                builder.setMessage("确定退出历史模拟器？")
+                        .setPositiveButton("退出", (dialog, which) -> finishGame());
+            }
+            exitDialog = builder.create();
+            exitDialog.setOnDismissListener(dialog -> exitDialog = null);
+            exitDialog.show();
+        });
+    }
+
+    void saveThen(Runnable afterSave) {
+        web.evaluateJavascript("typeof persistGame === 'function' && persistGame({backup:true})", result -> {
+            if (isFinishing() || isDestroyed()) return;
+            if ("true".equals(result)) afterSave.run();
+            else notifyUser("存档失败，操作已暂停。可在存档管理中导出备份。");
+        });
+    }
+
+    private void discardAndFinish() {
+        exitRequested = true;
+        web.evaluateJavascript("if (typeof S !== 'undefined') S = undefined", result -> finishGame());
+    }
+
+    private void finishGame() {
+        exitRequested = true;
+        finishAndRemoveTask();
+    }
+
+    void requestInstallPermission() {
+        Intent intent = new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                Uri.parse("package:" + getPackageName()));
+        startActivityForResult(intent, INSTALL_PERMISSION);
+    }
+
+    @Override
+    protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request == IMPORT_SAVE && picker != null) {
+            picker.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data));
+            picker = null;
+        } else if (request == EXPORT_SAVE) {
+            byte[] bytes = pendingExport;
+            pendingExport = null;
+            if (result == RESULT_OK && bytes != null && data != null && data.getData() != null) {
+                try (OutputStream output = getContentResolver().openOutputStream(data.getData(), "wt")) {
+                    if (output == null) throw new IOException();
+                    output.write(bytes);
+                    notifyUser("已导出存档。");
+                } catch (IOException | SecurityException error) {
+                    notifyUser("导出失败，请选择其他位置重试。");
+                }
+            }
+        } else if (request == INSTALL_PERMISSION) {
+            updater.afterInstallPermission();
+        }
+    }
+
+    void notifyUser(String message) {
+        if (!isFinishing() && !isDestroyed()) Toast.makeText(this, message, Toast.LENGTH_LONG).show();
+    }
+}

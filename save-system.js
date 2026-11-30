@@ -1,0 +1,242 @@
+'use strict';
+
+const SAVE_KEY = 'historySimV1';
+const BACKUP_KEY = 'historySimBackup18';
+const MAX_SAVE_SIZE = 2 * 1024 * 1024;
+let saveQueued = false;
+let lastSavedRaw;
+let autoSaveError = false;
+
+function object(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function requireSave(condition) {
+  if (!condition) throw new Error('存档格式不兼容或已损坏');
+}
+
+function validRows(rows, required, optional = []) {
+  return Array.isArray(rows) && rows.every(row => object(row)
+    && required.every(key => Number.isFinite(row[key]))
+    && optional.every(key => row[key] == null || Number.isFinite(row[key])));
+}
+
+function readSave(raw) {
+  requireSave(typeof raw === 'string' && raw.length <= MAX_SAVE_SIZE);
+  const data = JSON.parse(raw, (key, value) => {
+    requireSave(!['__proto__', 'prototype', 'constructor'].includes(key));
+    requireSave(typeof value !== 'number' || Number.isFinite(value));
+    return value;
+  });
+  if (object(data) && Object.prototype.hasOwnProperty.call(data, 'format')) {
+    requireSave(data.format === 'historical-simulator' && data.schema === 1);
+  }
+  const state = object(data) && Object.prototype.hasOwnProperty.call(data, 'format') ? data.state : data;
+  requireSave(object(state) && typeof state.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(state.date));
+  const date = new Date(state.date + 'T12:00:00Z');
+  requireSave(Number.isFinite(+date) && date.toISOString().slice(0, 10) === state.date);
+  requireSave(Number.isFinite(state.cash) && Number.isFinite(state.grain));
+  requireSave(validRows(state.regions, ['pop', 'army', 'cash', 'grain', 'morale', 'land'],
+    ['silk', 'order', 'births', 'deaths']) && state.regions.length === base.length);
+  requireSave(validRows(state.foreign, ['power', 'relation', 'cash', 'army'], ['population', 'grain'])
+    && state.foreign.length >= nations.length && state.foreign.length <= atlas.foreign.length);
+  requireSave(validRows(state.orders, ['progress']) && Array.isArray(state.history));
+  requireSave(state.people == null || validRows(state.people, ['ability', 'loyalty'], ['born', 'health', 'refDeath']));
+  requireSave(state.armies == null || (validRows(state.armies, ['at', 'size'], ['left', 'total', 'supply', 'training'])
+    && state.armies.every(army => Number.isInteger(army.at) && state.regions[army.at]
+      && (army.to == null || (Number.isInteger(army.to) && state.regions[army.to]
+        && army.total > 0 && Number.isFinite(army.left))))));
+  requireSave(state.events == null || (Array.isArray(state.events) && state.events.every(event => object(event)
+    && (event.region === null || (Number.isInteger(event.region) && state.regions[event.region])))));
+  requireSave(state.wars == null || (Array.isArray(state.wars) && state.wars.every(index =>
+    Number.isInteger(index) && state.foreign[index] && index < 8)));
+  requireSave(state.seenEvents == null || Array.isArray(state.seenEvents));
+  requireSave(state.tax == null || (object(state.tax)
+    && ['rent', 'cloth', 'labor', 'market'].every(key => Number.isFinite(state.tax[key]))));
+  requireSave(state.silk == null || Number.isFinite(state.silk));
+  requireSave(state.report == null || (object(state.report) && ['inc', 'exp'].every(key => state.report[key] == null
+    || (object(state.report[key]) && Object.values(state.report[key]).every(Number.isFinite)))));
+
+  const textFields = [
+    [state.regions, ['name', 'city', 'occupier', 'disaster']],
+    [state.foreign, ['name', 'ruler', 'goal']],
+    [state.people, ['name', 'job', 'group']],
+    [state.armies, ['name']],
+    [state.orders, ['text', 'type']],
+    [state.events, ['id', 'date', 'title', 'detail']]
+  ];
+  for (const [rows, keys] of textFields) {
+    for (const row of rows ?? []) requireSave(keys.every(key => row[key] == null || typeof row[key] === 'string'));
+  }
+  requireSave(state.regions.every(row => typeof row.name === 'string' && typeof row.city === 'string')
+    && state.foreign.every(row => typeof row.name === 'string')
+    && (state.people ?? []).every(row => typeof row.name === 'string'));
+  requireSave(state.history.every(entry => typeof entry === 'string'));
+  requireSave(state.ruler == null || typeof state.ruler === 'string');
+  for (const army of state.armies ?? []) army.to ??= null;
+  return state;
+}
+
+function storedSave(key = SAVE_KEY) {
+  return localStorage.getItem(key);
+}
+
+function syncContinueButton() {
+  try {
+    $('continue-game').hidden = !storedSave();
+  } catch {
+    $('continue-game').hidden = true;
+  }
+}
+
+function activeGame() {
+  return Boolean(S && !$('game').hidden);
+}
+
+function rememberPreviousSave(raw = storedSave()) {
+  if (raw) localStorage.setItem(BACKUP_KEY, raw);
+}
+
+function persistGame({backup = false} = {}) {
+  if (!activeGame()) return true;
+  try {
+    const raw = JSON.stringify(S);
+    requireSave(raw.length <= MAX_SAVE_SIZE);
+    if (backup && raw !== storedSave()) rememberPreviousSave();
+    if (raw !== lastSavedRaw || raw !== storedSave()) localStorage.setItem(SAVE_KEY, raw);
+    lastSavedRaw = raw;
+    autoSaveError = false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function save(manual = true) {
+  if (manual) {
+    const ok = persistGame({backup: true});
+    alert(ok ? '存档成功' : '存档失败，请尝试导出备份。');
+    return ok;
+  }
+  if (saveQueued || !preferences.autoSave) return;
+  saveQueued = true;
+  queueMicrotask(() => {
+    saveQueued = false;
+    if (preferences.autoSave && !persistGame() && !autoSaveError) {
+      autoSaveError = true;
+      announce('自动存档失败，请尝试导出备份。');
+    }
+  });
+}
+
+function load() {
+  const previous = S;
+  const previousArmy = selectedArmy;
+  try {
+    const raw = storedSave();
+    if (!raw) return alert('没有可用存档。');
+    S = readSave(raw);
+    enter();
+    lastSavedRaw = raw;
+  } catch {
+    S = previous;
+    selectedArmy = previousArmy;
+    alert('无法读取当前存档。可在存档管理中恢复或导入备份。');
+  }
+}
+
+function replaceSave(candidate) {
+  const previous = S;
+  const previousArmy = selectedArmy;
+  try {
+    S = candidate;
+    upgrade();
+  } finally {
+    S = previous;
+    selectedArmy = previousArmy;
+  }
+  const raw = JSON.stringify(candidate);
+  requireSave(raw.length <= MAX_SAVE_SIZE);
+  // Prefer the in-memory session when importing over a game that has unsaved turns.
+  const recovery = activeGame() ? JSON.stringify(S) : storedSave();
+  let validRecovery = false;
+  if (recovery) {
+    try {
+      readSave(recovery);
+      validRecovery = true;
+    } catch {
+      // Keep an existing backup if the current slot is damaged.
+    }
+  }
+  if (validRecovery) rememberPreviousSave(recovery);
+  localStorage.setItem(SAVE_KEY, raw);
+  closeSettings();
+  load();
+}
+
+function exportSave(key = SAVE_KEY) {
+  try {
+    const raw = key === SAVE_KEY && activeGame() ? JSON.stringify(S) : storedSave(key);
+    if (!raw) return announce('暂无可导出的存档。');
+    const payload = JSON.stringify({format: 'historical-simulator', schema: 1, state: readSave(raw)});
+    requireSave(payload.length <= MAX_SAVE_SIZE);
+    const filename = '历史模拟器-存档-' + new Date().toISOString().slice(0, 10) + '.json';
+    if (nativeGame?.exportSave) return nativeGame.exportSave(filename, payload);
+    const url = URL.createObjectURL(new Blob([payload], {type: 'application/json'}));
+    const link = Object.assign(document.createElement('a'), {href: url, download: filename});
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    announce('已导出存档。');
+  } catch {
+    announce('导出失败，存档已损坏或超出大小限制。');
+  }
+}
+
+function importSave() {
+  const input = Object.assign(document.createElement('input'), {type: 'file', accept: '.json,application/json'});
+  input.addEventListener('change', async () => {
+    const file = input.files[0];
+    if (!file) return;
+    try {
+      requireSave(file.size <= MAX_SAVE_SIZE);
+      const state = readSave(await file.text());
+      if (confirm('导入此存档并替换当前游戏？')) replaceSave(state);
+    } catch (error) {
+      announce('导入失败。' + error.message);
+    }
+  }, {once: true});
+  input.click();
+}
+
+function restoreBackup() {
+  try {
+    const raw = storedSave(BACKUP_KEY);
+    if (!raw) return announce('暂无可恢复的备份。');
+    const state = readSave(raw);
+    if (confirm('恢复备份并替换当前游戏？')) replaceSave(state);
+  } catch (error) {
+    announce('恢复失败。' + error.message);
+  }
+}
+
+function createBackup() {
+  try {
+    const raw = activeGame() ? JSON.stringify(S) : storedSave();
+    if (!raw) return announce('暂无可备份的存档。');
+    readSave(raw);
+    rememberPreviousSave(raw);
+    announce('已创建本地备份。');
+  } catch {
+    announce('创建备份失败，请尝试导出到文件。');
+  }
+}
+
+function leaveGame() {
+  if (!confirm('返回主菜单？')) return;
+  if (activeGame() && confirm('是否保存当前游戏？') && !persistGame({backup: true})) {
+    alert('存档失败，游戏仍保持打开。');
+    return;
+  }
+  S = undefined;
+  show('menu');
+}

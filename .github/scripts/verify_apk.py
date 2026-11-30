@@ -1,0 +1,46 @@
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+from zipfile import ZipFile
+
+
+parser = argparse.ArgumentParser()
+parser.add_argument("apk", type=Path)
+parser.add_argument("aapt")
+parser.add_argument("--metadata", action="store_true")
+args = parser.parse_args()
+
+version = json.loads(Path("version.json").read_text())
+badging = subprocess.run(
+    [args.aapt, "dump", "badging", str(args.apk)], text=True, check=True, capture_output=True
+).stdout
+package = re.search(r"^package: name='([^']+)' versionCode='([0-9]+)' versionName='([^']+)'", badging, re.M)
+assert package and package.groups() == (
+    "com.historical.simulator", str(version["versionCode"]), version["version"]
+), "APK package name or version differs from the release configuration"
+assert f"application-label:'{version['name']}'" in badging, "APK display name is inconsistent"
+
+with ZipFile(args.apk) as apk:
+    for asset in ("index.html", "interface.css", "interface.js", "save-system.js", "icon.svg",
+                  "tang-palace.svg", "manifest.webmanifest", "sw.js", "version.json"):
+        assert apk.read(f"assets/{asset}") == Path(asset).read_bytes(), f"Incorrect packaged asset: {asset}"
+
+if args.metadata:
+    repository = os.environ["GITHUB_REPOSITORY"]
+    tag = f"v{version['version']}"
+    with args.apk.open("rb") as package_file:
+        checksum = hashlib.file_digest(package_file, "sha256").hexdigest()
+    metadata = {
+        "versionCode": version["versionCode"],
+        "versionName": version["version"],
+        "url": f"https://github.com/{repository}/releases/download/{tag}/{args.apk.name}",
+        "sha256": checksum,
+        "notes": version["notes"],
+    }
+    args.apk.with_name("apk-version.json").write_text(
+        json.dumps(metadata, ensure_ascii=False, indent=2) + "\n"
+    )

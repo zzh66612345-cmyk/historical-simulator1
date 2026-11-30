@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+tag="v$(jq -er .version version.json)"
+title=$(jq -er .name version.json)
+notes=$(jq -er .notes version.json)
+metadata=release/apk-version.json
+apk=release/historical-simulator.apk
+checksum=$(jq -er .sha256 "$metadata")
+printf '%s  %s\n' "$checksum" "$apk" | sha256sum --check
+test "$(jq -er .url "$metadata")" = "https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/historical-simulator.apk"
+
+if status=$(gh release view "$tag" --json isDraft,targetCommitish --jq '[.isDraft,.targetCommitish] | @tsv'); then
+  read -r is_draft target <<< "$status"
+  if [[ "$is_draft" != true ]]; then
+    echo "Release $tag is already published. The existing release is preserved."
+    exit 0
+  fi
+  test "$target" = "$GITHUB_SHA"
+  gh release upload "$tag" "$apk" "$metadata" --clobber
+else
+  gh release create "$tag" "$apk" "$metadata" --draft --target "$GITHUB_SHA" --title "$title" --notes "$notes"
+fi
+
+assets=$(gh release view "$tag" --json assets --jq '.assets | map(.name) | sort | join(" ")')
+test "$assets" = 'apk-version.json historical-simulator.apk'
+gh release edit "$tag" --draft=false --latest

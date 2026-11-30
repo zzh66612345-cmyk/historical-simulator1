@@ -1,0 +1,57 @@
+plugins {
+    id 'com.android.application'
+}
+
+def releaseStore = providers.environmentVariable('KEYSTORE_PATH')
+android {
+    namespace 'com.historical.simulator'
+    compileSdk 35
+    buildToolsVersion '35.0.0'
+
+    defaultConfig {
+        applicationId 'com.historical.simulator'
+        minSdk 26
+        targetSdk 34
+        versionCode 20
+        versionName '2.0'
+    }
+
+    sourceSets {
+        main.assets.srcDir(layout.buildDirectory.dir('generated/simulatorAssets'))
+    }
+
+    signingConfigs {
+        release {
+            if (releaseStore.isPresent()) {
+                storeFile file(releaseStore.get())
+                storeType 'PKCS12'
+                storePassword System.getenv('KEYSTORE_PASSWORD')
+                keyAlias System.getenv('KEY_ALIAS')
+                keyPassword System.getenv('KEY_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig signingConfigs.release
+            minifyEnabled false
+        }
+    }
+}
+
+def syncSimulatorAssets = tasks.register('syncSimulatorAssets', Sync) {
+    from(rootProject.projectDir.parentFile) {
+        include 'index.html', 'interface.css', 'interface.js', 'save-system.js',
+                'icon.svg', 'tang-palace.svg', 'manifest.webmanifest', 'sw.js', 'version.json'
+    }
+    into layout.buildDirectory.dir('generated/simulatorAssets')
+}
+
+tasks.named('preBuild').configure {
+    dependsOn syncSimulatorAssets
+}
+
+dependencies {
+    implementation 'androidx.core:core:1.15.0'
+}
