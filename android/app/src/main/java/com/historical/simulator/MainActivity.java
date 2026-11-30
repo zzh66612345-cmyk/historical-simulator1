@@ -6,6 +6,7 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.view.DisplayCutout;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
@@ -33,7 +34,8 @@ public final class MainActivity extends Activity {
     private static final String ASSETS = "file:///android_asset/";
     private static final Set<String> GAME_FILES = new HashSet<>(Arrays.asList(
             "index.html", "interface.css", "interface.js", "save-system.js",
-            "icon.svg", "tang-palace.svg", "manifest.webmanifest", "sw.js", "version.json"));
+            "icon.svg", "tang-palace.svg", "changan-626.webp", "manifest.webmanifest", "sw.js", "version.json",
+            "historical-626.js", "simulation-21.js", "map-21.js", "governance-21.js", "controls-21.js"));
     private static final int IMPORT_SAVE = 2;
     private static final int INSTALL_PERMISSION = 3;
     private static final int EXPORT_SAVE = 4;
@@ -51,15 +53,13 @@ public final class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        if (Build.VERSION.SDK_INT >= 28) {
-            WindowManager.LayoutParams attributes = getWindow().getAttributes();
-            attributes.layoutInDisplayCutoutMode =
-                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_NEVER;
-            getWindow().setAttributes(attributes);
-        }
         updater = new ApkUpdater(this);
         web = new WebView(this);
         web.setBackgroundColor(0xff181310);
+        web.setOnApplyWindowInsetsListener((view, insets) -> {
+            syncSafeArea(insets);
+            return view.onApplyWindowInsets(insets);
+        });
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
         web.getSettings().setAllowFileAccess(false);
@@ -67,6 +67,11 @@ public final class MainActivity extends Activity {
         web.getSettings().setBlockNetworkLoads(true);
         web.addJavascriptInterface(new Bridge(), "NativeGame");
         web.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                if ((ASSETS + "index.html").equals(url)) syncSafeArea(view.getRootWindowInsets());
+            }
+
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 return true;
@@ -116,17 +121,52 @@ public final class MainActivity extends Activity {
     }
 
     private void applyFullscreen() {
+        if (Build.VERSION.SDK_INT >= 28) {
+            WindowManager.LayoutParams attrs = getWindow().getAttributes();
+            int cutoutMode = fullscreen
+                    ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                    : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_NEVER;
+            if (attrs.layoutInDisplayCutoutMode != cutoutMode) {
+                attrs.layoutInDisplayCutoutMode = cutoutMode;
+                getWindow().setAttributes(attrs);
+            }
+        }
         if (Build.VERSION.SDK_INT >= 30) {
+            getWindow().setDecorFitsSystemWindows(!fullscreen);
             WindowInsetsController controller = getWindow().getInsetsController();
-            if (controller == null) return;
-            controller.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-            if (fullscreen) controller.hide(WindowInsets.Type.systemBars());
-            else controller.show(WindowInsets.Type.systemBars());
+            if (controller != null) {
+                controller.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                if (fullscreen) controller.hide(WindowInsets.Type.systemBars());
+                else controller.show(WindowInsets.Type.systemBars());
+            }
         } else {
             int flags = View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-                    | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION;
+                    | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                    | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;
             getWindow().getDecorView().setSystemUiVisibility(fullscreen ? flags : 0);
         }
+        web.requestApplyInsets();
+        syncSafeArea(web.getRootWindowInsets());
+    }
+
+    private void syncSafeArea(WindowInsets insets) {
+        float left = 0, top = 0, right = 0, bottom = 0;
+        if (Build.VERSION.SDK_INT >= 28 && fullscreen && insets != null) {
+            DisplayCutout cutout = insets.getDisplayCutout();
+            if (cutout != null) {
+                float density = getResources().getDisplayMetrics().density;
+                left = cutout.getSafeInsetLeft() / density;
+                top = cutout.getSafeInsetTop() / density;
+                right = cutout.getSafeInsetRight() / density;
+                bottom = cutout.getSafeInsetBottom() / density;
+            }
+        }
+        web.evaluateJavascript("(function(){var style=document.documentElement&&document.documentElement.style;"
+                + "if(!style)return;style.setProperty('--native-safe-left','" + left + "px');"
+                + "style.setProperty('--native-safe-top','" + top + "px');"
+                + "style.setProperty('--native-safe-right','" + right + "px');"
+                + "style.setProperty('--native-safe-bottom','" + bottom + "px');})();", null);
     }
 
     @Override

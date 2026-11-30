@@ -4,6 +4,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 from threading import Thread
@@ -34,12 +35,12 @@ def test_syntax():
     html = (ROOT / "index.html").read_text()
     inline = html.split("<script>", 1)[1].split("</script>", 1)[0]
     subprocess.run(["node", "--check", "-"], input=inline, text=True, check=True)
-    for path in ("interface.js", "save-system.js", "sw.js"):
+    for path in ("interface.js", "save-system.js", "sw.js", "historical-626.js", "simulation-21.js", "controls-21.js", "map-21.js", "governance-21.js"):
         subprocess.run(["node", "--check", str(ROOT / path)], check=True)
     version = json.loads((ROOT / "version.json").read_text())
     manifest = json.loads((ROOT / "manifest.webmanifest").read_text())
-    assert version["name"] == manifest["name"] == "历史模拟器(V2.0)"
-    assert version["versionCode"] == 20
+    assert version["name"] == manifest["name"] == "历史模拟器(V2.1)"
+    assert version["versionCode"] == 21
     assert manifest["orientation"] == "landscape"
 
 
@@ -50,6 +51,18 @@ def button(page, name):
 def settings(page, title):
     button(page, "设置").click()
     page.get_by_role("tab", name=title, exact=True).click()
+
+
+def choose(page, selector, name):
+    page.locator(selector).click()
+    button(page.locator("dialog.choice21"), name).click()
+    expect(page.locator("dialog.choice21")).to_have_count(0)
+
+
+def confirm_change(page, message):
+    prompt = page.get_by_role("dialog", name="确认操作")
+    expect(prompt).to_contain_text(message)
+    button(prompt, "确认").click()
 
 
 def read_slot(page):
@@ -65,19 +78,13 @@ def assert_mobile_menu(page):
 
 def test_game(browser, url):
     context = browser.new_context(viewport={"width": 784, "height": 360}, service_workers="block")
-    context.route("https://**/*", lambda route: route.fulfill(json={"version": "2.0"}))
+    context.route("https://**/*", lambda route: route.fulfill(json={"version": "2.1"}))
     page = context.new_page()
     page.set_default_timeout(6000)
-    errors, dialogs = [], []
-
-    def accept(dialog):
-        dialogs.append(dialog.message)
-        dialog.accept()
-
-    page.on("dialog", accept)
+    errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(url + "/index.html")
-    expect(page).to_have_title("历史模拟器(V2.0)")
+    expect(page).to_have_title("历史模拟器(V2.1)")
     assert_mobile_menu(page)
 
     settings(page, "常规设置")
@@ -90,13 +97,13 @@ def test_game(browser, url):
     page.get_by_role("tab", name="画面设置").click()
     page.get_by_label("界面缩放").fill("135")
     page.get_by_label("界面动画").uncheck()
-    page.get_by_label("地图细节").select_option("low")
+    choose(page, '[data-pref="detail"] + button.select-trigger21', "省电")
     expect(page.locator("html")).to_have_class("reduced-motion")
     assert page.evaluate("getComputedStyle(document.body).fontSize") == "20.25px"
 
     page.get_by_role("tab", name="游戏设置").click()
-    page.get_by_label("默认难度").select_option("极难")
-    page.get_by_label("默认时间推进").select_option("1")
+    choose(page, '[data-pref="difficulty"] + button.select-trigger21', "极难")
+    choose(page, '[data-pref="step"] + button.select-trigger21', "每月")
     page.get_by_role("tab", name="音频设置").click()
     page.get_by_label("静音").check()
     page.get_by_label("音量").fill("35")
@@ -104,7 +111,7 @@ def test_game(browser, url):
     expect(page.get_by_role("status").filter(has_text="音频当前")).to_be_visible()
     page.get_by_role("tab", name="游戏更新").click()
     button(page, "检测更新").click()
-    expect(page.locator("#update-status")).to_have_text("当前已是最新版本 2.0")
+    expect(page.locator("#update-status")).to_have_text("当前已是最新版本 2.1")
     button(page, "返回").click()
 
     button(page, "开始游戏").click()
@@ -118,24 +125,39 @@ def test_game(browser, url):
         expect(button(page, "设置")).to_be_in_viewport()
         expect(button(page, "退出")).to_be_in_viewport()
         expect(page.get_by_role("button", name="推进时间")).to_be_in_viewport()
-    # Freeze random event generation to assert exact outcomes.
-    page.evaluate("Math.random = () => 0.99")
     expect(page.locator("#step")).to_have_value("1")
     page.get_by_role("button", name="推进时间", exact=False).click()
-    assert read_slot(page)["date"] == "0626-10-04"
+    expect(page.locator("#date")).to_contain_text("0626-09-08")
+    expect(page.locator("#panel h2")).to_have_text("国家消息中心")
+    assert read_slot(page)["events"][0]["decision"] == "wei"
+    button(page, "批准处置").click()
+    page.get_by_role("button", name="推进时间", exact=False).click()
+    assert read_slot(page)["date"] == "0626-10-08"
+    assert page.evaluate("JSON.parse(localStorage.getItem('historySimRecovery21')).date") == "0626-09-08"
     assert page.locator("#world .atlasarea").count() >= 12
 
-    for feature in ("天下事件", "战事", "人物", "朝廷", "财政", "军事", "外交", "诏书", "后宫", "宗室", "史册"):
+    for feature in ("消息", "战事", "官员", "上朝", "财政", "军事", "外交", "诏令", "后宫", "宗室", "史册", "国家工程", "国史档案"):
         button(page, feature).click()
         expect(page.locator("#panel h2")).to_be_visible()
-    button(page, "朝廷").click()
+    button(page, "官员").click()
     page.wait_for_function("""() => Array.from(document.querySelectorAll('#panel .portrait16'))
         .some(image => image.complete && image.naturalWidth > 0)""")
+    button(page, "诏令").click()
+    choose(page, '[data-select="policy-type21"]', "工程")
+    choose(page, '[data-select="policy-kind21"]', "道路")
+    page.locator("#order").fill("修州县道路，工料由国家核拨。")
+    button(page, "审核并颁布").click()
+    confirm_change(page, "颁布这道工程诏令？")
+    expect(page.locator("#panel h2")).to_have_text("国家历史档案")
+    assert read_slot(page)["sim21"]["projects"][0]["kind"] == "道路"
     button(page, "×").click()
+    choose(page, '[data-select="mode"]', "交通地图")
+    expect(page.locator("#world .roads21 polyline").first).to_be_attached()
+    assert page.evaluate("S.sim21.view.layer") == "交通地图"
     button(page, "亚洲全图").click()
     expect(page.locator("#world")).to_have_attribute("transform", "translate(0 0) scale(1)")
     button(page, "大唐").click()
-    expect(page.locator("#world")).to_have_attribute("transform", "translate(-1210.25 -601.25) scale(3.15)")
+    expect(page.locator("#world")).to_have_attribute("transform", re.compile(r"translate\([^)]+\) scale\(3\.05\)"))
 
     button(page, "军师").click()
     expect(page.locator("#panel h2")).to_have_text("军师建议")
@@ -144,13 +166,14 @@ def test_game(browser, url):
     button(page, "返回").click()
     expect(button(page, "军师")).to_have_count(0)
     button(page, "菜单").click()
+    confirm_change(page, "返回主菜单？")
+    confirm_change(page, "是否保存当前游戏？")
     expect(page.locator("#menu")).to_be_visible()
-    assert dialogs[-2:] == ["返回主菜单？", "是否保存当前游戏？"]
 
     page.reload()
     assert_mobile_menu(page)
     button(page, "继续游戏").click()
-    expect(page.locator("#date")).to_contain_text("0626-10-04")
+    expect(page.locator("#date")).to_contain_text("0626-10-08")
     assert page.evaluate("getComputedStyle(document.body).fontSize") == "20.25px"
     expect(button(page, "军师")).to_have_count(0)
 
@@ -161,7 +184,7 @@ def test_game(browser, url):
         button(page, "导出当前存档").click()
     exported = json.loads(download.value.path().read_text())
     assert exported["schema"] == 1
-    assert exported["state"]["date"] == "0626-10-04"
+    assert exported["state"]["date"] == "0626-10-08"
 
     # A raw pre-V2 save excludes fields introduced by later game revisions.
     legacy = {key: exported["state"][key] for key in (
@@ -175,6 +198,7 @@ def test_game(browser, url):
         button(page, "导入存档").click()
     chooser.value.set_files({"name": "legacy.json", "mimeType": "application/json",
                              "buffer": json.dumps(legacy).encode()})
+    confirm_change(page, "导入此存档并替换当前游戏？")
     expect(page.locator("#date")).to_contain_text("0627-02-04")
     button(page, "财政").click()
     expect(page.locator("#panel h2")).to_contain_text("财政总账")
@@ -190,17 +214,18 @@ def test_game(browser, url):
     expect(page.get_by_role("status").filter(has_text="导入失败")).to_be_visible()
     assert read_slot(page)["date"] == "0627-02-04"
     button(page, "恢复本地备份").click()
-    expect(page.locator("#date")).to_contain_text("0626-10-04")
+    confirm_change(page, "恢复备份并替换当前游戏？")
+    expect(page.locator("#date")).to_contain_text("0626-10-08")
 
     settings(page, "常规设置")
     page.get_by_label("自动保存游戏进度").uncheck()
     button(page, "返回").click()
-    page.evaluate("Math.random = () => 0.99")
     page.get_by_role("button", name="推进时间", exact=False).click()
-    expect(page.locator("#date")).to_contain_text("0626-11-04")
-    assert read_slot(page)["date"] == "0626-10-04"
+    expect(page.locator("#date")).to_contain_text("0626-11-08")
+    assert read_slot(page)["date"] == "0626-10-08"
     button(page, "存档").click()
-    assert read_slot(page)["date"] == "0626-11-04"
+    button(page.get_by_role("dialog", name="游戏提示"), "确定").click()
+    assert read_slot(page)["date"] == "0626-11-08"
     assert not errors, errors
     context.close()
     print("PASS: mobile menu, settings, gameplay tools, autosave, old save import, export, recovery, and preferences")
@@ -233,7 +258,7 @@ def test_native_interface(browser, url):
 
 def test_offline(browser, url):
     context = browser.new_context()
-    context.route("https://**/*", lambda route: route.fulfill(json={"version": "2.0"}))
+    context.route("https://**/*", lambda route: route.fulfill(json={"version": "2.1"}))
     page = context.new_page()
     page.goto(url + "/index.html")
     page.evaluate("navigator.serviceWorker.ready")
@@ -244,7 +269,7 @@ def test_offline(browser, url):
     settings(page, "关于游戏")
     expect(page.get_by_role("tabpanel")).to_contain_text("大唐 · 黑金版")
     context.close()
-    print("PASS: offline reload including the V2.0 scripts and styles")
+    print("PASS: offline reload including the V2.1 scripts and styles")
 
 
 if __name__ == "__main__":

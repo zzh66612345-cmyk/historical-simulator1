@@ -164,3 +164,103 @@ button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible
   .settings-layout nav button { padding-block: 4px; }
   #game header button, #game footer button, #game select { padding-block: 3px; }
 }
+
+body, #menu, #setup, #game > header, #game > footer, #panel, #settings-center {
+  color: #ebdbb8;
+}
+button, select, textarea, input:not([type=checkbox]):not([type=range]) {
+  background: #2b2018;
+  border-color: #967245;
+  color: #f0d9aa;
+}
+button.primary { color: #241608; background: #d2a859; }
+button:not(:disabled):hover { border-color: #d7ae66; }
+#game > header, #game > footer { background: #241b14; border-bottom: 1px solid #88613c; }
+#game > footer { border-top: 1px solid #88613c; border-bottom: 0; }
+#game[data-urgent="true"] #urgent21 {
+  background: #662c26;
+  border-color: #d6a15e;
+}
+#game #map { background: #364748; }
+#panel {
+  background: #1e1713f5;
+  color: #ecdfc3;
+  border-color: #926d42;
+  box-shadow: 0 7px 28px #170d0870;
+}
+#panel label { display: block; margin-block: .5em; }
+#panel.officers21 { width: min(500px, 63vw); }
+#panel button { margin: .15em; }
+#panel a { color: #f4d293; }
+.actions21 { display: flex; flex-wrap: wrap; gap: .35em; align-items: center; }
+.actions21 input[type=number] { width: 6em; }
+.archive21 { padding: .6em .2em; border-bottom: 1px solid #5c432a; }
+.archive21 time { color: #c9a974; font-size: .88em; }
+.archive21 h3 { margin: .35em 0; color: #eac588; }
+.archive21 p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.officer-grid21 { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px; }
+.officer-card21 { display: flex; gap: 5px; padding: 5px; align-items: center; text-align: left; min-width: 0; }
+.officer-card21 .portrait16 { width: 36px; height: 43px; margin: 0; }
+.officer-card21 small, .court-seat21 small { display: block; color: #d1b688; white-space: normal; }
+.court-columns21 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6em; }
+.court-seat21 { display: grid; grid-template-columns: auto 1fr; width: 100%; gap: .2em .5em; text-align: left; }
+.court-seat21 small { grid-column: 2; }
+.court-seat21 > span { color: #d7a55e; }
+.select-original21 { display: none !important; }
+.select-trigger21::after { content: " ▾"; color: #e1b871; }
+.prompt21, .choice21 {
+  background: #211813;
+  color: #edd9af;
+  border: 1px solid #ad8149;
+  border-radius: 9px;
+  width: min(430px, 90vw);
+  max-height: 82vh;
+  padding: 1em;
+  box-shadow: 0 16px 50px #160b066e;
+}
+.prompt21::backdrop, .choice21::backdrop { background: #140b08b3; }
+.prompt21 h2 { margin: 0 0 .75em; }
+.prompt21 p { white-space: pre-wrap; }
+.choice-list21 { display: grid; gap: .35em; overflow: auto; max-height: 60vh; margin-bottom: .5em; }
+.choice-list21 [aria-current] { border-color: #ffe0a3; background: #4b3422; }
+.coast-fill21 { fill: #b9ac87; stroke: #534e3a; stroke-width: .7; }
+.area21 { stroke: #78694f; stroke-width: .62; fill-rule: evenodd; stroke-linejoin: round; cursor: pointer; }
+.area21:hover { filter: brightness(1.1); }
+.map-water21 path { fill: none; stroke: #5d8490; stroke-width: .9; }
+.map-water21 ellipse { fill: #6f9093; }
+.map-label21 { fill: #35291d; font-weight: 650; stroke: #eee1af; stroke-width: .8; }
+.map-label21.river21 { fill: #244c59; }
+.roads21, .march-road21 { fill: none; stroke: #94602c; stroke-width: .72; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.march-road21 { stroke: #793b29; stroke-width: 1.3; stroke-dasharray: 3 2; }
+.map-sites21 circle { fill: #854d28; stroke: #f8e0a6; stroke-width: .45; cursor: pointer; }
+.army-pin21 { cursor: pointer; }
+.army-pin21 rect { stroke: #efd9a4; stroke-width: .5; }
+.army-pin21 text { fill: #fff0c7; stroke: none; font-size: 5.8px; }
+@media (max-width: 550px) { #panel.officers21 { width: min(92vw, 440px); } }
+
+#menu {
+  background: linear-gradient(90deg, #140e0df2 0%, #140e0db5 31%, #140e0d37 68%, #140e0d26),
+    #211612 url("changan-626.webp") center / cover no-repeat;
+}
+@media (max-width: 550px) {
+  #menu {
+    background-image: linear-gradient(0deg, #140e0de8 4%, #140e0d68 70%), url("changan-626.webp");
+    background-position: 64% center;
+  }
+}
+
+.native-game #menu, .native-game #setup {
+  padding-inline-start: max(24px, var(--native-safe-left, 0px));
+  padding-inline-end: max(24px, var(--native-safe-right, 0px));
+  padding-top: max(12px, var(--native-safe-top, 0px));
+  padding-bottom: max(12px, var(--native-safe-bottom, 0px));
+}
+.native-game #game > header, .native-game #game > footer {
+  padding-inline: max(6px, var(--native-safe-left, 0px)) max(6px, var(--native-safe-right, 0px));
+}
+.native-game #game > header { padding-top: max(4px, var(--native-safe-top, 0px)); }
+.native-game #game > footer { padding-bottom: max(4px, var(--native-safe-bottom, 0px)); }
+.native-game #zoom { left: max(8px, var(--native-safe-left, 0px)); }
+.native-game #panel { right: max(8px, var(--native-safe-right, 0px)); }
+
+.frontier21 { fill: none; stroke: #6b4b23; stroke-width: .75; stroke-dasharray: 2.6 2.1; opacity: .78; pointer-events: none; }

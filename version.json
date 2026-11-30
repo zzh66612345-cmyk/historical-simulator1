@@ -1,6 +1,7 @@
 {
-  "version": "2.0",
-  "versionCode": 20,
-  "name": "历史模拟器(V2.0)",
-  "notes": "大唐黑金版主菜单、八项设置、安卓横屏与沉浸全屏、原生退出和 APK 更新、自动存档及旧版存档兼容。"
+  "version": "2.1",
+  "versionCode": 21,
+  "name": "历史模拟器(V2.1)",
+  "notes": "大唐黑金版，含州县治理、驿道行军、经济、历史演变和分层地图。",
+  "releaseReady": false
 }

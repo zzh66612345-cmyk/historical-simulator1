@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+if ! jq -e '.releaseReady == true' version.json >/dev/null; then
+  printf '%s\n' 'This version is still in development and cannot be published.'
+  exit 1
+fi
+
 tag="v$(jq -er .version version.json)"
 title=$(jq -er .name version.json)
 notes=$(jq -er .notes version.json)
@@ -17,9 +22,9 @@ if status=$(gh release view "$tag" --json isDraft,targetCommitish --jq '[.isDraf
     exit 0
   fi
   test "$target" = "$GITHUB_SHA"
-  gh release upload "$tag" "$apk" "$metadata" --clobber
+  gh release upload "$tag" "$apk#$title.apk" "$metadata" --clobber
 else
-  gh release create "$tag" "$apk" "$metadata" --draft --target "$GITHUB_SHA" --title "$title" --notes "$notes"
+  gh release create "$tag" "$apk#$title.apk" "$metadata" --draft --target "$GITHUB_SHA" --title "$title" --notes "$notes"
 fi
 
 assets=$(gh release view "$tag" --json assets --jq '.assets | map(.name) | sort | join(" ")')

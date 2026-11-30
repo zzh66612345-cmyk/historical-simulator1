@@ -1,13 +1,20 @@
-# 历史模拟器(V2.0)
+# 历史模拟器(V2.1)
 
-大唐黑金版。以 626 年的大唐为开局，可在浏览器或 Android 上游玩。
+大唐黑金版开发分支，基于正式发布的 V2.0。应用继续使用 `com.historical.simulator`、原有签名证书和黑金大唐国徽。存档沿用 `historySimV1` 键及既有导出格式，载入时补齐模拟状态。
 
-- 网页版在主菜单提供八项设置，首次在线加载后支持离线启动。
-- 已安装 V1.9 APK 的玩家可在游戏设置中检测更新，或下载正式版并直接覆盖安装。包名为 `com.historical.simulator`。
-- 游戏沿用旧版主存档。存档管理支持本地备份、恢复和导入导出 JSON。新开局或导入会保留上一份存档。
+## 开发验证
 
-## 开发与发布
+- 执行 `node --test tests/simulation-21.test.js` 测试日历、中断、驿道、旧存档迁移、财政、诏令和工程。
+- 安装 Playwright 和 Chromium 后执行 `python tests/check_web.py`，检查浏览器、网页离线启动与 WebView 接口。
+- Android 使用 JDK 17、Gradle 8.9、Android SDK 35。执行 `gradle -p android assembleDebug lintDebug` 构建。GitHub Actions 会安装调试 APK 并验证原生退出及奏报流程。
+- `version.json` 的 `releaseReady` 等待完整验收。通过正式门槛后，工作流使用原签名、核验 V2.0 覆盖安装并发布唯一正式版本。APK 的显示标签是《历史模拟器(V2.1)》，稳定的更新下载名兼容 V2.0。
 
-运行 `python -m pip install playwright==1.56.0` 和 `python -m playwright install chromium` 准备浏览器后，用 `python tests/check_web.py` 检查网页功能。Android 使用 JDK 17、Gradle 8.9 和 Android SDK 35，运行 `gradle -p android assembleDebug` 构建调试 APK。
+## 史料和推演口径
 
-GitHub Actions 在开发分支构建调试和正式签名 APK，并在模拟器上验证 V1.9 的覆盖安装、原生退出和存档恢复。正式发布仅从 `main` 执行。工作流使用现有的 Android 签名机密，并验证正式 APK 的签名与公开的 V1.9 证书相同。正式发布同时提供 APK 和供游戏内更新使用的校验元数据。
+武德九年开局采用《旧唐书》地理志和职官志、《资治通鉴》及长安城考古资料。运行中的州治和道路标注可通过国史档案查询。游戏采用前推公历，事件日期用作推演触发点。历史疆界用虚线提示，行政色块代表经济和治理范围。驿道路程、未定官职和数值参数均为游戏近似。
+
+[《资治通鉴》卷一九一](https://zh.wikisource.org/wiki/資治通鑑_(胡三省音注)/卷191) · [《旧唐书》卷三十九](https://zh.wikisource.org/wiki/舊唐書/卷39) · [《旧唐书》卷四十](https://zh.wikisource.org/wiki/舊唐書/卷40) · [隋唐长安城考古](https://tohoku-gakuin.repo.nii.ac.jp/record/2000279/files/20240625_hanJianhua.pdf#page=2)
+
+## 自由对话接入
+
+当前暂缓配置模型服务。召见界面可以查看当前官员职掌和奏报，诏令可以通过结构化参数在本地执行。自由文本对话等已有授权的 HTTPS 服务接入。可使用自托管模型或现有兼容接口，由服务端保管密钥，在用户同意后发送最小化的存档摘要。模型建议须作为可审阅的政务草案，由游戏规则重新校验并经玩家确认后执行。
