@@ -18,6 +18,8 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -42,6 +44,7 @@ public final class MainActivity extends Activity {
     private ValueCallback<Uri[]> picker;
     private byte[] pendingExport;
     private AlertDialog exitDialog;
+    private OnBackInvokedCallback backCallback;
     private boolean fullscreen = true;
     private boolean exitRequested;
 
@@ -104,6 +107,11 @@ public final class MainActivity extends Activity {
         // Preserve the file origin used by older installed APKs for their localStorage.
         web.loadUrl(ASSETS + "index.html");
         applyFullscreen();
+        if (Build.VERSION.SDK_INT >= 33) {
+            backCallback = this::confirmExit;
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    OnBackInvokedDispatcher.PRIORITY_DEFAULT, backCallback);
+        }
         if (state != null) updater.restorePending(state.getInt("pendingUpdate", 0));
     }
 
@@ -143,6 +151,9 @@ public final class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (Build.VERSION.SDK_INT >= 33 && backCallback != null) {
+            getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(backCallback);
+        }
         updater.close();
         if (picker != null) picker.onReceiveValue(null);
         web.removeJavascriptInterface("NativeGame");
@@ -167,7 +178,7 @@ public final class MainActivity extends Activity {
 
         @JavascriptInterface
         public void requestExit() {
-            runOnUiThread(MainActivity.this::onBackPressed);
+            runOnUiThread(MainActivity.this::confirmExit);
         }
 
         @JavascriptInterface
@@ -197,6 +208,10 @@ public final class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
+        confirmExit();
+    }
+
+    private void confirmExit() {
         if (exitRequested || exitDialog != null) return;
         web.evaluateJavascript("typeof activeGame === 'function' && activeGame()", value -> {
             if (isFinishing() || isDestroyed() || exitDialog != null) return;

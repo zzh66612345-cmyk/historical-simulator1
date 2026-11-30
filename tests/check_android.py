@@ -14,7 +14,7 @@ def adb(*args):
     return subprocess.check_output(["adb", *args], text=True, timeout=100)
 
 
-def tap(text):
+def control(text, tap=False):
     deadline = monotonic() + 55
     visible = []
     while monotonic() < deadline:
@@ -31,7 +31,8 @@ def tap(text):
                 if text in labels or immersive_intro:
                     left, top, right, bottom = map(int, re.findall(r"\d+", node.attrib["bounds"]))
                     if left < right and top < bottom:
-                        adb("shell", "input", "tap", str((left + right) // 2), str((top + bottom) // 2))
+                        if tap or immersive_intro:
+                            adb("shell", "input", "tap", str((left + right) // 2), str((top + bottom) // 2))
                         if not immersive_intro:
                             return
                         break
@@ -46,6 +47,10 @@ def tap(text):
     with Path("android-test-failure.png").open("wb") as screenshot:
         subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=screenshot, check=True)
     raise AssertionError(f"Control not visible on Android: {text}")
+
+
+def tap(text):
+    control(text, tap=True)
 
 
 def launch():
@@ -72,8 +77,10 @@ assert "Success" in adb("install", "-r", str(new_apk))
 assert "versionCode=20" in adb("shell", "dumpsys", "package", PACKAGE)
 launch()
 tap("继续游戏")
-adb("shell", "input", "keyevent", "KEYCODE_BACK")
+control("存档")
+tap("退出")
 tap("继续游戏")
+control("存档")
 adb("shell", "input", "keyevent", "KEYCODE_BACK")
 tap("保存并退出")
 deadline = monotonic() + 15
@@ -86,5 +93,5 @@ else:
     raise AssertionError("Game window remained in the foreground after exiting")
 launch()
 tap("继续游戏")
-tap("菜单")
+control("存档")
 print("PASS: original V1.9 APK upgraded in place, Android WebView loaded, native exit saved, game resumed")
