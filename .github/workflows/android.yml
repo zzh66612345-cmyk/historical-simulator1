@@ -71,6 +71,24 @@ jobs:
             exit "$check_status"
           fi
           sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+          find android/app/src/main -maxdepth 3 -type f | sort
+          python - <<'PY'
+          from pathlib import Path
+          import re, shutil
+          p=Path('android/app/build.gradle')
+          if not p.exists(): p=Path('android/app/build.gradle.kts')
+          s=p.read_text()
+          s,n=re.subn(r'(versionCode\s*=?\s*)\d+',r'\g<1>20',s)
+          assert n==1, 'versionCode not found'
+          s,n=re.subn(r'(versionName\s*=?\s*)["\'][^"\']+["\']',r'\g<1>"2.0"',s)
+          assert n==1, 'versionName not found'
+          p.write_text(s)
+          assets=Path('android/app/src/main/assets')
+          targets=list(assets.rglob('index.html'))
+          assert len(targets)==1, 'Expected one embedded index.html'
+          for name in ('index.html','icon.svg','manifest.webmanifest','sw.js','version.json'):
+              shutil.copyfile(name,targets[0].parent/name)
+          PY
           gradle -p android assembleRelease --stacktrace
           cp android/app/build/outputs/apk/release/app-release.apk historical-simulator.apk
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify historical-simulator.apk
@@ -79,10 +97,11 @@ jobs:
           name: historical-simulator-apk
           path: historical-simulator.apk
       - name: Publish APK and update metadata
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="v1.9-${GITHUB_RUN_NUMBER}"
-          gh release create "$TAG" historical-simulator.apk --title "历史模拟器(V1.9)" --notes "Android APK" --latest
-          python -c 'import json,hashlib,os; print(json.dumps(dict(versionCode=19,versionName="1.9",url="https://github.com/"+os.environ["GITHUB_REPOSITORY"]+"/releases/download/v1.9-"+os.environ["GITHUB_RUN_NUMBER"]+"/historical-simulator.apk",sha256=hashlib.sha256(open("historical-simulator.apk","rb").read()).hexdigest(),notes="Android APK")))' > apk-version.json
+          TAG="v2.0-${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" historical-simulator.apk --title "历史模拟器(V2.0)" --notes "Android APK" --latest
+          python -c 'import json,hashlib,os; print(json.dumps(dict(versionCode=20,versionName="2.0",url="https://github.com/"+os.environ["GITHUB_REPOSITORY"]+"/releases/download/v2.0-"+os.environ["GITHUB_RUN_NUMBER"]+"/historical-simulator.apk",sha256=hashlib.sha256(open("historical-simulator.apk","rb").read()).hexdigest(),notes="Android APK")))' > apk-version.json
           gh release upload "$TAG" apk-version.json
