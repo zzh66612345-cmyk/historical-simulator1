@@ -3,6 +3,7 @@ package com.historical.simulator;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
+import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -49,6 +50,7 @@ public final class MainActivity extends Activity {
     private OnBackInvokedCallback backCallback;
     private boolean fullscreen = true;
     private boolean exitRequested;
+    private String appliedSafeArea;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -69,7 +71,10 @@ public final class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override
             public void onPageFinished(WebView view, String url) {
-                if ((ASSETS + "index.html").equals(url)) syncSafeArea(view.getRootWindowInsets());
+                if ((ASSETS + "index.html").equals(url)) {
+                    appliedSafeArea = null;
+                    syncSafeArea(view.getRootWindowInsets());
+                }
             }
 
             @Override
@@ -151,17 +156,36 @@ public final class MainActivity extends Activity {
     }
 
     private void syncSafeArea(WindowInsets insets) {
-        float left = 0, top = 0, right = 0, bottom = 0;
-        if (Build.VERSION.SDK_INT >= 28 && fullscreen && insets != null) {
-            DisplayCutout cutout = insets.getDisplayCutout();
-            if (cutout != null) {
-                float density = getResources().getDisplayMetrics().density;
-                left = cutout.getSafeInsetLeft() / density;
-                top = cutout.getSafeInsetTop() / density;
-                right = cutout.getSafeInsetRight() / density;
-                bottom = cutout.getSafeInsetBottom() / density;
+        int safeLeft = 0, safeTop = 0, safeRight = 0, safeBottom = 0;
+        if (fullscreen && insets != null) {
+            if (Build.VERSION.SDK_INT >= 30) {
+                Insets stableBars = insets.getInsetsIgnoringVisibility(WindowInsets.Type.systemBars());
+                safeLeft = stableBars.left;
+                safeTop = stableBars.top;
+                safeRight = stableBars.right;
+                safeBottom = stableBars.bottom;
+            } else {
+                safeLeft = insets.getStableInsetLeft();
+                safeTop = insets.getStableInsetTop();
+                safeRight = insets.getStableInsetRight();
+                safeBottom = insets.getStableInsetBottom();
+            }
+            if (Build.VERSION.SDK_INT >= 28) {
+                DisplayCutout cutout = insets.getDisplayCutout();
+                if (cutout != null) {
+                    safeLeft = Math.max(safeLeft, cutout.getSafeInsetLeft());
+                    safeTop = Math.max(safeTop, cutout.getSafeInsetTop());
+                    safeRight = Math.max(safeRight, cutout.getSafeInsetRight());
+                    safeBottom = Math.max(safeBottom, cutout.getSafeInsetBottom());
+                }
             }
         }
+        float density = getResources().getDisplayMetrics().density;
+        float left = safeLeft / density, top = safeTop / density;
+        float right = safeRight / density, bottom = safeBottom / density;
+        String layout = left + "/" + top + "/" + right + "/" + bottom;
+        if (layout.equals(appliedSafeArea)) return;
+        appliedSafeArea = layout;
         web.evaluateJavascript("(function(){var style=document.documentElement&&document.documentElement.style;"
                 + "if(!style)return;style.setProperty('--native-safe-left','" + left + "px');"
                 + "style.setProperty('--native-safe-top','" + top + "px');"

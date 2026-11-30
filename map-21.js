@@ -106,10 +106,15 @@ draw = function () {
     locationMarkup21(mode), armyMarkup21());
   $('world').innerHTML = parts.join('');
   labelNodes21 = null;
+  armyPins21 = S.armies.map(unit => {
+    const [x, y] = TangSimulation.position(unit);
+    return [x + 6, y - 9];
+  });
   transform();
 };
 
 let labelNodes21;
+let armyPins21 = [];
 let frame21 = 0;
 let saveViewTimer21;
 function placeLabels21() {
@@ -120,18 +125,29 @@ function placeLabels21() {
   }
   const bounds = svg.getBoundingClientRect();
   const factor = Math.min(bounds.width / 950, bounds.height / 530);
-  const occupied = [];
+  const unitSize = scale * factor;
+  const screenX = x => (x * scale + dx) * factor + (bounds.width - factor * 950) / 2;
+  const screenY = y => (y * scale + dy) * factor + (bounds.height - factor * 530) / 2;
+  const occupied = armyPins21.map(([x, y]) => [screenX(x) - 8 * unitSize, screenY(y) - 6 * unitSize,
+    screenX(x) + 8 * unitSize, screenY(y) + 6 * unitSize]);
   for (const label of labelNodes21) {
-    const x = (label.x * scale + dx) * factor + (bounds.width - factor * 950) / 2;
-    const y = (label.y * scale + dy) * factor + (bounds.height - factor * 530) / 2;
+    const x = screenX(label.x), y = screenY(label.y);
     const w = label.length * (label.weight >= 7 ? 10 : 8) + 9;
-    const box = [x - w / 2, y - 10, x + w / 2, y + 5];
-    const covered = occupied.some(old => box[0] < old[2] && box[2] > old[0] && box[1] < old[3] && box[3] > old[1]);
-    const visible = !covered && x > 0 && y > 0 && x < bounds.width && y < bounds.height
-      && (label.weight >= 7 || scale >= 2.05 || $('mode').value === '交通地图');
-    label.node.style.visibility = visible ? 'visible' : 'hidden';
-    label.node.style.fontSize = (label.weight >= 7 ? 11 : 9) / Math.max(.25, scale * factor) + 'px';
-    if (visible) occupied.push(box);
+    let placement = null;
+    if (x > 0 && x < bounds.width && (label.weight >= 7 || scale >= 2.05 || $('mode').value === '交通地图')) {
+      for (const offset of [0, -13, 13, -25]) {
+        const line = y + offset;
+        const box = [x - w / 2, line - 10, x + w / 2, line + 5];
+        if (line < 8 || line > bounds.height - 4 || occupied.some(old =>
+          box[0] < old[2] && box[2] > old[0] && box[1] < old[3] && box[3] > old[1])) continue;
+        placement = offset;
+        occupied.push(box);
+        break;
+      }
+    }
+    label.node.style.visibility = placement === null ? 'hidden' : 'visible';
+    label.node.style.fontSize = (label.weight >= 7 ? 11 : 9) / Math.max(.25, unitSize) + 'px';
+    label.node.setAttribute('dy', (placement ?? 0) / Math.max(.25, unitSize));
   }
 }
 
