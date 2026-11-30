@@ -27,11 +27,14 @@ def tap(text):
                 labels = tuple((node.get(key) or "").strip() for key in ("text", "content-desc"))
                 if any(labels) or node.get("class") == "android.webkit.WebView":
                     visible.append((node.get("package"), node.get("class"), labels))
-                if text in labels:
+                immersive_intro = node.get("package") == "android" and "Got it" in labels
+                if text in labels or immersive_intro:
                     left, top, right, bottom = map(int, re.findall(r"\d+", node.attrib["bounds"]))
                     if left < right and top < bottom:
                         adb("shell", "input", "tap", str((left + right) // 2), str((top + bottom) // 2))
-                        return
+                        if not immersive_intro:
+                            return
+                        break
         except (subprocess.CalledProcessError, ElementTree.ParseError):
             pass
         sleep(1)
@@ -54,6 +57,7 @@ def launch():
 # Launch both versions offline so a published update dialog cannot interrupt a test.
 adb("shell", "input", "keyevent", "KEYCODE_WAKEUP")
 adb("shell", "wm", "dismiss-keyguard")
+adb("shell", "settings", "put", "secure", "immersive_mode_confirmations", "confirmed")
 adb("shell", "cmd", "connectivity", "airplane-mode", "enable")
 old_apk, new_apk = map(Path, sys.argv[1:])
 assert "Success" in adb("install", str(old_apk))
