@@ -72,6 +72,10 @@ public final class MainActivity extends Activity {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 String url = request.getUrl().toString();
+                if (!request.isForMainFrame() && url.startsWith("data:image/svg+xml,")) {
+                    // The court roster renders its portraits as inline SVG images.
+                    return null;
+                }
                 if (url.startsWith(ASSETS) && GAME_FILES.contains(url.substring(ASSETS.length()))) {
                     return null;
                 }

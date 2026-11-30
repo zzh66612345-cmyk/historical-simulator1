@@ -123,6 +123,9 @@ def test_game(browser, url):
     for feature in ("天下事件", "战事", "人物", "朝廷", "财政", "军事", "外交", "诏书", "后宫", "宗室", "史册"):
         button(page, feature).click()
         expect(page.locator("#panel h2")).to_be_visible()
+    button(page, "朝廷").click()
+    page.wait_for_function("""() => Array.from(document.querySelectorAll('#panel .portrait16'))
+        .some(image => image.complete && image.naturalWidth > 0)""")
     button(page, "×").click()
     button(page, "亚洲全图").click()
     expect(page.locator("#world")).to_have_attribute("transform", "translate(0 0) scale(1)")
