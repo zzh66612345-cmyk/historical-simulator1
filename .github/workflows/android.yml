@@ -152,8 +152,15 @@ jobs:
           api-level: 35
           target: google_apis
           arch: x86_64
+          profile: pixel_2
           disable-animations: true
           script: python3 tests/check_android.py release/v1.9.apk release/historical-simulator.apk
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: android-screen-on-test-failure
+          path: android-test-failure.png
+          if-no-files-found: ignore
 
   publish:
     name: Publish the verified APK

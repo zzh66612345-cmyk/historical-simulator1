@@ -15,13 +15,19 @@ def adb(*args):
 
 
 def tap(text):
-    deadline = monotonic() + 45
+    deadline = monotonic() + 55
+    visible = []
     while monotonic() < deadline:
         try:
+            adb("shell", "rm", "-f", "/sdcard/historical-simulator-window.xml")
             adb("shell", "uiautomator", "dump", "/sdcard/historical-simulator-window.xml")
             tree = ElementTree.fromstring(adb("exec-out", "cat", "/sdcard/historical-simulator-window.xml"))
+            visible = []
             for node in tree.iter("node"):
-                if text in (node.get("text"), node.get("content-desc")):
+                labels = tuple((node.get(key) or "").strip() for key in ("text", "content-desc"))
+                if any(labels) or node.get("class") == "android.webkit.WebView":
+                    visible.append((node.get("package"), node.get("class"), labels))
+                if text in labels:
                     left, top, right, bottom = map(int, re.findall(r"\d+", node.attrib["bounds"]))
                     if left < right and top < bottom:
                         adb("shell", "input", "tap", str((left + right) // 2), str((top + bottom) // 2))
@@ -29,13 +35,30 @@ def tap(text):
         except (subprocess.CalledProcessError, ElementTree.ParseError):
             pass
         sleep(1)
+    print("Last accessibility hierarchy:", visible, flush=True)
+    print("Window focus:", [line.strip() for line in adb("shell", "dumpsys", "window").splitlines()
+                            if "mCurrentFocus" in line], flush=True)
+    print(adb("shell", "dumpsys", "webviewupdate"), flush=True)
+    print(adb("logcat", "-d", "-t", "180", "AndroidRuntime:E", "chromium:E", "*:S"), flush=True)
+    with Path("android-test-failure.png").open("wb") as screenshot:
+        subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=screenshot, check=True)
     raise AssertionError(f"Control not visible on Android: {text}")
 
 
+def launch():
+    result = adb("shell", "am", "start", "-W", "-n", ACTIVITY)
+    print(result, flush=True)
+    assert "Status: ok" in result
+
+
+# Launch both versions offline so a published update dialog cannot interrupt a test.
+adb("shell", "input", "keyevent", "KEYCODE_WAKEUP")
+adb("shell", "wm", "dismiss-keyguard")
+adb("shell", "cmd", "connectivity", "airplane-mode", "enable")
 old_apk, new_apk = map(Path, sys.argv[1:])
 assert "Success" in adb("install", str(old_apk))
 assert "versionCode=19" in adb("shell", "dumpsys", "package", PACKAGE)
-adb("shell", "am", "start", "-W", "-n", ACTIVITY)
+launch()
 tap("开始游戏")
 tap("大唐 · 开放")
 tap("登基")
@@ -43,7 +66,7 @@ adb("shell", "input", "keyevent", "KEYCODE_HOME")
 sleep(2)  # V1.9 saves its active game when the activity is paused.
 assert "Success" in adb("install", "-r", str(new_apk))
 assert "versionCode=20" in adb("shell", "dumpsys", "package", PACKAGE)
-adb("shell", "am", "start", "-W", "-n", ACTIVITY)
+launch()
 tap("继续游戏")
 adb("shell", "input", "keyevent", "KEYCODE_BACK")
 tap("继续游戏")
@@ -57,7 +80,7 @@ while monotonic() < deadline:
     sleep(1)
 else:
     raise AssertionError("Game window remained in the foreground after exiting")
-adb("shell", "am", "start", "-W", "-n", ACTIVITY)
+launch()
 tap("继续游戏")
 tap("菜单")
 print("PASS: original V1.9 APK upgraded in place, Android WebView loaded, native exit saved, game resumed")
