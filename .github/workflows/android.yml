@@ -1,5 +1,13 @@
 name: Build Android APK
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'version.json'
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: false
 permissions:
   contents: write
 jobs:
