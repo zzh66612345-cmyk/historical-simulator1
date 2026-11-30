@@ -113,6 +113,11 @@ def test_game(browser, url):
     button(page, "登基").click()
     expect(page.locator("#game")).to_be_visible()
     assert read_slot(page)["date"] == "0626-09-04"
+    for width, height in ((420, 320), (784, 360)):
+        page.set_viewport_size({"width": width, "height": height})
+        expect(button(page, "设置")).to_be_in_viewport()
+        expect(button(page, "退出")).to_be_in_viewport()
+        expect(page.get_by_role("button", name="推进时间")).to_be_in_viewport()
     # Freeze random event generation to assert exact outcomes.
     page.evaluate("Math.random = () => 0.99")
     expect(page.locator("#step")).to_have_value("1")

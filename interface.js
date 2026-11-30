@@ -349,7 +349,7 @@ async function installWebApp() {
 
 const advisorButton = Object.assign(document.createElement('button'), {id: 'advisor-action', textContent: '军师'});
 advisorButton.addEventListener('click', showAdvisor);
-document.querySelector('#game header').append(advisorButton);
+$('date').before(advisorButton);
 
 const newGame = start;
 start = function () {

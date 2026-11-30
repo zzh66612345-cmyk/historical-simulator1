@@ -74,7 +74,12 @@ button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible
   overscroll-behavior-x: contain;
   scrollbar-width: thin;
 }
-#game > header { padding-top: max(4px, env(safe-area-inset-top)); }
+#game > header {
+  flex-wrap: wrap;
+  padding-top: max(4px, env(safe-area-inset-top));
+}
+#game > header button { flex-shrink: 0; }
+#game > header span { margin-inline-end: 0; }
 #game > footer { padding-bottom: max(4px, env(safe-area-inset-bottom)); }
 #game header button, #game footer button, #game select {
   font-size: .94em;
@@ -137,6 +142,13 @@ button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible
 .reduced-motion *, .reduced-motion *::before, .reduced-motion *::after { animation: none !important; transition: none !important; }
 @media (prefers-reduced-motion: reduce) {
   #menu button, #settings-center button { transition: none; }
+}
+@media (max-width: 860px) {
+  #game > header > #stats {
+    flex-basis: 100%;
+    font-size: .85em;
+    overflow-x: auto;
+  }
 }
 @media (max-width: 550px) {
   #menu { justify-content: center; justify-items: center; text-align: center; padding-inline: 20px; }
