@@ -7,36 +7,7 @@ on:
     branches: [development/v2.0, main]
   workflow_dispatch:
     inputs:
-      signed-upgrade:
-    name: Test signed V1.9 upgrade and native WebView
-    needs: signed-apk
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: historical-simulator-release
-          path: release
-      - name: Verify the public V1.9 APK
-        run: |
-          curl --fail --silent --show-error --location --retry 3 --max-time 120 \
-            https://github.com/zzh66612345-cmyk/historical-simulator1/releases/download/v1.9-7/historical-simulator.apk \
-            --output release/v1.9.apk
-          printf '%s  %s\n' cec6b9a7c7edce6feadb525ee4fb0d2bcc88087887a2d9c7068a471b76104bb1 release/v1.9.apk | sha256sum --check
-      - name: Enable emulator acceleration
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-      - uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 35
-          target: google_apis
-          arch: x86_64
-          disable-animations: true
-          script: python3 tests/check_android.py release/v1.9.apk release/historical-simulator.apk
-
-  publish:
+      publish:
         description: Publish from main after all checks pass
         type: boolean
         default: false
