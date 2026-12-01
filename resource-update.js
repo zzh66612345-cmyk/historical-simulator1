@@ -72,38 +72,42 @@
   function openDialog() {
     if (dialog?.open) return dialog;
     if (typeof closeSettings === 'function') closeSettings();
-    dialog = document.createElement('dialog');
-    dialog.id = 'resource-update211';
-    dialog.className = 'prompt21';
-    dialog.setAttribute('aria-labelledby', 'resource-title211');
-    dialog.innerHTML = '<h2 id="resource-title211"></h2><p id="resource-copy211"></p>'
+    if (dialog) dialog.remove();
+    const panel = document.createElement('dialog');
+    dialog = panel;
+    panel.id = 'resource-update211';
+    panel.className = 'prompt21';
+    panel.setAttribute('aria-labelledby', 'resource-title211');
+    panel.innerHTML = '<h2 id="resource-title211"></h2><p id="resource-copy211"></p>'
       + '<progress id="resource-progress211" hidden></progress><p id="resource-state211" role="status"></p>'
       + '<div class="actions21"><button data-download>保存并下载</button><button data-later>稍后</button></div>';
-    dialog.querySelector('[data-later]').addEventListener('click', () => dialog.close());
-    dialog.querySelector('[data-download]').addEventListener('click', () => {
+    panel.querySelector('[data-later]').addEventListener('click', () => panel.close());
+    panel.querySelector('[data-download]').addEventListener('click', () => {
       try {
         const backup = snapshot();
         const method = current.kind === 'apk' ? 'downloadApk' : 'downloadResources';
-        dialog.querySelector('[data-download]').disabled = true;
-        dialog.querySelector('[data-later]').hidden = true;
-        document.getElementById('resource-state211').textContent = '正在备份存档…';
+        panel.querySelector('[data-download]').disabled = true;
+        panel.querySelector('[data-later]').hidden = true;
+        panel.querySelector('#resource-state211').textContent = '正在备份存档…';
         native[method](backup);
       } catch {
-        dialog.querySelector('[data-later]').hidden = false;
-        document.getElementById('resource-state211').textContent = '存档备份失败，更新已暂停。';
+        panel.querySelector('[data-later]').hidden = false;
+        panel.querySelector('#resource-state211').textContent = '存档备份失败，更新已暂停。';
       }
     });
-    dialog.addEventListener('cancel', event => {
-      if (dialog.querySelector('[data-later]').hidden) event.preventDefault();
+    panel.addEventListener('cancel', event => {
+      if (panel.querySelector('[data-later]').hidden) event.preventDefault();
     });
-    dialog.addEventListener('close', () => {
-      clearInterval(timer);
-      dialog.remove();
-      dialog = null;
+    panel.addEventListener('close', () => {
+      panel.remove();
+      if (dialog === panel) {
+        clearInterval(timer);
+        dialog = null;
+      }
     });
-    document.body.append(dialog);
-    dialog.showModal();
-    return dialog;
+    document.body.append(panel);
+    panel.showModal();
+    return panel;
   }
 
   window.receiveResourceUpdate = raw => {
