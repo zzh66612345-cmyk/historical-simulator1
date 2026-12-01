@@ -20,7 +20,8 @@ def main(apk, destination):
         source = dict(original, **{"index.html": content})
         notes = dict(version, notes=f"安卓验收资源 {revision}")
         package(source, original, root, notes, "0" * 40, revision)
-        env = dict(os.environ, KEYSTORE_PATH=str(Path(os.environ.get("ANDROID_USER_HOME", Path.home() / ".android")) / "debug.keystore"),
+        default_store = Path(os.environ.get("ANDROID_USER_HOME", Path.home() / ".android")) / "debug.keystore"
+        env = dict(os.environ, KEYSTORE_PATH=os.environ.get("KEYSTORE_PATH", str(default_store)),
                    KEY_ALIAS="androiddebugkey", KEYSTORE_PASSWORD="android", KEY_PASSWORD="android")
         subprocess.run(["java", ".github/scripts/SignResourceUpdate.java", str(root / "resource-update.payload"),
                         str(root / "resource-update.txt")], env=env, check=True)

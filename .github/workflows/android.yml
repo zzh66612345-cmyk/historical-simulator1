@@ -109,7 +109,13 @@ jobs:
         run: |
           python3 tools/package_resource_update.py --apk debug-pair/app-debug.apk --baseline debug-pair/v21-debug.apk \
             --output resource-build --commit "$GITHUB_SHA" --revision "$GITHUB_RUN_NUMBER"
-          KEYSTORE_PATH="${ANDROID_USER_HOME:-$HOME/.android}/debug.keystore" KEYSTORE_PASSWORD=android KEY_ALIAS=androiddebugkey KEY_PASSWORD=android \
+          KEYSTORE_PATH=$(gradle -p android :app:signingReport --console=plain | awk '
+            /^Variant: / { debug = ($0 == "Variant: debug") }
+            debug && /^Store: / { sub(/^Store: /, ""); print }
+          ')
+          test -f "$KEYSTORE_PATH"
+          export KEYSTORE_PATH
+          KEYSTORE_PASSWORD=android KEY_ALIAS=androiddebugkey KEY_PASSWORD=android \
             java .github/scripts/SignResourceUpdate.java resource-build/resource-update.payload resource-build/resource-update.txt
           rm resource-build/resource-update.payload
           PYTHONPATH=. python3 tests/make_resource_fixtures.py debug-pair/app-debug.apk debug-pair/resource-fixtures
