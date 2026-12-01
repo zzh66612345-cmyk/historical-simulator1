@@ -14,14 +14,39 @@ def adb(*args):
     return subprocess.check_output(["adb", *args], text=True, timeout=100)
 
 
+def center(node):
+    left, top, right, bottom = map(int, re.findall(r"\d+", node.attrib["bounds"]))
+    if left >= right or top >= bottom:
+        return None
+    return str((left + right) // 2), str((top + bottom) // 2)
+
+
+def resume_after_launcher_anr(tree):
+    system = [node for node in tree.iter("node") if node.get("package") == "android"]
+    if not any(node.get("text") == "Pixel Launcher isn't responding" for node in system):
+        return False
+    button = next((node for node in system if node.get("text") == "Close app"), None)
+    point = center(button) if button is not None else None
+    if point is None:
+        return False
+    adb("shell", "input", "tap", *point)
+    print("Closed the emulator's Pixel Launcher ANR. Resuming the app under test.", flush=True)
+    launch()
+    return True
+
+
 def control(text, tap=False):
     deadline = monotonic() + 55
     visible = []
+    launcher_recovered = False
     while monotonic() < deadline:
         try:
             adb("shell", "rm", "-f", "/sdcard/historical-simulator-window.xml")
             adb("shell", "uiautomator", "dump", "/sdcard/historical-simulator-window.xml")
             tree = ElementTree.fromstring(adb("exec-out", "cat", "/sdcard/historical-simulator-window.xml"))
+            if not launcher_recovered and resume_after_launcher_anr(tree):
+                launcher_recovered = True
+                continue
             visible = []
             for node in tree.iter("node"):
                 labels = tuple((node.get(key) or "").strip() for key in ("text", "content-desc"))
@@ -29,10 +54,10 @@ def control(text, tap=False):
                     visible.append((node.get("package"), node.get("class"), labels))
                 immersive_intro = node.get("package") == "android" and "Got it" in labels
                 if text in labels or immersive_intro:
-                    left, top, right, bottom = map(int, re.findall(r"\d+", node.attrib["bounds"]))
-                    if left < right and top < bottom:
+                    point = center(node)
+                    if point is not None:
                         if tap or immersive_intro:
-                            adb("shell", "input", "tap", str((left + right) // 2), str((top + bottom) // 2))
+                            adb("shell", "input", "tap", *point)
                         if not immersive_intro:
                             return
                         break
