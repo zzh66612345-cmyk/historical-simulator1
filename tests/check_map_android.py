@@ -70,7 +70,8 @@ def check_map_gestures(adb, tap, package, pinch_jar):
         def state():
             return evaluate("""(() => {
               const rendered = document.getElementById('world').getScreenCTM();
-              return {x: rendered.e, y: rendered.f, zoom: rendered.a, scale, region: selectedRegion211};
+              return {x: rendered.e, y: rendered.f, zoom: rendered.a,
+                renderedScale: rendered.a / svg.getScreenCTM().a, scale, region: selectedRegion211};
             })()""")
 
         def wait_for(predicate, message):
@@ -82,6 +83,10 @@ def check_map_gestures(adb, tap, package, pinch_jar):
                 sleep(.15)
             inputs = evaluate("lastMapInputs")
             raise AssertionError(f"{message}: {value}. Most recent native actions: {inputs}")
+
+        def wait_for_view(at_scale, message):
+            return wait_for(lambda value: at_scale(value["scale"])
+                            and isclose(value["renderedScale"], value["scale"], rel_tol=.001), message)
 
         png = subprocess.check_output(["adb", "exec-out", "screencap", "-p"], timeout=20)
         assert png[:8] == b"\x89PNG\r\n\x1a\n"
@@ -125,7 +130,7 @@ def check_map_gestures(adb, tap, package, pinch_jar):
                   f"({before['x']:.1f}, {before['y']:.1f}) -> ({after['x']:.1f}, {after['y']:.1f})", flush=True)
 
         tap("定位长安")
-        wait_for(lambda value: value["scale"] > 2, "Initial map did not center")
+        wait_for_view(lambda scale: scale > 2, "Initial map did not center")
         point = hit(True)
         assert point, "Could not find an exposed administrative area"
         swipe(point, (80, 45), (63, 36))
@@ -134,13 +139,13 @@ def check_map_gestures(adb, tap, package, pinch_jar):
         swipe(point, (-72, -55), (56, 44))
 
         tap("亚洲全图")
-        wait_for(lambda value: value["scale"] == 1, "Asia overview did not open")
+        wait_for_view(lambda scale: scale == 1, "Asia overview did not open")
         point = hit(False)
         assert point
         swipe(point, (40, 28), (28, 19))
 
         tap("定位长安")
-        wait_for(lambda value: value["scale"] > 2, "Map did not return to Chang'an")
+        wait_for_view(lambda scale: scale > 2, "Map did not return to Chang'an")
         point = hit(True)
         assert point, "Could not find an unselected administrative area"
         x, y, region = point
