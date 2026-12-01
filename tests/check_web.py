@@ -41,8 +41,8 @@ def test_syntax():
         subprocess.run(["node", "--check", str(ROOT / path)], check=True)
     version = json.loads((ROOT / "version.json").read_text())
     manifest = json.loads((ROOT / "manifest.webmanifest").read_text())
-    assert version["name"] == manifest["name"] == "历史模拟器(V2.1.1)"
-    assert version["versionCode"] == 22
+    assert version["name"] == manifest["name"] == "历史模拟器(V2.1.2)"
+    assert version["versionCode"] == 23
     assert manifest["orientation"] == "landscape"
 
 
