@@ -16,11 +16,6 @@ upgrade = function () {
   }
 };
 
-const features21 = [
-  ['上朝', 'court()'], ['官员', 'people()'], ['消息', 'events14()'], ['财政', 'finance()'],
-  ['国家工程', 'showProjects21()'], ['诏令', 'edict()'], ['国史档案', 'showArchive21()']
-];
-
 const officialRanks = [
   [/皇帝/, 0], [/尚书令|太尉|司徒|司空/, 1], [/尚书.*仆射|(?:左|右)仆射|中书令|侍中/, 2],
   [/尚书|大将军/, 3], [/刺史|中书侍郎|黄门侍郎/, 4], [/给事中|御史中丞/, 5],
@@ -376,7 +371,7 @@ panel = function (title, markup) {
 };
 const urgentButton21 = Object.assign(document.createElement('button'), {id: 'urgent21', textContent: '奏报'});
 urgentButton21.onclick = () => events14();
-$('date').before(urgentButton21);
+urgentButton21.className = 'urgent-inline211';
 const refreshLegacy21 = refresh;
 refresh = function () {
   refreshLegacy21();
@@ -385,13 +380,6 @@ refresh = function () {
   urgentButton21.textContent = pending ? '急报 ' + pending : '奏报';
   syncChoices21();
 };
-
-const toolBar21 = document.querySelector('#game footer');
-for (const [label, action] of features21) {
-  const match = Array.from(toolBar21.querySelectorAll('button')).find(b => b.getAttribute('onclick') === action);
-  if (match) match.textContent = label;
-  else toolBar21.insertAdjacentHTML('beforeend', '<button onclick="' + action + '">' + label + '</button>');
-}
 
 document.addEventListener('click', event => {
   const link = event.target.closest('a[data-history-reference21]');

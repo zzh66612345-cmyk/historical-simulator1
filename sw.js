@@ -1,9 +1,15 @@
-const CACHE = 'history-sim-2.1.0-court';
+const CACHE = 'history-sim-2.1.1-resources';
 const ROOT = new URL('./', self.location.href).href;
-const FILES = ['index.html', 'interface.css', 'interface.js', 'save-system.js',
+const FILES = ['index.html', 'interface.css', 'interface.js', 'save-system.js', 'resource-update.js',
   'manifest.webmanifest', 'icon.svg', 'tang-palace.svg', 'changan-626.webp',
   'historical-626.js', 'simulation-21.js', 'map-21.js', 'governance-21.js', 'controls-21.js',
-  'court-ai-21.js', 'court-dialog-21.js'];
+  'court-ai-21.js', 'court-dialog-21.js', 'frontiers-211.js', 'atlas-ui-211.js', 'atlas-ui-211.css',
+  'assets/atlas-211/data.js', 'assets/atlas-211/asia.webp', 'assets/atlas-211/overview.webp',
+  'assets/fonts/MaShanZheng-Atlas.woff',
+  ...['li-shimin', 'fang-xuanling', 'du-ruhui', 'wei-zheng', 'zhangsun-wuji', 'li-jing',
+    'changsun-empress', 'li-yuan', 'young-prince', 'civil-officer', 'military-officer', 'court-lady']
+    .map(name => 'assets/court-211/' + name + '.webp')];
+const TILE = /^assets\/atlas-211\/r[0-8]-c(?:[0-9]|1[0-4])\.webp$/;
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES.map(file =>
@@ -24,5 +30,17 @@ self.addEventListener('fetch', event => {
     event.respondWith(fetch(request).catch(() => caches.open(CACHE).then(cache => cache.match(ROOT + 'index.html'))));
   } else if (FILES.some(file => request.url === ROOT + file)) {
     event.respondWith(fetch(request).catch(() => caches.open(CACHE).then(cache => cache.match(request))));
+  } else if (TILE.test(request.url.slice(ROOT.length))) {
+    event.respondWith(caches.open(CACHE).then(async cache => {
+      const cached = await cache.match(request);
+      if (cached) return cached;
+      try {
+        const tile = await fetch(request);
+        if (tile.ok) await cache.put(request, tile.clone()).catch(() => {});
+        return tile;
+      } catch {
+        return new Response(null, {status: 404});
+      }
+    }));
   }
 });

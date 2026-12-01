@@ -4,11 +4,15 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [development/v2.1, main]
+    branches: [development/v2.1.1, main]
   workflow_dispatch:
     inputs:
       publish:
         description: Publish from main after all checks pass
+        type: boolean
+        default: false
+      publish_resources:
+        description: Publish only resources to the existing release with a compatible Android shell
         type: boolean
         default: false
 
@@ -43,6 +47,7 @@ jobs:
           export HISTSIM_CHROMIUM
           HISTSIM_CHROMIUM=$(command -v google-chrome)
           python tests/check_web.py
+          python tests/check_atlas_211.py
       - id: readiness
         run: |
           ready=$(jq -r '.releaseReady // false' version.json)
@@ -55,8 +60,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
-          ref: refs/tags/v2.0
-          path: v20-source
+          ref: refs/tags/v2.1
+          path: v21-source
           persist-credentials: false
       - uses: actions/setup-java@v4
         with:
@@ -74,29 +79,54 @@ jobs:
             android/app/src/main/java/com/historical/simulator/CourtModelClient.java \
             tests/CourtModelClientCheck.java
           java -cp "$RUNNER_TEMP/court-model-check" com.historical.simulator.CourtModelClientCheck
-      - run: gradle -p android lintDebug testDebugUnitTest assembleDebug --stacktrace
-      - name: Build verified V2.0 baseline with the runner debug key
+      - name: Verify resource signing, HTTP resume and rollback
         run: |
-          test "$(git -C v20-source rev-parse HEAD)" = f5bb0c59e2f6811624bb2621dff4f707e347c947
-          gradle -p v20-source/android assembleDebug --stacktrace
+          javac -d "$RUNNER_TEMP/resource-store-check" \
+            android/app/src/main/java/com/historical/simulator/{ResourceManifest,ResourceStore,UpdateHttp}.java \
+            tests/ResourceStoreCheck.java
+          java -cp "$RUNNER_TEMP/resource-store-check" com.historical.simulator.ResourceStoreCheck
+      - run: gradle -p android lintDebug testDebugUnitTest assembleDebug --stacktrace
+      - name: Build verified V2.1 baseline with the runner debug key
+        run: |
+          test "$(git -C v21-source rev-parse HEAD)" = 75028851d76de0f5b2e2f2f117b37f6dba66d9cc
+          gradle -p v21-source/android assembleDebug --stacktrace
       - name: Verify both debug APKs
         run: |
           apk=android/app/build/outputs/apk/debug/app-debug.apk
           tools="$ANDROID_HOME/build-tools/35.0.0"
-          baseline=v20-source/android/app/build/outputs/apk/debug/app-debug.apk
+          baseline=v21-source/android/app/build/outputs/apk/debug/app-debug.apk
           old_cert=$("$tools/apksigner" verify --print-certs "$baseline" | awk -F': ' '/^Signer #1 certificate SHA-256 digest:/ {print $2}')
           new_cert=$("$tools/apksigner" verify --print-certs "$apk" | awk -F': ' '/^Signer #1 certificate SHA-256 digest:/ {print $2}')
           test -n "$old_cert"
           test "$old_cert" = "$new_cert"
           test "$new_cert" != "$APK_CERT_SHA256"
           python .github/scripts/verify_apk.py "$apk" "$tools/aapt"
-          (cd v20-source && python .github/scripts/verify_apk.py android/app/build/outputs/apk/debug/app-debug.apk "$tools/aapt")
+          (cd v21-source && python .github/scripts/verify_apk.py android/app/build/outputs/apk/debug/app-debug.apk "$tools/aapt")
           mkdir -p debug-pair
-          cp "$baseline" debug-pair/v20-debug.apk
+          cp "$baseline" debug-pair/v21-debug.apk
           cp "$apk" debug-pair/app-debug.apk
+      - name: Build resource inventory and emulator fixtures
+        run: |
+          python3 tools/package_resource_update.py --apk debug-pair/app-debug.apk --baseline debug-pair/v21-debug.apk \
+            --output resource-build --commit "$GITHUB_SHA" --revision "$GITHUB_RUN_NUMBER"
+          KEYSTORE_PATH=$(gradle -p android :app:signingReport --console=plain | awk '
+            /^Variant: / { debug = ($0 == "Variant: debug") }
+            debug && /^Store: / { sub(/^Store: /, ""); print }
+          ')
+          test -f "$KEYSTORE_PATH"
+          export KEYSTORE_PATH
+          KEYSTORE_PASSWORD=android KEY_ALIAS=androiddebugkey KEY_PASSWORD=android \
+            java .github/scripts/SignResourceUpdate.java resource-build/resource-update.payload resource-build/resource-update.txt
+          rm resource-build/resource-update.payload
+          PYTHONPATH=. python3 tests/make_resource_fixtures.py debug-pair/app-debug.apk debug-pair/resource-fixtures
       - uses: actions/upload-artifact@v4
         with:
-          name: 历史模拟器(V2.1)-debug
+          name: V2.1.1-resource-build
+          path: resource-build/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 历史模拟器(V2.1.1)-debug
           path: debug-pair/
           if-no-files-found: error
 
@@ -108,7 +138,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: 历史模拟器(V2.1)-debug
+          name: 历史模拟器(V2.1.1)-debug
           path: candidate
       - name: Enable emulator acceleration
         run: |
@@ -121,8 +151,20 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_2
+          emulator-options: -no-window -no-snapshot -noaudio -no-boot-anim -camera-back none -gpu off -feature -Vulkan
           disable-animations: true
-          script: python3 tests/check_android.py candidate/v20-debug.apk candidate/app-debug.apk
+          script: HISTSIM_ANDROID_SCREENSHOT=android-atlas-landscape.png python3 tests/check_android.py candidate/v21-debug.apk candidate/app-debug.apk candidate/resource-fixtures
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-atlas-landscape
+          path: android-atlas-landscape.png
+          if-no-files-found: error
+      - name: Diagnose emulator exit
+        if: failure()
+        run: |
+          adb devices -l
+          free -m
+          sudo dmesg --color=never | grep -Ei 'out of memory|killed process|segfault' | tail -20 || true
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
@@ -132,7 +174,7 @@ jobs:
 
   signed-apk:
     name: Build and verify APK with original signing certificate
-    if: needs.test-web.outputs.release-ready == 'true' && github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/development/v2.1')
+    if: needs.test-web.outputs.release-ready == 'true' && github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/development/v2.1.1')
     needs: [test-web, debug-apk, debug-smoke]
     runs-on: ubuntu-24.04
     steps:
@@ -147,6 +189,21 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Read previous public resource inventory
+        run: |
+          status=$(curl --silent --show-error --location --retry 2 --max-time 90 \
+            --output "$RUNNER_TEMP/prior-resource.txt" --write-out '%{http_code}' \
+            "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/resource-update.txt")
+          if [ "$status" = 404 ]; then
+            rm -f "$RUNNER_TEMP/prior-resource.txt"
+            curl --fail --silent --show-error --location --retry 2 --max-time 90 \
+              "https://github.com/$GITHUB_REPOSITORY/releases/download/v2.1/historical-simulator.apk" \
+              --output "$RUNNER_TEMP/prior-resource.apk"
+            printf '%s  %s\n' 9776710c30b62f9462c1b01d3bcb0a6391a81422ccfd5b489f487b6f8ede062f \
+              "$RUNNER_TEMP/prior-resource.apk" | sha256sum --check
+          else
+            test "$status" = 200
+          fi
       - name: Sign using the existing release key
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
@@ -173,6 +230,15 @@ jobs:
             exit "$check_status"
           fi
           gradle -p android assembleRelease --stacktrace --no-daemon
+          if [ -f "$RUNNER_TEMP/prior-resource.txt" ]; then
+            baseline=(--baseline-manifest "$RUNNER_TEMP/prior-resource.txt")
+          else
+            baseline=(--baseline "$RUNNER_TEMP/prior-resource.apk")
+          fi
+          python3 tools/package_resource_update.py --apk android/app/build/outputs/apk/release/app-release.apk \
+            "${baseline[@]}" --output release --commit "$GITHUB_SHA" --revision "$GITHUB_RUN_NUMBER"
+          java .github/scripts/SignResourceUpdate.java release/resource-update.payload release/resource-update.txt
+          rm release/resource-update.payload
       - name: Verify signed APK and create update metadata
         run: |
           set -eu
@@ -184,26 +250,26 @@ jobs:
           python .github/scripts/verify_apk.py release/historical-simulator.apk "$ANDROID_HOME/build-tools/35.0.0/aapt" --metadata
       - uses: actions/upload-artifact@v4
         with:
-          name: 历史模拟器(V2.1)
+          name: 历史模拟器(V2.1.1)
           path: release/
           if-no-files-found: error
 
   signed-upgrade:
-    name: Test signed V2.0 upgrade and native WebView
+    name: Test signed V2.1 upgrade and native WebView
     needs: signed-apk
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: 历史模拟器(V2.1)
+          name: 历史模拟器(V2.1.1)
           path: release
-      - name: Verify the public V2.0 APK
+      - name: Verify the public V2.1 APK
         run: |
           curl --fail --silent --show-error --location --retry 3 --max-time 120 \
-            https://github.com/zzh66612345-cmyk/historical-simulator1/releases/download/v2.0/historical-simulator.apk \
-            --output release/v2.0.apk
-          printf '%s  %s\n' 0752889d9962a5d4a854c53f505d9292abba1121fb594d69744963a379b03052 release/v2.0.apk | sha256sum --check
+            https://github.com/zzh66612345-cmyk/historical-simulator1/releases/download/v2.1/historical-simulator.apk \
+            --output release/v2.1.apk
+          printf '%s  %s\n' 9776710c30b62f9462c1b01d3bcb0a6391a81422ccfd5b489f487b6f8ede062f release/v2.1.apk | sha256sum --check
       - name: Enable emulator acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -215,8 +281,9 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_2
+          emulator-options: -no-window -no-snapshot -noaudio -no-boot-anim -camera-back none -gpu off -feature -Vulkan
           disable-animations: true
-          script: python3 tests/check_android.py release/v2.0.apk release/historical-simulator.apk
+          script: python3 tests/check_android.py release/v2.1.apk release/historical-simulator.apk
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
@@ -226,7 +293,7 @@ jobs:
 
   publish:
     name: Publish the verified APK
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish))
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish && !inputs.publish_resources))
     needs: [signed-apk, signed-upgrade]
     runs-on: ubuntu-24.04
     permissions:
@@ -235,9 +302,29 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: 历史模拟器(V2.1)
+          name: 历史模拟器(V2.1.1)
           path: release
       - name: Publish APK and update metadata together
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash .github/scripts/publish_release.sh
+
+  publish-resources:
+    name: Publish a signed incremental resource update
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.publish_resources && !inputs.publish
+    needs: [signed-apk, signed-upgrade]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: 历史模拟器(V2.1.1)
+          path: release
+      - name: Publish resources for the already installed shell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/publish_resources.sh
