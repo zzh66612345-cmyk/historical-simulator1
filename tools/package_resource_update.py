@@ -10,11 +10,14 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 PATH = re.compile(r"(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*\.(?:html|js|css|webp|png|svg|woff2?|json|webmanifest|txt)")
 REQUIRED = {"index.html", "interface.js", "save-system.js", "resource-update.js"}
+ANDROID_PROFILES = {"dexopt/baseline.prof", "dexopt/baseline.profm"}
 
 
 def game_assets(apk):
     with ZipFile(apk) as archive:
-        names = [name[7:] for name in archive.namelist() if name.startswith("assets/") and not name.endswith("/")]
+        # Android's release baseline profiles are tied to the shell's DEX files.
+        names = [name[7:] for name in archive.namelist()
+                 if name.startswith("assets/") and not name.endswith("/") and name[7:] not in ANDROID_PROFILES]
         if any(not PATH.fullmatch(name) for name in names):
             raise ValueError("APK contains an unrecognized game resource path")
         return {name: archive.read("assets/" + name) for name in names}
