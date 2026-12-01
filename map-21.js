@@ -521,3 +521,227 @@ function seatInfo211(i) {
     '<p><a data-history-reference21 href="' + url + '" target="_blank" rel="noopener noreferrer">' + esc(title) +
     '</a></p><button onclick="selectRegion211(' + region + ')">定位模拟辖区</button>');
 }
+
+/* ===== V2.1.2 地图触摸控制修复 ===== */
+
+(function installMapTouch212() {
+  const surface = document.getElementById('svg');
+
+  if (!surface || surface.dataset.touch212) return;
+
+  surface.dataset.touch212 = 'true';
+  surface.style.touchAction = 'none';
+  surface.style.userSelect = 'none';
+  surface.style.webkitUserSelect = 'none';
+  surface.style.webkitTouchCallout = 'none';
+
+  const active = new Map();
+
+  let dragged = false;
+  let suppressUntil = 0;
+  let resetTimer = 0;
+
+  function point(event) {
+    return new DOMPoint(
+      event.clientX,
+      event.clientY
+    ).matrixTransform(
+      surface.getScreenCTM().inverse()
+    );
+  }
+
+  function consume(event) {
+    event.stopImmediatePropagation();
+
+    if (event.cancelable) {
+      event.preventDefault();
+    }
+  }
+
+  function markMoved() {
+    dragged = true;
+    moved = true;
+    suppressUntil = performance.now() + 350;
+  }
+
+  function down(event) {
+    if (event.button > 0) return;
+
+    event.stopImmediatePropagation();
+
+    clearTimeout(resetTimer);
+
+    if (active.size === 0) {
+      dragged = false;
+      moved = false;
+      suppressUntil = 0;
+    }
+
+    const p = point(event);
+
+    active.set(event.pointerId, {
+      point: p,
+      start: p,
+      target: event.target
+    });
+
+    if (active.size > 1) {
+      markMoved();
+
+      for (const id of active.keys()) {
+        try {
+          surface.setPointerCapture(id);
+        } catch (_) {}
+      }
+    }
+  }
+
+  function move(event) {
+    const current = active.get(event.pointerId);
+
+    if (!current) return;
+
+    consume(event);
+
+    const p = point(event);
+    const old = current.point;
+
+    if (active.size >= 2) {
+      const pair = [...active.values()].slice(0, 2);
+
+      if (!pair.includes(current)) {
+        current.point = p;
+        return;
+      }
+
+      const other = pair.find(v => v !== current).point;
+
+      const before = Math.hypot(
+        old.x - other.x,
+        old.y - other.y
+      );
+
+      const after = Math.hypot(
+        p.x - other.x,
+        p.y - other.y
+      );
+
+      if (before > 0.5 && after > 0.5) {
+        zoomAt21(
+          after / before,
+          (old.x + other.x) / 2,
+          (old.y + other.y) / 2,
+          (p.x + other.x) / 2,
+          (p.y + other.y) / 2
+        );
+      }
+
+      current.point = p;
+      markMoved();
+
+    } else {
+      const distance = Math.hypot(
+        p.x - current.start.x,
+        p.y - current.start.y
+      );
+
+      if (!dragged && distance < 2) return;
+
+      markMoved();
+
+      setCamera211(
+        scale,
+        dx + p.x - old.x,
+        dy + p.y - old.y
+      );
+
+      current.point = p;
+
+      try {
+        if (!surface.hasPointerCapture(event.pointerId)) {
+          surface.setPointerCapture(event.pointerId);
+        }
+      } catch (_) {}
+    }
+  }
+
+  function end(event) {
+    if (!active.has(event.pointerId)) return;
+
+    event.stopImmediatePropagation();
+
+    active.delete(event.pointerId);
+
+    if (dragged) {
+      markMoved();
+    }
+
+    for (const remaining of active.values()) {
+      remaining.start = remaining.point;
+    }
+
+    if (active.size === 0) {
+      if (dragged) {
+        saveView21();
+      }
+
+      clearTimeout(resetTimer);
+
+      resetTimer = setTimeout(function () {
+        if (active.size === 0) {
+          moved = false;
+          dragged = false;
+        }
+      }, 350);
+    }
+  }
+
+  surface.addEventListener(
+    'pointerdown', down,
+    {capture: true, passive: false}
+  );
+
+  surface.addEventListener(
+    'pointermove', move,
+    {capture: true, passive: false}
+  );
+
+  window.addEventListener(
+    'pointerup', end,
+    {capture: true}
+  );
+
+  window.addEventListener(
+    'pointercancel', end,
+    {capture: true}
+  );
+
+  surface.addEventListener(
+    'lostpointercapture', end,
+    {capture: true}
+  );
+
+  surface.addEventListener('click', function (event) {
+    if (dragged || performance.now() < suppressUntil) {
+      consume(event);
+    }
+  }, true);
+
+  surface.addEventListener('contextmenu', function (event) {
+    event.preventDefault();
+  });
+
+  surface.addEventListener('dragstart', function (event) {
+    event.preventDefault();
+  });
+
+  window.addEventListener('blur', function () {
+    active.clear();
+    dragged = false;
+    moved = false;
+  });
+
+})();
+
+/* ===== V2.1.2 地图触摸修复结束 ===== */
+
