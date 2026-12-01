@@ -139,6 +139,8 @@ def test_game(browser, url):
     expect(button(page, "批准处置")).to_be_in_viewport(ratio=0.95)
     button(page, "批准处置").click()
     page.set_viewport_size({"width": 784, "height": 360})
+    # Use a settlement seed with no provincial disaster so the remaining UI checks reach the planned date.
+    page.evaluate("S.sim21.seed = 17")
     page.get_by_role("button", name="推进时间", exact=False).click()
     assert read_slot(page)["date"] == "0626-10-08"
     assert page.evaluate("JSON.parse(localStorage.getItem('historySimRecovery21')).date") == "0626-09-08"
@@ -150,14 +152,36 @@ def test_game(browser, url):
     button(page, "官员").click()
     page.wait_for_function("""() => Array.from(document.querySelectorAll('#panel .portrait16'))
         .some(image => image.complete && image.naturalWidth > 0)""")
-    button(page, "诏令").click()
+    button(page.locator("#game footer"), "诏令").click()
     choose(page, '[data-select="policy-type21"]', "工程")
     choose(page, '[data-select="policy-kind21"]', "道路")
     page.locator("#order").fill("修州县道路，工料由国家核拨。")
     button(page, "审核并颁布").click()
-    confirm_change(page, "颁布这道工程诏令？")
+    confirm_change(page, "颁布这项工程诏令？")
     expect(page.locator("#panel h2")).to_have_text("国家历史档案")
     assert read_slot(page)["sim21"]["projects"][0]["kind"] == "道路"
+    button(page.locator("#game footer"), "诏令").click()
+    choose(page, '[data-select="policy-type21"]', "法令")
+    choose(page, '[data-select="policy-kind21"]', "田亩核籍")
+    choose(page, '[data-select="policy-region21"]', "雍州 · 长安")
+    choose(page, '[data-select="policy-term21"]', "3个月")
+    choose(page, '[data-select="policy-level21"]', "5级")
+    page.locator("#order").fill("命雍州按期核实田籍。")
+    button(page, "审核并颁布").click()
+    confirm_change(page, "颁布这项法令？")
+    expect(page.locator("#panel h2")).to_have_text("国家历史档案")
+    statute = read_slot(page)["sim21"]["statutes"][0]
+    assert (statute["region"], statute["level"], statute["until"]) == (1, 5, "0627-01-08")
+
+    page.evaluate("region(1)")
+    expect(page.locator("#panel")).to_contain_text("已核州县 · 长安、万年")
+    expect(page.locator("#panel")).to_contain_text("州县赈济权限")
+    button(page, "本州法令").click()
+    expect(page.locator("#panel h2")).to_have_text("现行法令")
+    expect(page.locator("#panel")).to_contain_text("命雍州按期核实田籍")
+    button(page, "财政").click()
+    expect(page.locator("#panel h2")).to_have_text("民部 · 财政总账")
+
     button(page, "×").click()
     choose(page, '[data-select="mode"]', "交通地图")
     expect(page.locator("#world .roads21 polyline").first).to_be_attached()
@@ -228,6 +252,7 @@ def test_game(browser, url):
     settings(page, "常规设置")
     page.get_by_label("自动保存游戏进度").uncheck()
     button(page, "返回").click()
+    page.evaluate("S.sim21.seed = 17")
     page.get_by_role("button", name="推进时间", exact=False).click()
     expect(page.locator("#date")).to_contain_text("0626-11-08")
     assert read_slot(page)["date"] == "0626-10-08"
@@ -247,7 +272,8 @@ def test_native_interface(browser, url):
           setFullscreen: enabled => calls.push(['fullscreen', enabled]),
           checkUpdate: manual => calls.push(['update', manual]),
           requestExit: () => calls.push(['exit']),
-          exportSave: (name, json) => calls.push(['export', name, JSON.parse(json).schema])
+          exportSave: (name, json) => calls.push(['export', name, JSON.parse(json).schema]),
+          openHistoryReference: address => calls.push(['history', address])
         };""")
     page.goto(url + "/index.html")
     assert page.evaluate("calls[0]") == ["fullscreen", True]
@@ -260,6 +286,9 @@ def test_native_interface(browser, url):
     button(page, "返回").click()
     button(page, "退出").click()
     assert page.evaluate("calls.at(-1)") == ["exit"]
+    page.evaluate("start(); showSources21();")
+    page.locator("#panel a[data-history-reference21]").first.click()
+    assert page.evaluate("""calls.at(-1)[0] === 'history' && new URL(calls.at(-1)[1]).hostname === 'zh.wikisource.org'""")
     context.close()
     print("PASS: WebView fullscreen, update and exit bridge contracts")
 

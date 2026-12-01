@@ -128,3 +128,81 @@ test('legacy marches are migrated while preserving old event and game state', ()
   sim.initialize(state);
   assert.equal(JSON.stringify(state), snapshot);
 });
+
+test('scoped statutes override national defaults only while effective', () => {
+  const state = scenario('0626-10-31');
+  state.sim21.laws.commerce = true;
+  assert.equal(sim.lawLevel(state, '通商关津', 1), 3);
+  assert.ok(sim.enact(state, {type: 'law', kind: '通商关津', region: 1, level: 5, enabled: true}, '永启京畿两市。').ok);
+  assert.ok(sim.enact(state, {type: 'law', kind: '通商关津', region: 1, months: 1, enabled: false}, '限期歇市。').ok);
+  assert.equal(sim.lawLevel(state, '通商关津', 1), 0);
+  assert.equal(sim.lawLevel(state, '通商关津', 2), 3);
+  const beforeInvalid = JSON.stringify(state);
+  assert.equal(sim.enact(state, {type: 'law', kind: '通商关津', region: 100, months: 2,
+    level: 9, enabled: true}, '不可能执行的诏令。').ok, false);
+  assert.equal(JSON.stringify(state), beforeInvalid);
+  state.date = '0626-11-29';
+  sim.advance(state, 'day');
+  assert.equal(sim.lawLevel(state, '通商关津', 1), 5);
+  assert.ok(state.sim21.archive.some(item => item.title === '通商关津到期'));
+  const archived = structuredClone(state);
+  sim.initialize(archived);
+  assert.equal(sim.lawLevel(archived, '通商关津', 1), 5);
+});
+
+test('monthly output reflects the laws of each prefecture', () => {
+  const baseline = scenario('0626-10-31');
+  const governed = structuredClone(baseline);
+  for (const kind of ['通商关津', '田亩核籍']) {
+    assert.ok(sim.enact(governed, {type: 'law', kind, region: 1, level: 5, enabled: true}, '行于雍州。').ok);
+  }
+  const originalRegistry = baseline.regions[1].local21.registries;
+  sim.advance(baseline, 'day');
+  sim.advance(governed, 'day');
+  assert.ok(governed.regions[1].local21.trade > baseline.regions[1].local21.trade);
+  assert.ok(governed.regions[1].local21.registries > originalRegistry);
+  assert.equal(governed.regions[0].local21.registries, baseline.regions[0].local21.registries);
+  assert.equal(governed.regions[0].local21.trade, baseline.regions[0].local21.trade);
+});
+
+test('a local relief mandate decides whether routine damage requires imperial intervention', () => {
+  const limited = scenario('0626-10-31');
+  limited.regions[0].pop = 300000;
+  sim.initialize(limited);
+  // This fixture seed produces the first provincial disaster on the November settlement.
+  limited.sim21.seed = 1973;
+  const delegated = structuredClone(limited);
+  assert.ok(sim.enact(delegated, {type: 'law', kind: '赈济常平', region: 0, level: 5, enabled: true},
+    '凉州以州库救济，须留常平储粮。').ok);
+  assert.ok(sim.reliefAuthority(delegated, 0).allowance > sim.reliefAuthority(limited, 0).allowance);
+  sim.advance(limited, 'day');
+  sim.advance(delegated, 'day');
+  assert.ok(limited.events.some(event => event.region === 0 && event.urgent));
+  assert.ok(!delegated.events.some(event => event.region === 0 && event.urgent));
+  assert.ok(delegated.sim21.ledger.some(entry => entry.item.startsWith('凉州官署救济')));
+});
+
+test('annual accounts and triennial census roll up without requesting a decree', () => {
+  const state = scenario('0628-12-31');
+  sim.advance(state, 'day');
+  assert.equal(state.regions[0].local21.annualAccount.year, 629);
+  assert.equal(state.regions[0].local21.census.year, 629);
+  assert.ok(state.regions[0].local21.census.registered > 0);
+  const snapshot = {...state.regions[0].local21.census};
+  state.date = '0629-12-31';
+  state.events.forEach(event => { event.done = true; });
+  sim.advance(state, 'day');
+  assert.equal(state.regions[0].local21.annualAccount.year, 630);
+  assert.deepEqual(state.regions[0].local21.census, snapshot);
+  assert.ok(state.sim21.archive.some(entry => entry.type === '户籍'));
+  assert.ok(!state.events.some(event => event.category === '户籍' && event.urgent));
+});
+
+test('transferring a prefect ends the previous appointment', () => {
+  const state = scenario('0626-10-01');
+  const name = state.people[1].name;
+  assert.equal(state.regions[0].local21.governor, name);
+  assert.ok(sim.enact(state, {type: 'assignment', region: 4, person: 1}, '改任洛州。').ok);
+  assert.equal(state.regions[0].local21.governor, '');
+  assert.equal(state.regions[4].local21.governor, name);
+});

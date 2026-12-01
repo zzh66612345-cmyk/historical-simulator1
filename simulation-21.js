@@ -20,6 +20,9 @@ const TangSimulation = (() => {
   };
   const TAX = {rent: [0, 12], cloth: [0, 24], labor: [0, 100], market: [0, 30]};
   const LAWS = {赈济常平: 'relief', 州县考课: 'audit', 通商关津: 'commerce', 田亩核籍: 'registry', 州县巡察: 'circuits'};
+  const LAW_KEYS = Object.keys(LAWS);
+  const LAW_TERMS = [0, 1, 3, 6, 12];
+  const DEFAULT_LAW_LEVEL = 3;
   const ORDER_TYPES = new Set(['tax', 'law', 'project', 'relief', 'training', 'registry', 'treaty',
     'debt', 'transfer', 'markets', 'assignment', 'discipline']);
   const finite = (value, fallback = 0) => Number.isFinite(value) ? value : fallback;
@@ -69,7 +72,7 @@ const TangSimulation = (() => {
     sim.royal = natural(sim.royal, Math.min(50000, natural(state.cash) * 0.05));
     sim.debt = natural(sim.debt);
     sim.levyArrears = natural(sim.levyArrears);
-    for (const field of ['policies', 'projects', 'ledger', 'archive', 'seen', 'wars', 'treaties']) {
+    for (const field of ['policies', 'projects', 'ledger', 'archive', 'seen', 'wars', 'treaties', 'statutes']) {
       if (!Array.isArray(sim[field])) sim[field] = [];
     }
     sim.projects = sim.projects.filter(item => isRecord(item) && PROJECTS[item.kind]
@@ -82,6 +85,10 @@ const TangSimulation = (() => {
     sim.ledger = sim.ledger.filter(row => isRecord(row) && typeof row.date === 'string'
       && typeof row.account === 'string' && typeof row.item === 'string' && Number.isFinite(row.value));
     sim.laws = isRecord(sim.laws) ? sim.laws : {};
+    sim.statutes = sim.statutes.filter(law => isRecord(law) && LAW_KEYS.includes(law.kind)
+      && (law.region === -1 || scope(state, law.region)) && typeof law.enabled === 'boolean'
+      && Number.isInteger(law.level) && law.level >= 1 && law.level <= 5
+      && typeof law.date === 'string' && (law.until === null || typeof law.until === 'string'));
     sim.settings = isRecord(sim.settings) ? sim.settings : {};
     sim.settings.trade = bounded(natural(sim.settings.trade, 1), 0, 2);
     const officers = state.people.filter(person => person.alive && person.name !== state.ruler
@@ -103,6 +110,11 @@ const TangSimulation = (() => {
       local.income = natural(local.income);
       local.expense = natural(local.expense);
       local.land = natural(local.land, region.land);
+      for (const field of ['annualAccount', 'census']) {
+        local[field] = isRecord(local[field]) && Number.isInteger(local[field].year)
+          && Number.isSafeInteger(local[field].households) && Number.isSafeInteger(local[field].registered)
+          ? local[field] : null;
+      }
       for (const field of ['irrigation', 'road', 'storage', 'security', 'workshop', 'mine']) {
         local[field] = bounded(natural(local[field], field === 'storage' && region.storageImproved
           || field === 'road' && region.roadImproved ? 1 : 0), 0, 12);
@@ -267,6 +279,60 @@ const TangSimulation = (() => {
     }
   }
 
+  function lawLevel(state, kind, region) {
+    const laws = state.sim21.statutes;
+    let national = null;
+    for (let i = laws.length - 1; i >= 0; i--) {
+      const law = laws[i];
+      if (law.kind !== kind || law.date > state.date || law.until && law.until <= state.date) continue;
+      if (law.region === region) return law.enabled ? law.level : 0;
+      if (law.region === -1 && national === null) national = law.enabled ? law.level : 0;
+    }
+    return national ?? (state.sim21.laws[LAWS[kind]] ? DEFAULT_LAW_LEVEL : 0);
+  }
+
+  function reliefAuthority(state, region) {
+    const place = state.regions[region];
+    const level = lawLevel(state, '赈济常平', region);
+    const reserve = Math.round(place.pop * 0.010 * (0.9 - level * 0.09));
+    const allowance = Math.round(place.local21.households * 0.055 + 1500 + level * 1100);
+    return {reserve, allowance};
+  }
+
+  function issueStatute(state, input, text) {
+    const sim = state.sim21;
+    const region = input.region ?? -1;
+    const until = input.months ? targetDate(state.date, String(input.months)) : null;
+    if (!until) sim.statutes = sim.statutes.filter(law => law.kind !== input.kind || law.region !== region);
+    sim.statutes.push({kind: input.kind, region, level: input.level ?? DEFAULT_LAW_LEVEL,
+      enabled: input.enabled, date: state.date, until, text});
+  }
+
+  function expireStatutes(state) {
+    const live = [];
+    for (const law of state.sim21.statutes) {
+      if (!law.until || law.until > state.date) {
+        live.push(law);
+        continue;
+      }
+      const place = law.region === -1 ? '全国' : state.regions[law.region].name;
+      archive(state, '法令', law.kind + '到期', place + '停止执行此项限期条款，重新按仍有效的法令办理。');
+    }
+    state.sim21.statutes = live;
+  }
+
+  function recordHouseholds(state) {
+    const year = Number(state.date.slice(0, 4));
+    const registerDue = (year - 626) % 3 === 0;
+    for (const region of state.regions) {
+      const local = region.local21;
+      const entry = {year, households: local.households, registered: Math.round(local.households * local.registries)};
+      local.annualAccount = entry;
+      if (registerDue) local.census = {...entry};
+    }
+    archive(state, '户籍', '州县计帐汇总', year + ' 年州县已报年度计帐' + (registerDue ? '及本轮三年户籍。' : '。'));
+  }
+
   function validateOrder(state, input) {
     if (!isRecord(input) || !ORDER_TYPES.has(input.type)) return '请选择可依法执行的政务。';
     const value = input.value;
@@ -277,11 +343,17 @@ const TangSimulation = (() => {
       relief: 3000, training: 4500, registry: 1200, treaty: 800,
       project: PROJECTS[input.kind]?.cost ?? 0
     }[input.type] ?? 0;
-    if (state.cash < cost) return '国库余额不足。';
+    if (cost > 0 && state.cash < cost) return '国库余额不足。';
     if (['relief', 'registry', 'project', 'assignment'].includes(input.type) && !region) return '州治无效。';
     if (input.type === 'tax' && (!isRecord(input.rates) || Object.keys(TAX).some(key =>
       !Number.isFinite(input.rates[key]) || input.rates[key] < TAX[key][0] || input.rates[key] > TAX[key][1]))) return '税率超出游戏法定区间。';
-    if (input.type === 'law' && (!Object.prototype.hasOwnProperty.call(LAWS, input.kind) || typeof input.enabled !== 'boolean')) return '法令条目或施行方式无效。';
+    if (input.type === 'law') {
+      if (!LAW_KEYS.includes(input.kind) || typeof input.enabled !== 'boolean') return '法令条目或施行方式无效。';
+      if (input.region != null && input.region !== -1 && !region) return '法令的适用州治无效。';
+      if (input.months != null && !LAW_TERMS.includes(input.months)) return '请选择有效期限。';
+      if (input.level != null && (!Number.isInteger(input.level) || input.level < 1 || input.level > 5)) return '执行力度须为一至五级。';
+      if (input.months && state.sim21.statutes.length >= 180) return '限期法令过多，请等待现行条款到期或正式整并。';
+    }
     if (input.type === 'project' && (!Object.prototype.hasOwnProperty.call(PROJECTS, input.kind)
       || state.grain < PROJECTS[input.kind].grain || state.sim21.projects.some(project =>
       project.region === input.region && project.kind === input.kind && !project.finished))) return '工程重复、类型无效或粮草不足。';
@@ -315,7 +387,7 @@ const TangSimulation = (() => {
         for (const key of Object.keys(TAX)) state.tax[key] = input.rates[key];
         break;
       case 'law':
-        sim.laws[LAWS[input.kind]] = input.enabled;
+        issueStatute(state, input, text.trim());
         break;
       case 'project':
         expense = spec.cost;
@@ -365,6 +437,9 @@ const TangSimulation = (() => {
         sim.settings.trade = input.value;
         break;
       case 'assignment':
+        for (const place of state.regions) {
+          if (place !== region && place.local21.governor === person.name) place.local21.governor = '';
+        }
         region.local21.governor = person.name;
         person.job = region.name + '刺史（本局任命）';
         person.office21.tenure = 0;
@@ -388,6 +463,12 @@ const TangSimulation = (() => {
     state.cash -= expense;
     ledger(state, '中央', title, -expense);
     trim(sim.policies, 450).push({date: state.date, title, text: text.trim(), type: input.type});
+    if (input.type === 'law') {
+      const place = region?.name ?? '全国';
+      const length = input.months ? input.months + '月' : '常行';
+      archive(state, '法令', input.kind, place + ' · ' + length
+        + ' · ' + (input.enabled ? '施行，力度 ' + (input.level ?? DEFAULT_LAW_LEVEL) : '停行') + ' · ' + text.trim());
+    }
     archive(state, '诏令', title, text.trim());
     return {ok: true};
   }
@@ -404,6 +485,10 @@ const TangSimulation = (() => {
       const region = state.regions[i];
       const local = region.local21;
       const terrain = H.places[i];
+      const commerceLaw = lawLevel(state, '通商关津', i);
+      const auditLaw = lawLevel(state, '州县考课', i);
+      const circuitLaw = lawLevel(state, '州县巡察', i);
+      const registryLaw = lawLevel(state, '田亩核籍', i);
       const officer = state.people.find(person => person.name === local.governor && person.alive);
       const thrift = officer ? (officer.ability + officer.office21.grade * -2) / 100 : 0.44;
       const stability = (region.morale + region.order) / 200;
@@ -422,13 +507,13 @@ const TangSimulation = (() => {
       local.mining = Math.round(households * (terrain.trade.includes('矿') ? 0.075 : 0.034) * (1 + local.mine * 0.18));
       local.commerce = Math.round((local.craft + local.mining + harvest * 0.08) * (0.52 + thrift * 0.49));
       local.trade = Math.round(local.commerce * (0.42 + local.road * 0.07 + sim.settings.trade * 0.10
-        + (sim.laws.commerce ? 0.10 : 0)));
+        + commerceLaw / 30));
       local.price = bounded(consumption / Math.max(1, harvest + region.grain * 0.19)
         * (region.disaster ? 1.24 : 1), 0.25, 6);
       const taxable = Math.round((local.commerce + local.trade) * state.tax.market * 0.047 * local.registries);
       const localIncome = Math.round(taxable * 0.45);
       const adminCost = Math.min(region.cash + localIncome, Math.round(950 + households * 0.004
-        + (sim.laws.audit ? 260 : 0) + (sim.laws.circuits ? 200 : 0)));
+        + auditLaw * 87 + circuitLaw * 67 + registryLaw * 54));
       local.income = region.lastIncome = localIncome;
       local.expense = region.lastExpense = adminCost;
       region.cash += localIncome - adminCost;
@@ -445,13 +530,19 @@ const TangSimulation = (() => {
       local.births += births;
       local.deaths += deaths;
       if (local.price > 1.6 || region.order < 55) transfers.push([i, Math.round(region.pop * 0.0008)]);
-      if (sim.laws.registry) local.registries = bounded(local.registries + 0.009 * (0.5 + thrift), 0.1, 1);
-      region.order = bounded(region.order + local.security * 0.16 + (thrift - 0.56) * 1.5, 0, 100);
+      if (registryLaw && officer && region.cash) {
+        local.registries = bounded(local.registries + registryLaw * 0.003 * (0.5 + thrift), 0.1, 1);
+      }
+      region.order = bounded(region.order + local.security * 0.16 + circuitLaw * 0.13 + (thrift - 0.56) * 1.5, 0, 100);
       region.morale = bounded(region.morale + 0.22 - Math.max(0, state.tax.rent - 2) * 0.47
         - Math.max(0, state.tax.labor - 20) * 0.014, 0, 100);
       if (officer) {
         officer.office21.tenure++;
         officer.office21.merit = bounded(officer.office21.merit + (stability - 0.52) * 3 + thrift - pressure.upkeep, 0, 100);
+        if (auditLaw && state.date.slice(5, 7) === '11' && officer.office21.merit < 26 + auditLaw * 3) {
+          officer.office21.censure++;
+          archive(state, '监察', officer.name + '考课申饬', region.name + '官署绩效未达本局法定考课线。');
+        }
       } else {
         const used = new Set(state.regions.map(item => item.local21.governor));
         const successor = state.people.filter(p => p.alive && p.name !== state.ruler && !used.has(p.name)
@@ -468,14 +559,17 @@ const TangSimulation = (() => {
         region.disaster = kind;
         region.morale = bounded(region.morale - 4, 0, 100);
         const localRelief = Math.max(600, Math.round(loss * 0.28));
-        if (region.cash >= localRelief && region.grain >= consumption * (sim.laws.relief ? 0.62 : 0.9) && officer) {
+        const authority = reliefAuthority(state, i);
+        if (officer && localRelief <= authority.allowance && region.cash >= localRelief
+            && region.grain >= authority.reserve) {
           region.cash -= localRelief;
           region.disaster = null;
           officer.office21.merit = bounded(officer.office21.merit + 3, 0, 100);
           ledger(state, '地方', region.name + '官署救济', -localRelief);
           archive(state, '灾害', region.name + '地方处置 ' + kind, '州县依权限拨付 ' + localRelief + ' 贯救济。');
         } else {
-          message(state, '灾害', region.name + kind, '损粮约 ' + loss + ' 石，地方能力不足，请裁决。', {region: i, urgent: true});
+          const reason = !officer ? '州治缺官' : localRelief > authority.allowance ? '超出地方赈济权限' : '州库或存粮不足';
+          message(state, '灾害', region.name + kind, '损粮约 ' + loss + ' 石，' + reason + '，请裁决。', {region: i, urgent: true});
         }
       }
     }
@@ -492,6 +586,7 @@ const TangSimulation = (() => {
       target.local21.migration += moved;
     }
     state.regions.forEach(region => { region.local21.households = Math.max(1, Math.round(region.pop / 5)); });
+    if (state.date.slice(5, 7) === '01') recordHouseholds(state);
     sim.treaties = sim.treaties.filter(treaty => treaty.until >= state.date);
     report.inc['关津与互市'] = Math.round(sim.treaties.reduce((total, treaty) =>
       total + state.foreign[treaty.faction].realm21.trade * 0.19, 0) * sim.settings.trade);
@@ -687,7 +782,7 @@ const TangSimulation = (() => {
       if (approve) state.wars = state.wars.filter(i => i !== 0);
       else state.wars = [...new Set([...state.wars, 0])];
     } else if (event.decision === 'circuits') {
-      sim.laws.circuits = approve;
+      issueStatute(state, {kind: '州县巡察', enabled: approve}, '十道巡察议裁决。');
       if (approve) for (const region of state.regions) region.order = bounded(region.order + 3, 0, 100);
     } else if (event.decision === 'shuofang') {
       const faction = state.foreign[7];
@@ -724,6 +819,7 @@ const TangSimulation = (() => {
     while (state.date < target && !interrupted()) {
       const prior = state.date;
       state.date = onDay(state.date, 1);
+      if (state.sim21.statutes.length) expireStatutes(state);
       marchDay(state);
       progressProjects(state);
       if (prior.slice(0, 7) !== state.date.slice(0, 7)) closeMonth(state);
@@ -735,6 +831,7 @@ const TangSimulation = (() => {
   }
 
   return Object.freeze({initialize, targetDate, season, advance, openMarch, cachedRoute, position, enact,
-    validateOrder, archive, ledger, resolve, projects: PROJECTS, laws: LAWS, tax: TAX, difficulty: DIFFICULTY});
+    validateOrder, archive, ledger, resolve, lawLevel, reliefAuthority, lawTerms: LAW_TERMS, projects: PROJECTS,
+    laws: LAWS, tax: TAX, difficulty: DIFFICULTY});
 })();
 if (typeof module !== 'undefined') module.exports = TangSimulation;

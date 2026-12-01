@@ -3,7 +3,7 @@
 const govt = TangSimulation;
 const historic = TangHistory;
 const historicLinks = () => '<ul>' + Object.values(historic.sources).map(([title, url]) =>
-  '<li><a href="' + url + '" target="_blank" rel="noopener noreferrer">' + esc(title) + '</a></li>').join('') + '</ul>';
+  '<li><a data-history-reference21 href="' + url + '" target="_blank" rel="noopener noreferrer">' + esc(title) + '</a></li>').join('') + '</ul>';
 const upgradeLegacy = upgrade;
 upgrade = function () {
   upgradeLegacy();
@@ -143,7 +143,7 @@ edict = function () {
     + Object.entries(policyLabels21).map(([value, label]) => customOption21(value, label)).join('')
     + '</select></label><div id="policy-fields21"></div><label>诏书正文'
     + '<textarea id="order" maxlength="2500" placeholder="自由撰写诏旨；选择要执行的政务和参数。"></textarea></label>'
-    + '<div class="actions21"><button class="primary" onclick="issue()">审核并颁布</button><button onclick="showArchive21(\'诏令\')">诏令档案</button></div>');
+    + '<div class="actions21"><button class="primary" onclick="issue()">审核并颁布</button><button onclick="showArchive21(\'诏令\')">诏令档案</button><button onclick="showStatutes21()">现行法令</button></div>');
   policyFields21();
 };
 const taxLabels21 = {rent: '每丁租粮', cloth: '每丁纳调', labor: '庸役日数', market: '市场杂税 %'};
@@ -157,7 +157,14 @@ function policyFields21() {
     debt: ['借款', '偿债'], transfer: ['国库拨内库', '内库拨国库'], markets: ['闭市', '常规', '鼓励贸易']}[type];
   if (options) fields.push('<label>内容 <select id="policy-kind21">' + options.map((item, index) =>
     customOption21(type === 'markets' ? index : item, item)).join('') + '</select></label>');
-  if (type === 'law') fields.push('<label><input id="policy-enabled21" type="checkbox" checked> 施行法令</label>');
+  if (type === 'law') {
+    fields.push('<label>适用范围 <select id="policy-region21">' + customOption21(-1, '全国') + regionOptions21() + '</select></label>',
+      '<label>施行期限 <select id="policy-term21">' + govt.lawTerms.map(months =>
+        customOption21(months, months ? months + '个月' : '常行')).join('') + '</select></label>',
+      '<label>执行力度 <select id="policy-level21">' + [1, 2, 3, 4, 5].map(level =>
+        '<option value="' + level + '"' + (level === 3 ? ' selected' : '') + '>' + level + '级</option>').join('') + '</select></label>',
+      '<label><input id="policy-enabled21" type="checkbox" checked> 施行该条款</label>');
+  }
   if (['debt', 'transfer'].includes(type)) fields.push('<label>贯 <input id="policy-value21" type="number" min="1" max="200000" step="1" value="1000"></label>');
   if (type === 'tax') fields.push('<div class="actions21">' + Object.entries(govt.tax).map(([name, [min, max]]) =>
     '<label>' + taxLabels21[name] + ' <input id="policy-tax-' + name + '" type="number" min="' + min
@@ -170,17 +177,35 @@ issue = async function () {
   const order = {type, kind: $('policy-kind21')?.value, region: Number($('policy-region21')?.value),
     faction: Number($('policy-faction21')?.value), enabled: $('policy-enabled21')?.checked,
     value: Number($('policy-value21')?.value ?? $('policy-kind21')?.value)};
+  if (type === 'law') {
+    order.months = Number($('policy-term21').value);
+    order.level = Number($('policy-level21').value);
+  }
   if (type === 'tax') order.rates = Object.fromEntries(Object.keys(govt.tax).map(key => [key, Number($('policy-tax-' + key).value)]));
   const reason = govt.validateOrder(S, order);
   const text = $('order').value.trim();
   if (reason || !text) return announce(reason || '请填写诏书正文。');
-  if (await confirmGame21('颁布这道' + policyLabels21[type] + '诏令？')) commitPolicy21(order, text, policyLabels21[type] + '诏令', () => showArchive21('诏令'));
+  const title = type === 'law' ? '法令' : policyLabels21[type] + '诏令';
+  if (await confirmGame21('颁布这项' + title + '？')) commitPolicy21(order, text, title, () => showArchive21('诏令'));
 };
 
 applyTax = function () {
   const rates = Object.fromEntries(Object.keys(govt.tax).map(key => [key, Number($('tax_' + key).value)]));
   commitPolicy21({type: 'tax', rates}, '重定租、调、役与市场税：' + Object.values(rates).join('、') + '。', '新税令', finance);
 };
+
+function showStatutes21(region = -1) {
+  const now = S.sim21.statutes.filter(law => law.date <= S.date && (!law.until || law.until > S.date)
+    && (region === -1 || law.region === -1 || law.region === region));
+  const place = region === -1 ? '全国与各州' : S.regions[region].name;
+  const effective = Object.keys(govt.laws).map(kind => [esc(kind), govt.lawLevel(S, kind, region) || '停行']);
+  const detail = now.slice().reverse().map(law => '<article class="archive21"><h3>' + esc(law.kind) + '</h3><time>'
+    + esc((law.region === -1 ? '全国' : S.regions[law.region].name) + ' · ' + (law.until ? '至 ' + law.until : '常行'))
+    + '</time><p>' + esc(law.text || '据本局裁决。') + '</p></article>').join('');
+  panel('现行法令', '<p>查看范围 · ' + esc(place) + '</p>' + table(effective)
+    + '<p class="muted">限期条款优先；州治条款优先于全国法令。到期后恢复适用的上一条款。</p>'
+    + detail + '<button onclick="edict()">拟写诏令</button>');
+}
 
 function showProjects21() {
   const active = S.sim21.projects;
@@ -194,7 +219,7 @@ function showProjects21() {
 
 function showArchive21(category = '') {
   const record = S.sim21.archive.filter(item => !category || item.type === category).slice(-100).reverse();
-  panel('国家历史档案', '<div class="actions21">' + ['', '诏令', '国史', '外交', '官署', '工程', '裁决'].map(name =>
+  panel('国家历史档案', '<div class="actions21">' + ['', '诏令', '法令', '国史', '外交', '官署', '户籍', '工程', '裁决'].map(name =>
     '<button onclick="showArchive21(\'' + name + '\')">' + (name || '全部') + '</button>').join('')
     + '<button onclick="history()">旧版史册</button><button onclick="showSources21()">史料与不确定性</button></div>'
     + (record.length ? record.map(entry => '<article class="archive21"><time>' + esc(entry.date) + '</time><h3>'
@@ -209,6 +234,8 @@ function showSources21() {
 const legacyFinance21 = finance;
 finance = function () {
   legacyFinance21();
+  const heading = $('panel').querySelector('h2');
+  if (heading && S.date.slice(0, 4) < '0650') heading.textContent = '民部 · 财政总账';
   const sim = S.sim21;
   $('panel').insertAdjacentHTML('afterbegin', '<section class="economy21"><h3>中央、地方与内库</h3>' + table([
     ['皇家内库', fmt(sim.royal) + ' 贯'], ['国家有息债务', fmt(sim.debt) + ' 贯'], ['欠付俸饷', fmt(sim.levyArrears) + ' 贯'],
@@ -236,14 +263,22 @@ region = function (i) {
   if (moving || $('panel').hidden) return;
   const r = S.regions[i];
   const l = r.local21, site = historic.places[i];
+  const limits = govt.reliefAuthority(S, i);
+  const describeAccount = entry => entry ? entry.year + ' 年 · ' + fmt(entry.registered) + ' 籍户' : '尚待按期造册';
+  const county = historic.counties[i];
+  const source = county ? historic.sources[county.source] : null;
   $('panel').insertAdjacentHTML('beforeend', '<h3>州治与地方政务</h3>' + table([
     ['地理', esc(site.terrain + ' · ' + site.climate)], ['当值官员', esc(l.governor || '候补署理')],
     ['户口', fmt(l.households) + ' 户，核籍 ' + fmt(l.registries * 100) + '%'],
     ['出生、死亡与迁移', fmt(l.births) + ' / ' + fmt(l.deaths) + ' / ' + fmt(l.migration)],
     ['农产与粮价', fmt(l.agriculture) + ' / ' + l.price.toFixed(2)], ['商业、手工业、矿业、贸易',
       [l.commerce, l.craft, l.mining, l.trade].map(fmt).join(' / ')],
-    ['地方收入、支出', fmt(l.income) + ' / ' + fmt(l.expense) + ' 贯']
-  ]));
+    ['地方收入、支出', fmt(l.income) + ' / ' + fmt(l.expense) + ' 贯'],
+    ['州县赈济权限', fmt(limits.allowance) + ' 贯，每次须留存粮 ' + fmt(limits.reserve) + ' 石'],
+    ['最近年度计帐', describeAccount(l.annualAccount)], ['最近三年户籍', describeAccount(l.census)]
+  ]) + (county ? '<p>已核州县 · ' + county.names.map(esc).join('、') + '</p><p class="muted">' + esc(county.note)
+    + ' <a data-history-reference21 href="' + source[1] + '" target="_blank" rel="noopener noreferrer">' + esc(source[0]) + '</a></p>' : '')
+    + '<button onclick="showStatutes21(' + i + ')">本州法令</button>');
 };
 
 const originalNation21 = nation;
@@ -356,3 +391,10 @@ for (const [label, action] of features21) {
   if (match) match.textContent = label;
   else toolBar21.insertAdjacentHTML('beforeend', '<button onclick="' + action + '">' + label + '</button>');
 }
+
+document.addEventListener('click', event => {
+  const link = event.target.closest('a[data-history-reference21]');
+  if (!link || !nativeGame?.openHistoryReference) return;
+  event.preventDefault();
+  nativeGame.openHistoryReference(link.href);
+});

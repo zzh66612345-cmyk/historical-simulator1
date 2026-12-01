@@ -37,6 +37,9 @@ public final class MainActivity extends Activity {
             "index.html", "interface.css", "interface.js", "save-system.js",
             "icon.svg", "tang-palace.svg", "changan-626.webp", "manifest.webmanifest", "sw.js", "version.json",
             "historical-626.js", "simulation-21.js", "map-21.js", "governance-21.js", "controls-21.js"));
+    private static final Set<String> HISTORY_HOSTS = new HashSet<>(Arrays.asList(
+            "zh.wikisource.org", "skqs.dazhishi.com", "www11.ihp.sinica.edu.tw",
+            "jtyst.shaanxi.gov.cn", "tohoku-gakuin.repo.nii.ac.jp"));
     private static final int IMPORT_SAVE = 2;
     private static final int INSTALL_PERMISSION = 3;
     private static final int EXPORT_SAVE = 4;
@@ -227,6 +230,21 @@ public final class MainActivity extends Activity {
     }
 
     public final class Bridge {
+        @JavascriptInterface
+        public void openHistoryReference(String address) {
+            if (address == null || address.length() > 1500) return;
+            Uri uri = Uri.parse(address);
+            if (!"https".equals(uri.getScheme()) || !HISTORY_HOSTS.contains(uri.getHost())
+                    || uri.getUserInfo() != null || (uri.getPort() != -1 && uri.getPort() != 443)) return;
+            runOnUiThread(() -> {
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE));
+                } catch (RuntimeException error) {
+                    notifyUser("设备无法打开外部史料链接。");
+                }
+            });
+        }
+
         @JavascriptInterface
         public void setFullscreen(boolean enabled) {
             runOnUiThread(() -> {

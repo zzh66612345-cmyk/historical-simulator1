@@ -53,6 +53,11 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/v2.0
+          path: v20-source
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -64,19 +69,33 @@ jobs:
         with:
           gradle-version: '8.9'
       - run: gradle -p android lintDebug testDebugUnitTest assembleDebug --stacktrace
-      - name: Verify debug APK
+      - name: Build verified V2.0 baseline with the runner debug key
+        run: |
+          test "$(git -C v20-source rev-parse HEAD)" = f5bb0c59e2f6811624bb2621dff4f707e347c947
+          gradle -p v20-source/android assembleDebug --stacktrace
+      - name: Verify both debug APKs
         run: |
           apk=android/app/build/outputs/apk/debug/app-debug.apk
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$apk"
-          python .github/scripts/verify_apk.py "$apk" "$ANDROID_HOME/build-tools/35.0.0/aapt"
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          baseline=v20-source/android/app/build/outputs/apk/debug/app-debug.apk
+          old_cert=$("$tools/apksigner" verify --print-certs "$baseline" | awk -F': ' '/^Signer #1 certificate SHA-256 digest:/ {print $2}')
+          new_cert=$("$tools/apksigner" verify --print-certs "$apk" | awk -F': ' '/^Signer #1 certificate SHA-256 digest:/ {print $2}')
+          test -n "$old_cert"
+          test "$old_cert" = "$new_cert"
+          test "$new_cert" != "$APK_CERT_SHA256"
+          python .github/scripts/verify_apk.py "$apk" "$tools/aapt"
+          (cd v20-source && python .github/scripts/verify_apk.py android/app/build/outputs/apk/debug/app-debug.apk "$tools/aapt")
+          mkdir -p debug-pair
+          cp "$baseline" debug-pair/v20-debug.apk
+          cp "$apk" debug-pair/app-debug.apk
       - uses: actions/upload-artifact@v4
         with:
           name: 历史模拟器(V2.1)-debug
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: debug-pair/
           if-no-files-found: error
 
   debug-smoke:
-    name: Test Android debug APK on emulator
+    name: Test Android debug upgrade on emulator
     needs: [test-web, debug-apk]
     runs-on: ubuntu-24.04
     steps:
@@ -97,7 +116,7 @@ jobs:
           arch: x86_64
           profile: pixel_2
           disable-animations: true
-          script: python3 tests/check_android.py candidate/app-debug.apk
+          script: python3 tests/check_android.py candidate/v20-debug.apk candidate/app-debug.apk
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

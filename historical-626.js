@@ -8,6 +8,7 @@ const TangHistory = (() => {
     east: ['《旧唐书》卷三十九，地理二', 'https://zh.wikisource.org/wiki/舊唐書/卷39'],
     south: ['《旧唐书》卷四十，地理三', 'https://zh.wikisource.org/wiki/舊唐書/卷40'],
     zhenguan: ['《资治通鉴》卷一九三，贞观二至四年', 'https://zh.wikisource.org/wiki/資治通鑑/卷193'],
+    jurisdictions: ['中央研究院《旧唐书地理志旧领县之表解》', 'https://www11.ihp.sinica.edu.tw/storage/w2_file/4343LCJmDNz.pdf#page=3'],
     offices: ['《旧唐书》卷四十三，职官二', 'https://zh.wikisource.org/wiki/舊唐書_(四庫全書本)/卷043'],
     roads: ['《陕西省公路史》隋唐驿路章', 'https://jtyst.shaanxi.gov.cn/static/book/road_history/4-0.pdf#page=50'],
     capital: ['韩建华，隋唐长安城最新考古发掘及其意义', 'https://tohoku-gakuin.repo.nii.ac.jp/record/2000279/files/20240625_hanJianhua.pdf#page=2']
@@ -89,6 +90,16 @@ const TangHistory = (() => {
     30: '交州只标古州治位置，辖县与地方形势约略。',
     32: '河西瓜州治所与后世沿革有变，本节点为路线参照。'
   };
+  const counties = {
+    1: {names: ['长安', '万年'], source: 'geography',
+      note: '两京县分治长安城，武德初的州县沿革按地理志和考订列示。'},
+    3: {names: ['蓟'], source: 'east',
+      note: '地理志载幽州治蓟，其他旧领县的全表和疆界在开局年月仍有待逐县核对。'},
+    8: {names: ['江都', '高邮'], source: 'south',
+      note: '地理志载江都为州治，高邮在武德年间随州名变化仍归其辖。'},
+    0: {names: ['姑臧'], source: 'geography',
+      note: '凉州治姑臧，图中以治所标示河西东段。'}
+  };
   const eras = [
     {date: '0626-09-08', id: 'wei', title: '渭水便桥之议', faction: 0, source: 'chronicle',
       detail: '史载武德九年突厥军至便桥。具体游戏日期为近似换算，议和及边境走向由玩家裁决。', gate: 'hostile'},
@@ -158,7 +169,7 @@ const TangHistory = (() => {
     return [(place.lon - 25) * 190 / 31, (80 - place.lat) * 265 / 46];
   }
 
-  return Object.freeze({sources, places, roads, partners, frontier, siteNotes, eras, route, project});
+  return Object.freeze({sources, places, roads, partners, frontier, siteNotes, counties, eras, route, project});
 })();
 
 if (typeof module !== 'undefined') module.exports = TangHistory;

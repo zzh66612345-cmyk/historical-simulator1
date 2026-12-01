@@ -110,5 +110,5 @@ launch()
 tap("继续游戏")
 control("存档")
 if len(apks) == 2:
-    print("PASS: original signed V2.0 saves resumed after upgrade.")
+    print("PASS: V2.0 saves survived an in-place Android APK upgrade.")
 print("PASS: Android WebView ran a national event, native exit saved and resumed the game.")
