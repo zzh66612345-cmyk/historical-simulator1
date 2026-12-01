@@ -1,4 +1,4 @@
-# 历史模拟器(V2.2)
+# 历史模拟器(V2.2.1)
 
 本分支从正式 V2.1.2 开发大唐黑金版。安卓使用应用标识 `com.historical.simulator` 和原有签名。存档继续使用 `historySimV1` 键与既有导出格式，迁入时保留游戏状态。
 
@@ -6,7 +6,7 @@
 
 - `node --test tests/simulation-21.test.js` 检查旧版经济、日历、行军及 V2.2 的历史分叉、账目、朝会与项目进度。
 - `python tests/check_web.py`、`python tests/check_atlas_211.py` 和 `python tests/check_v22.py` 检查浏览器、双指操作、离线重载和完整界面流程。需要 Playwright 和 Chromium。
-- Android 使用 JDK 17、Gradle 8.9、SDK 35。GitHub Actions 在 `development/v2.2` 生成签名候选，使用公开 V2.1.2 APK 测试覆盖安装。正式发布还取决于主分支的 `releaseReady`。
+- Android 使用 JDK 17、Gradle 8.9、SDK 35。GitHub Actions 在 `development/v2.2.1` 生成签名候选，使用公开 V2.2 APK 测试覆盖安装。正式发布还取决于主分支的 `releaseReady`。
 - 设计依据、测试记录和模块进度分别见 [GAME_DESIGN.md](GAME_DESIGN.md)、[DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md) 和 [开发计划](DEVELOPMENT_PLAN.md)。 [地图素材来源与授权](docs/atlas-211-sources.md)
 
 ## 史料和推演口径

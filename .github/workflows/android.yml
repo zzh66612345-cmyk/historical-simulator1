@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [development/v2.2, main]
+    branches: [development/v2.2.1, main]
   workflow_dispatch:
     inputs:
       publish:
@@ -128,12 +128,12 @@ jobs:
           PYTHONPATH=. python3 tests/make_resource_fixtures.py debug-pair/app-debug.apk debug-pair/resource-fixtures
       - uses: actions/upload-artifact@v4
         with:
-          name: V2.2-resource-build
+          name: V2.2.1-resource-build
           path: resource-build/
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
-          name: 历史模拟器(V2.2)-debug
+          name: 历史模拟器(V2.2.1)-debug
           path: debug-pair/
           if-no-files-found: error
 
@@ -145,8 +145,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: 历史模拟器(V2.2)-debug
+          name: 历史模拟器(V2.2.1)-debug
           path: candidate
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python3 -m pip install websocket-client==1.8.0
       - name: Enable emulator acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -160,7 +164,7 @@ jobs:
           profile: pixel_2
           emulator-options: -no-window -no-snapshot -noaudio -no-boot-anim -camera-back none -gpu off -feature -Vulkan
           disable-animations: true
-          script: HISTSIM_ANDROID_SCREENSHOT=android-atlas-landscape.png python3 tests/check_android.py candidate/v21-debug.apk candidate/app-debug.apk candidate/resource-fixtures
+          script: HISTSIM_ANDROID_MAP_GESTURES=1 HISTSIM_ANDROID_SCREENSHOT=android-atlas-landscape.png python3 tests/check_android.py candidate/v21-debug.apk candidate/app-debug.apk candidate/resource-fixtures
       - uses: actions/upload-artifact@v4
         with:
           name: android-atlas-landscape
@@ -181,7 +185,7 @@ jobs:
 
   signed-apk:
     name: Build and verify APK with original signing certificate
-    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/development/v2.2' || (github.ref == 'refs/heads/main' && needs.test-web.outputs.release-ready == 'true'))
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/development/v2.2.1' || (github.ref == 'refs/heads/main' && needs.test-web.outputs.release-ready == 'true'))
     needs: [test-web, debug-apk, debug-smoke]
     runs-on: ubuntu-24.04
     steps:
@@ -257,26 +261,26 @@ jobs:
           python .github/scripts/verify_apk.py release/historical-simulator.apk "$ANDROID_HOME/build-tools/35.0.0/aapt" --metadata
       - uses: actions/upload-artifact@v4
         with:
-          name: 历史模拟器(V2.2)
+          name: 历史模拟器(V2.2.1)
           path: release/
           if-no-files-found: error
 
   signed-upgrade:
-    name: Test signed V2.1.2 upgrade and native WebView
+    name: Test signed V2.2 upgrade and native WebView
     needs: signed-apk
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: 历史模拟器(V2.2)
+          name: 历史模拟器(V2.2.1)
           path: release
-      - name: Verify the public V2.1.2 APK
+      - name: Verify the public V2.2 APK
         run: |
           curl --fail --silent --show-error --location --retry 3 --max-time 120 \
-            https://github.com/zzh66612345-cmyk/historical-simulator1/releases/download/v2.1.2/historical-simulator.apk \
-            --output release/v2.1.2.apk
-          printf '%s  %s\n' 710ba1cdf1568e08a1e3730e9e80452a63a75c598e2c75c36068a13403c7f370 release/v2.1.2.apk | sha256sum --check
+            https://github.com/zzh66612345-cmyk/historical-simulator1/releases/download/v2.2/historical-simulator.apk \
+            --output release/v2.2.apk
+          printf '%s  %s\n' 921be1049683ca745f03a4ce1468b6f7380aba6320b6ef476d55973185b50126 release/v2.2.apk | sha256sum --check
       - name: Enable emulator acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -290,7 +294,7 @@ jobs:
           profile: pixel_2
           emulator-options: -no-window -no-snapshot -noaudio -no-boot-anim -camera-back none -gpu off -feature -Vulkan
           disable-animations: true
-          script: HISTSIM_BASELINE_VERSION_CODE=23 python3 tests/check_android.py release/v2.1.2.apk release/historical-simulator.apk
+          script: HISTSIM_BASELINE_VERSION_CODE=24 python3 tests/check_android.py release/v2.2.apk release/historical-simulator.apk
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
@@ -309,7 +313,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: 历史模拟器(V2.2)
+          name: 历史模拟器(V2.2.1)
           path: release
       - name: Publish APK and update metadata together
         env:
@@ -329,7 +333,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/download-artifact@v4
         with:
-          name: 历史模拟器(V2.2)
+          name: 历史模拟器(V2.2.1)
           path: release
       - name: Publish resources for the already installed shell
         env:

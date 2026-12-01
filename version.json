@@ -1,7 +1,7 @@
 {
-  "version": "2.2",
-  "versionCode": 24,
-  "name": "历史模拟器(V2.2)",
-  "notes": "改进地图触控和 APK 更新，加入离线历史推演、政区沿革、账户账簿、宫殿朝会及成果驱动的政务项目。",
-  "releaseReady": true
+  "version": "2.2.1",
+  "versionCode": 25,
+  "name": "历史模拟器(V2.2.1)",
+  "notes": "修复安卓地图单指拖动中断及全图视角无法移动，分离双指缩放和行政区短按。",
+  "releaseReady": false
 }

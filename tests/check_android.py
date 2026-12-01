@@ -111,7 +111,7 @@ if len(apks) == 2:
     assert "Success" in adb("install", "-r", str(apks[1]))
 else:
     assert "Success" in adb("install", str(apks[0]))
-assert "versionCode=24" in adb("shell", "dumpsys", "package", PACKAGE)
+assert "versionCode=25" in adb("shell", "dumpsys", "package", PACKAGE)
 launch()
 if len(apks) == 2:
     tap("继续游戏")
@@ -120,6 +120,14 @@ else:
     tap("大唐 · 开放")
     tap("登基")
 control("存档")
+if os.getenv("HISTSIM_ANDROID_MAP_GESTURES"):
+    from check_map_android import check_map_gestures
+    try:
+        check_map_gestures(adb, tap, PACKAGE)
+    except Exception:
+        with Path("android-test-failure.png").open("wb") as screenshot:
+            subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=screenshot, timeout=10)
+        raise
 tap("推进时间")
 control("国家消息中心")
 tap("批准处置")
@@ -149,7 +157,7 @@ if screenshot:
     with Path(screenshot).open("wb") as png:
         subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=png, check=True)
 if len(apks) == 2:
-    print("PASS: V2.1 saves survived an in-place Android APK upgrade.")
+    print("PASS: The installed baseline save survived an in-place Android APK upgrade.")
 print("PASS: Android WebView ran a national event, native exit saved and resumed the game.")
 
 if len(sys.argv) == 4:
