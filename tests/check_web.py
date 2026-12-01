@@ -130,7 +130,15 @@ def test_game(browser, url):
     expect(page.locator("#date")).to_contain_text("0626-09-08")
     expect(page.locator("#panel h2")).to_have_text("国家消息中心")
     assert read_slot(page)["events"][0]["decision"] == "wei"
+    page.set_viewport_size({"width": 704, "height": 344})
+    page.evaluate("""() => {
+        document.documentElement.classList.add('native-game');
+        document.documentElement.style.setProperty('--native-safe-top', '24px');
+        document.documentElement.style.setProperty('--native-safe-bottom', '24px');
+    }""")
+    expect(button(page, "批准处置")).to_be_in_viewport(ratio=0.95)
     button(page, "批准处置").click()
+    page.set_viewport_size({"width": 784, "height": 360})
     page.get_by_role("button", name="推进时间", exact=False).click()
     assert read_slot(page)["date"] == "0626-10-08"
     assert page.evaluate("JSON.parse(localStorage.getItem('historySimRecovery21')).date") == "0626-09-08"

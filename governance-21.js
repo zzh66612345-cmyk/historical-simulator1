@@ -301,12 +301,16 @@ resupply = function (i) {
 events14 = function () {
   const pending = S.events.filter(e => !e.done).length;
   const queue = S.events.map((event, i) => ({event, i})).sort((a, b) => Number(a.event.done) - Number(b.event.done));
-  panel('国家消息中心', '<p>待御裁 ' + pending + ' 件</p>'
-    + (S.events.length ? queue.slice(0, 100).map(({event, i}) => '<article class="archive21"><time>'
-      + esc(event.date) + ' · ' + esc(event.category || '记事') + '</time><h3>' + esc(event.title) + '</h3><p>'
-      + esc(event.detail) + '</p>' + (event.done ? '' : '<div class="actions21"><button class="primary" onclick="resolve14(' + i
-        + ',true)">批准处置</button><button onclick="resolve14(' + i + ',false)">改由有司处置</button></div>') + '</article>').join('')
-      : '<p>尚无呈报。</p>'));
+  panel('国家消息中心', '<p class="message-count21">待御裁 ' + pending + ' 件</p>'
+    + (queue.length ? queue.slice(0, 100).map(({event, i}) => {
+      const actions = event.done ? '' : '<div class="actions21 decision-actions21">'
+        + '<button class="primary" onclick="resolve14(' + i + ',true)">批准处置</button>'
+        + '<button onclick="resolve14(' + i + ',false)">改由有司处置</button></div>';
+      return '<article class="archive21 message21"><h3>' + esc(event.title) + '</h3>' + actions
+        + '<time>' + esc(event.date) + ' · ' + esc(event.category || '记事') + '</time><p>'
+        + esc(event.detail) + '</p></article>';
+    }).join('') : '<p>尚无呈报。</p>'));
+  $('panel').classList.add('messages-panel21');
 };
 const originalResolve21 = resolve14;
 resolve14 = function (i, aid) {
@@ -331,7 +335,7 @@ advance = function () {
 
 const legacyPanel21 = panel;
 panel = function (title, markup) {
-  $('panel').classList.remove('officers21');
+  $('panel').classList.remove('officers21', 'messages-panel21');
   legacyPanel21(title, markup);
 };
 const urgentButton21 = Object.assign(document.createElement('button'), {id: 'urgent21', textContent: '奏报'});

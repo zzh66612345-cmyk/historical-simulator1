@@ -264,3 +264,26 @@ button:not(:disabled):hover { border-color: #d7ae66; }
 .native-game #panel { right: max(8px, var(--native-safe-right, 0px)); }
 
 .frontier21 { fill: none; stroke: #6b4b23; stroke-width: .75; stroke-dasharray: 2.6 2.1; opacity: .78; pointer-events: none; }
+
+.message21 h3 { margin-block: .15em .4em; line-height: 1.16; }
+.decision-actions21 { margin-bottom: .45em; }
+@media (max-height: 440px) {
+  #panel .message21 { padding-top: .35em; }
+  #panel .decision-actions21 button { min-height: 34px; padding-block: 4px; }
+}
+#map .mapnote { pointer-events: none; }
+#map #zoom { z-index: 1; }
+#map #panel { z-index: 2; }
+@media (max-height: 440px) {
+  #panel.messages-panel21 { padding: .38em .55em; }
+  #panel.messages-panel21 h2 {
+    font-size: 1.22em;
+    line-height: 1.13;
+    margin: 0 0 .24em;
+    padding-right: 1.55em;
+  }
+  #panel.messages-panel21 > button:first-child { min-height: 29px; padding: 2px 7px; }
+  #panel.messages-panel21 .message-count21 { font-size: .81em; line-height: 1.15; margin: .2em 0; }
+  #panel.messages-panel21 .message21 { padding: .2em 0 .4em; }
+  #panel.messages-panel21 .message21 h3 { font-size: 1.03em; margin: .12em 0 .16em; }
+}
