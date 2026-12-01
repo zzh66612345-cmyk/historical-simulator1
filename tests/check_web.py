@@ -330,14 +330,14 @@ def test_native_interface(browser, url):
     update({"stage": "offer", "kind": "resource", "bytes": 1745, "resumed": 512, "files": 2, "notes": "地图更新说明"})
     dialog = page.get_by_role("dialog", name="游戏资源更新")
     expect(dialog).to_contain_text("地图更新说明")
-        expect(dialog).to_contain_text("待下载 1.20 KB")
+    expect(dialog).to_contain_text("待下载 1.20 KB")
     button(dialog, "保存并下载").click()
     requested = page.evaluate("calls.at(-1)")
     assert requested[0] == "resource-download" and requested[1]["resume"]
     assert json.loads(requested[1]["storage"]["historySimV1"])["cash"] == cash
     update({"stage": "progress", "kind": "resource", "bytes": 1745, "done": 1024, "speed": 512})
-        expect(dialog).to_contain_text("下载进度 58.7% · 已下载 1.00 KB / 1.70 KB")
-        expect(dialog).to_contain_text("512 B/秒")
+    expect(dialog).to_contain_text("下载进度 58.7% · 已下载 1.00 KB / 1.70 KB")
+    expect(dialog).to_contain_text("512 B/秒")
     expect(dialog).to_contain_text("剩余时间 2 秒")
     update({"stage": "countdown", "kind": "resource"})
     expect(dialog).to_contain_text("3 秒后重新加载")
@@ -346,7 +346,7 @@ def test_native_interface(browser, url):
 
     update({"stage": "offer", "kind": "apk", "bytes": 5000, "notes": "安卓原生组件升级"})
     apk = page.get_by_role("dialog", name="安卓组件更新")
-        expect(apk).to_contain_text("需下载完整 APK · 4.88 KB")
+    expect(apk).to_contain_text("需下载完整 APK · 4.88 KB")
     button(apk, "保存并下载").click()
     assert page.evaluate("calls.at(-1)[0]") == "apk-download"
 
