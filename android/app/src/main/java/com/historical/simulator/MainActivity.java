@@ -118,6 +118,7 @@ public final class MainActivity extends Activity {
                     });
                 }
                 if ((GAME_ORIGIN + "index.html").equals(url)) {
+                    view.setVisibility(View.VISIBLE);
                     appliedSafeArea = null;
                     syncSafeArea(view.getRootWindowInsets());
                 }
@@ -171,8 +172,11 @@ public final class MainActivity extends Activity {
         });
         setContentView(web);
         readingLegacy = !getSharedPreferences(STORAGE, MODE_PRIVATE).getBoolean("migrated", false);
-        if (readingLegacy) web.loadUrl(ASSETS + "index.html");
-        else resources.initialize(null);
+        if (readingLegacy) {
+            // The old page only exports storage, so it should not accept input or paint a second game surface.
+            web.setVisibility(View.INVISIBLE);
+            web.loadUrl(ASSETS + "index.html");
+        } else resources.initialize(null);
         applyFullscreen();
         if (Build.VERSION.SDK_INT >= 33) {
             backCallback = this::confirmExit;

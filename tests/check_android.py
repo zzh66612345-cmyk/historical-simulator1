@@ -79,6 +79,7 @@ def control(text, tap=False):
 
 
 def tap(text):
+    print("Android control:", text, flush=True)
     control(text, tap=True)
 
 
