@@ -499,6 +499,51 @@ const mapTouchOptions211 = {capture: true, passive: false};
 const nativeMap211 = typeof window.NativeGame?.supportsNativeMapTouch === 'function';
 const nativeMapContacts211 = new Set();
 
+if (nativeMap211) {
+  const overlays = [...mapSurface211.parentElement.children].filter(element => element !== mapSurface211);
+  let scheduled = false;
+  let sent;
+  const dialogObservers = new WeakSet();
+  const layout = new MutationObserver(scheduleMapTouchRegions);
+  const resize = new ResizeObserver(scheduleMapTouchRegions);
+  for (const element of [mapSurface211, ...overlays]) resize.observe(element);
+  for (const element of [$('game'), mapSurface211, ...overlays]) {
+    layout.observe(element, {attributes: true, attributeFilter: ['hidden', 'inert', 'class', 'style']});
+  }
+  layout.observe(document.body, {childList: true});
+  window.addEventListener('resize', scheduleMapTouchRegions);
+  scheduleMapTouchRegions();
+
+  function scheduleMapTouchRegions() {
+    if (scheduled) return;
+    scheduled = true;
+    requestAnimationFrame(() => {
+      scheduled = false;
+      const dialogs = [...document.querySelectorAll('dialog')];
+      for (const dialog of dialogs) {
+        if (dialogObservers.has(dialog)) continue;
+        dialogObservers.add(dialog);
+        layout.observe(dialog, {attributes: true, attributeFilter: ['open']});
+      }
+      const bounds = element => {
+        const rect = element.getBoundingClientRect();
+        if (!rect.width || !rect.height) return null;
+        return [rect.left / innerWidth, rect.top / innerHeight,
+          rect.right / innerWidth, rect.bottom / innerHeight].map(value => clamp(value, 0, 1));
+      };
+      const map = bounds(mapSurface211);
+      const regions = map && !dialogs.some(dialog => dialog.open) ? [map, ...overlays
+        .filter(element => !element.hidden && !element.inert && getComputedStyle(element).pointerEvents !== 'none')
+        .map(bounds).filter(Boolean)] : [];
+      const json = JSON.stringify(regions);
+      if (json !== sent) {
+        window.NativeGame.setMapTouchRegions(json);
+        sent = json;
+      }
+    });
+  }
+}
+
 function mapContact211(contact, id) {
   return {id, x: contact.clientX, y: contact.clientY};
 }
