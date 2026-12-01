@@ -1,7 +1,7 @@
 {
-  "version": "2.1",
-  "versionCode": 21,
-  "name": "历史模拟器(V2.1)",
-  "notes": "大唐黑金版。重制长安主菜单、州县治理、驿道行军、分层地图、财政及国史档案。召见对话可接入玩家授权的模型并拟定可执行诏令。",
-  "releaseReady": true
+  "version": "2.1.1",
+  "versionCode": 22,
+  "name": "历史模拟器(V2.1.1)",
+  "notes": "第一阶段开发。亚洲高清地形、武德九年地图图层与黑金界面等待美术验收。",
+  "releaseReady": false
 }

@@ -32,6 +32,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 public final class MainActivity extends Activity {
     private static final String ASSETS = "file:///android_asset/";
@@ -39,7 +40,15 @@ public final class MainActivity extends Activity {
             "index.html", "interface.css", "interface.js", "save-system.js",
             "icon.svg", "tang-palace.svg", "changan-626.webp", "manifest.webmanifest", "sw.js", "version.json",
             "historical-626.js", "simulation-21.js", "map-21.js", "governance-21.js", "controls-21.js",
-            "court-ai-21.js", "court-dialog-21.js"));
+            "court-ai-21.js", "court-dialog-21.js", "frontiers-211.js", "atlas-ui-211.js", "atlas-ui-211.css",
+            "assets/atlas-211/data.js", "assets/atlas-211/asia.webp", "assets/atlas-211/overview.webp",
+            "assets/fonts/MaShanZheng-Atlas.woff"));
+    private static final Pattern MAP_TILES = Pattern.compile("assets/atlas-211/r[0-8]-c(?:[0-9]|1[0-4])\\.webp");
+    private static final Pattern COURT_PORTRAITS = Pattern.compile("assets/court-211/[a-z-]+\\.webp");
+
+    private static boolean isGameAsset(String asset) {
+        return GAME_FILES.contains(asset) || MAP_TILES.matcher(asset).matches() || COURT_PORTRAITS.matcher(asset).matches();
+    }
     private static final Set<String> HISTORY_HOSTS = new HashSet<>(Arrays.asList(
             "zh.wikisource.org", "skqs.dazhishi.com", "www11.ihp.sinica.edu.tw",
             "jtyst.shaanxi.gov.cn", "tohoku-gakuin.repo.nii.ac.jp"));
@@ -96,7 +105,7 @@ public final class MainActivity extends Activity {
                     // The court roster renders its portraits as inline SVG images.
                     return null;
                 }
-                if (url.startsWith(ASSETS) && GAME_FILES.contains(url.substring(ASSETS.length()))) {
+                if (url.startsWith(ASSETS) && isGameAsset(url.substring(ASSETS.length()))) {
                     return null;
                 }
                 return new WebResourceResponse("text/plain", "UTF-8",

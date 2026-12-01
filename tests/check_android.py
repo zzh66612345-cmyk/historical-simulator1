@@ -1,4 +1,5 @@
-"""Exercise the emulator with a debug APK or an official V2.0/signed candidate pair."""
+"""Exercise the emulator with a debug APK or an official V2.1/signed candidate pair."""
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -93,17 +94,17 @@ apks = [Path(arg) for arg in sys.argv[1:]]
 assert len(apks) in (1, 2)
 if len(apks) == 2:
     assert "Success" in adb("install", str(apks[0]))
-    assert "versionCode=20" in adb("shell", "dumpsys", "package", PACKAGE)
+    assert "versionCode=21" in adb("shell", "dumpsys", "package", PACKAGE)
     launch()
     tap("开始游戏")
     tap("大唐 · 开放")
     tap("登基")
     adb("shell", "input", "keyevent", "KEYCODE_HOME")
-    sleep(2)  # V2.0 saves its active game when the activity is paused.
+    sleep(2)  # V2.1 saves its active game when the activity is paused.
     assert "Success" in adb("install", "-r", str(apks[1]))
 else:
     assert "Success" in adb("install", str(apks[0]))
-assert "versionCode=21" in adb("shell", "dumpsys", "package", PACKAGE)
+assert "versionCode=22" in adb("shell", "dumpsys", "package", PACKAGE)
 launch()
 if len(apks) == 2:
     tap("继续游戏")
@@ -112,12 +113,13 @@ else:
     tap("大唐 · 开放")
     tap("登基")
 control("存档")
-tap("推进时间 ▶")
+tap("推进时间")
 control("国家消息中心")
 tap("批准处置")
 control("奏报")
 tap("×")
 control("存档")
+tap("帮助")
 tap("退出")
 tap("继续游戏")
 control("存档")
@@ -134,6 +136,11 @@ else:
 launch()
 tap("继续游戏")
 control("存档")
+control("地图图层")
+screenshot = os.getenv("HISTSIM_ANDROID_SCREENSHOT")
+if screenshot:
+    with Path(screenshot).open("wb") as png:
+        subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=png, check=True)
 if len(apks) == 2:
-    print("PASS: V2.0 saves survived an in-place Android APK upgrade.")
+    print("PASS: V2.1 saves survived an in-place Android APK upgrade.")
 print("PASS: Android WebView ran a national event, native exit saved and resumed the game.")

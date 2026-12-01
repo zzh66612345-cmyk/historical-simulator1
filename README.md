@@ -1,13 +1,16 @@
-# 历史模拟器(V2.1)
+# 历史模拟器(V2.1.1)
 
-大唐黑金版开发分支，基于正式发布的 V2.0。应用继续使用 `com.historical.simulator`、原有签名证书和黑金大唐国徽。存档沿用 `historySimV1` 键及既有导出格式，载入时补齐模拟状态。
+大唐黑金版开发分支，基于正式发布的 V2.1。应用继续使用 `com.historical.simulator`、原有签名证书和黑金大唐国徽。存档沿用 `historySimV1` 键及既有导出格式，载入时补齐模拟状态。
 
 ## 开发验证
 
 - 执行 `node --test tests/simulation-21.test.js` 测试日历、中断、驿道、旧存档迁移、财政、诏令和工程。
 - 安装 Playwright 和 Chromium 后执行 `python tests/check_web.py`，检查浏览器、网页离线启动与 WebView 接口。
-- Android 使用 JDK 17、Gradle 8.9、Android SDK 35。执行 `gradle -p android assembleDebug lintDebug` 构建。GitHub Actions 从正式标签源码构建 V2.0 调试基线，用同一临时调试证书覆盖安装 V2.1，并验证旧存档、原生退出及奏报流程。
-- `version.json` 的 `releaseReady` 控制签名验收。测试通过后，工作流用原签名证书构建 APK，核验 V2.0 覆盖安装，并在合入 `main` 后发布正式版本。APK 的显示标签是《历史模拟器(V2.1)》，稳定的更新下载名兼容 V2.0。
+- Android 使用 JDK 17、Gradle 8.9、Android SDK 35。执行 `gradle -p android assembleDebug lintDebug` 构建。GitHub Actions 从正式标签源码构建 V2.1 调试基线，用同一临时调试证书覆盖安装 V2.1.1，并验证旧存档、原生退出及奏报流程。
+- `version.json` 的 `releaseReady` 控制签名验收。测试通过后，工作流用原签名证书构建 APK，核验 V2.1 覆盖安装，并在合入 `main` 后发布正式版本。APK 的显示标签是《历史模拟器(V2.1.1)》，更新使用现有稳定下载名。
+
+- 执行 `python tests/check_atlas_211.py` 验证拖动、滚轮和双指缩放、五项独立图层、城池详情、小地图、侧栏及读档记忆。设置 `HISTSIM_CAPTURE_DIR` 可导出 1280×720 和 915×416 横屏运行截图。
+- 第一阶段开发分支 `development/v2.1.1` 等待美术验收，`releaseReady` 为 `false`。亚洲地形、历史节点和美术资源资料见[来源与授权](docs/atlas-211-sources.md)。
 
 ## 史料和推演口径
 

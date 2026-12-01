@@ -1,250 +1,475 @@
 'use strict';
 
-const mapModes21 = ['政治地图', '行政地图', '军事地图', '地形地图', '经济地图', '人口地图',
-  '农业地图', '交通地图', '灾害地图', '外交地图'];
-$('mode').innerHTML = mapModes21.map(mode => '<option>' + mode + '</option>').join('');
-const projected21 = TangHistory.places.map(TangHistory.project).map(point => point.map(value => Math.round(value * 100) / 100));
-const frontierMarkup21 = '<polyline class="frontier21" points="' + TangHistory.frontier.map(([lon, lat]) =>
-  TangHistory.project({lon, lat}).map(value => value.toFixed(1)).join(',')).join(' ') + '"/>';
-const roadsMarkup21 = TangHistory.roads.map(road => '<polyline points="'
-  + road.stops.map(id => projected21[id].join(',')).join(' ') + '"><title>' + road.name + '（拟合）</title></polyline>').join('');
-const waterMarkup21 = '<g class="map-water21" pointer-events="none">' + atlas.water.map(([name, points]) =>
-  '<path d="' + riverCurve15(points) + '"/><text class="map-label21 river21" data-weight="4" x="'
-  + points[1][0] + '" y="' + (points[1][1] - 1) + '">' + esc(name) + '</text>').join('')
-  + atlas.lakes.map(([name, x, y, rx, ry]) => '<ellipse cx="' + x + '" cy="' + y + '" rx="' + rx + '" ry="' + ry
-    + '"/><text class="map-label21 river21" data-weight="3" x="' + x + '" y="' + y + '">' + esc(name) + '</text>').join('') + '</g>';
+const worldWidth211 = 950;
+const worldHeight211 = 530;
+const layerControls211 = [
+  ['realms', '势力疆域'], ['districts', '行政区域'], ['resources', '资源分布'],
+  ['armies', '军队部署'], ['disaster', '受灾范围']
+];
+const defaultLayers211 = {realms: true, districts: true, resources: false, armies: true, disaster: false};
+const atlasRoot211 = 'assets/atlas-211/';
+const sitePoints211 = TangHistory.places.map(TangHistory.project);
+const terrainLabels211 = [
+  ['天山', 85.3, 43.6, 'ridge'], ['祁连山', 99.4, 37.4, 'ridge'], ['秦岭', 107.9, 33.25, 'ridge'],
+  ['太行山', 113.65, 37.66, 'ridge'], ['昆仑山', 86.4, 36.1, 'ridge'], ['喜马拉雅山', 85.7, 27.62, 'ridge'],
+  ['渤海', 120.13, 38.68, 'sea'], ['黄海', 123.43, 34.16, 'sea'],
+  ['东海', 125.0, 27.14, 'sea'], ['南海', 114.5, 18.4, 'sea'],
+  ['黄河', 110.3, 39.1, 'river'], ['长江', 116.37, 29.91, 'river'], ['青海湖', 100.02, 36.84, 'river']
+];
+const world211 = $('world');
+let frame211 = 0;
+let saveCameraTimer211;
+let layerState211 = {...defaultLayers211};
+let labelIndex211 = [];
+let tileBounds211;
+const tileNodes211 = new Map();
+const pointers211 = new Map();
 
-const terrainColors21 = {干旱: '#bf9e69', 温带: '#b5b887', 寒冷: '#b1ac9b', 湿润: '#9ead84', 岭南: '#7d9c7b'};
-const shade21 = (value, upper, hue) => 'hsl(' + hue + ' 35% ' + (78 - clamp(value / upper, 0, 1) * 36) + '%)';
-
-function mapFill21(i, mode) {
-  const region = S.regions[i];
-  const nation = S.foreign[i - S.regions.length];
-  if (!region) {
-    if (mode === '外交地图') return shade21((nation?.relation ?? 0) + 100, 200, nation?.relation < 0 ? 14 : 142);
-    if (mode === '政治地图') return ['#aba58e', '#aa957f', '#a5a686', '#a59b96', '#bca579'][Math.floor((i - 12) / 3) % 5];
-    return '#b2a98d';
-  }
-  const local = region.local21;
-  switch (mode) {
-    case '行政地图': return shade21(local.registries, 1, 105);
-    case '军事地图': return shade21(region.army, 22000, 22);
-    case '地形地图': return terrainColors21[TangHistory.places[i].climate];
-    case '经济地图': return shade21(local.income + local.trade + local.mining, 26000, 43);
-    case '人口地图': return shade21(region.pop, 670000, 89);
-    case '农业地图': return shade21(local.agriculture || region.land / 10, 140000, 113);
-    case '交通地图': return shade21(local.road, 6, 35);
-    case '灾害地图': return region.disaster ? '#ab5e49' : shade21(region.order, 100, 115);
-    case '外交地图': return '#bdc490';
-    default: return region.occupier ? '#a4775f' : '#adb984';
-  }
+function projectPair211(pair) {
+  return TangHistory.project({lon: pair[0], lat: pair[1]});
 }
 
-function locationMarkup21(mode) {
-  let html = '<g class="map-sites21">';
-  for (const site of TangHistory.places) {
-    if (!site.simulated && !['行政地图', '交通地图', '地形地图'].includes(mode) && site.id !== 28) continue;
-    const [x, y] = projected21[site.id];
-    const target = site.simulated ? 'region(' + site.id + ')' : 'siteInfo21(' + site.id + ')';
-    const label = site.simulated && mode === '行政地图' ? site.name : site.seat === '位置约略' ? site.name : site.seat;
-    html += '<g onclick="' + target + '"><circle cx="' + x + '" cy="' + y + '" r="' + (site.simulated ? 2.4 : 1.7)
-      + '"/><text class="map-label21" text-anchor="middle" data-weight="' + (site.id === 1 ? 12 : site.simulated ? 9 : 5)
-      + '" x="' + x + '" y="' + (y - 4) + '">' + esc(label) + '</text></g>';
+function windingPath211(coordinates) {
+  const ring = coordinates.map(projectPair211);
+  const n = ring.length;
+  const decimal = point => point.map(value => value.toFixed(2)).join(',');
+  let path = 'M' + decimal(ring[0]);
+  for (let i = 0; i < n; i++) {
+    const old = ring[(i + n - 1) % n];
+    const here = ring[i];
+    const next = ring[(i + 1) % n];
+    const far = ring[(i + 2) % n];
+    path += 'C' + decimal(here.map((value, axis) => value + (next[axis] - old[axis]) * .105)) + ' '
+      + decimal(next.map((value, axis) => value - (far[axis] - here[axis]) * .105)) + ' ' + decimal(next);
   }
-  return html + '</g>';
+  return path + 'Z';
 }
 
-function armyMarkup21() {
-  let output = '';
-  for (let i = 0; i < S.armies.length; i++) {
-    const unit = S.armies[i];
+const tangPath211 = windingPath211(Frontiers211.tang);
+const realms211 = new Map(Frontiers211.realms.map(([id, fill, location, coordinates]) =>
+  [id, {fill, point: projectPair211(location), path: windingPath211(coordinates)}]));
+$('mini-frontier211').setAttribute('d', tangPath211);
+
+const mapArt211 = `<defs>
+ <clipPath id="physical-land211"><path d="${AsiaRelief211.coast}" clip-rule="evenodd"/></clipPath>
+ <clipPath id="tang-land211"><path d="${tangPath211}"/></clipPath>
+ <mask id="outside-tang211" maskUnits="userSpaceOnUse" x="0" y="0" width="950" height="530"><rect width="950" height="530" fill="white"/><path d="${tangPath211}" fill="black"/></mask>
+ <pattern id="disaster-ink211" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(39)"><rect width="6" height="6" fill="#bc3d22" opacity=".4"/><path d="M0 0V6" stroke="#76221b" stroke-width="1.12"/></pattern>
+ <symbol id="capital-pin211" viewBox="0 0 36 33">
+  <path d="M1 29Q18 25 35 29L33 32H3Z" fill="#72442a" stroke="#432719"/>
+  <path d="M5 20H31V29H5Z" fill="#c1924c" stroke="#614026"/>
+  <path d="M10 14H26V21H10Z" fill="#b8793d" stroke="#694023"/>
+  <path d="M14 7H22V15H14Z" fill="#bd8840" stroke="#67431f"/>
+  <path d="M3 19Q12 16 17 12H19Q24 16 33 19L31 21H5Z M7 13Q14 9 17 6H19Q22 9 29 13L27 15H9Z M10 7Q15 4 18 1Q21 4 26 7L24 8H12Z" fill="#813927" stroke="#4b2a1b" stroke-width=".82"/>
+  <path d="M5 19H31M9 13H27M12 7H24M8 22H28M5 28H31" stroke="#edbd63" stroke-width="1"/>
+  <path d="M16 23Q18 21 20 23V29H16Z M8 23H11V27H8Z M25 23H28V27H25Z" fill="#4f2b1c"/>
+ </symbol>
+ <symbol id="city-pin211" viewBox="0 0 26 25">
+  <path d="M4 16H22V23H4Z" fill="#c5914e" stroke="#4a3020"/>
+  <path d="M1 15Q8 12 12 7H14Q18 12 25 15L23 17H3Z" fill="#793c2d" stroke="#4a3020"/>
+  <path d="M3 16H23M4 22H22" stroke="#f1c574" stroke-width="1.4"/>
+  <path d="M11 19Q13 17 15 19V23H11Z" fill="#4c3324"/>
+ </symbol>
+ <symbol id="gate-pin211" viewBox="0 0 24 24">
+  <path d="M4 6H8V10H10V6H14V10H16V6H20V22H4Z" fill="#ac8051" stroke="#342a1c"/>
+  <path d="M4 12H20M4 19H20" stroke="#dbb779" stroke-width="1.2"/>
+  <path d="M10 17Q12 14 14 17V22H10Z" fill="#493324"/>
+ </symbol>
+ </defs>
+ <image href="${atlasRoot211}asia.webp" width="950" height="530" preserveAspectRatio="none"/>
+ <g id="relief-tiles211" pointer-events="none"></g>
+ <g id="atlas-overlays211"></g>`;
+world211.innerHTML = mapArt211;
+
+function mapLabel211(text, point, style, priority, minScale, extra = '') {
+  return '<text class="label211 ' + style + '" x="' + point[0] + '" y="' + point[1] +
+    '" data-priority="' + priority + '" data-min-scale="' + minScale + '" text-anchor="middle" ' + extra + '>' + esc(text) + '</text>';
+}
+
+function landmark211(site, i, point, action, qualifier) {
+  const [x, y] = point;
+  const capital = qualifier === 'capital211';
+  const gate = qualifier === 'gate211';
+  const icon = capital ? 'capital-pin211' : gate ? 'gate-pin211' : 'city-pin211';
+  const focus = ['秦州', '瓜州', '营州', '交州', '汴州', '代州', '徐州', '苏州', '杭州', '青州', '泉州', '襄州'].includes(site.name);
+  return '<g class="landmark211 ' + qualifier + '" role="button" aria-label="' + esc(site.seat + ' · ' + site.name) +
+    '" onclick="' + action + '"><use class="poi-mark211" x="' + x + '" y="' + y +
+    '" href="#' + icon + '"/>' + mapLabel211(capital ? '长安' : site.name, point, 'city-name211',
+    capital ? 96 : site.simulated ? 75 : focus ? 62 : 45, capital ? .8 : site.simulated ? 1.18 : focus || gate ? 2.55 : 3.32,
+    'data-icon="' + (capital ? 23 : site.simulated ? 13 : 10) + '" data-site="' + i + '"') + '</g>';
+}
+
+function armyFigures211() {
+  return S.armies.map((unit, i) => {
     const [x, y] = TangSimulation.position(unit);
-    if (unit.to !== null) {
-      const route = TangSimulation.cachedRoute(unit.at, unit.to);
-      output += '<polyline class="march-road21" points="' + [route.legs[0].from, ...route.legs.map(leg => leg.to)]
-        .map(id => projected21[id].join(',')).join(' ') + '"/>';
-    }
-    output += '<g class="army-pin21" transform="translate(' + (x + 6) + ' ' + (y - 9) + ')" onclick="army(' + i
-      + ')"><rect x="-7" y="-5" width="14" height="10" rx="2" fill="' + (selectedArmy === i ? '#883925' : '#30332a')
-      + '"/><text y="2" text-anchor="middle">' + (unit.size / 1000).toFixed(1) + 'k</text></g>';
-  }
-  return output;
+    const route = unit.to === null ? null : TangSimulation.cachedRoute(unit.at, unit.to);
+    const march = route?.legs.length
+      ? '<polyline class="march211" points="' + [route.legs[0].from, ...route.legs.map(leg => leg.to)]
+        .map(id => sitePoints211[id].join(',')).join(' ') + '"/>' : '';
+    return march + '<g class="army211" data-x="' + x + '" data-y="' + y + '" role="button" aria-label="' +
+      esc(unit.name + ' ' + fmt(unit.size) + '人') + '" onclick="army(' + i + ')"><g class="army-badge211' +
+      (i === selectedArmy ? ' selected211' : '') + '"><rect x="8" y="-17" width="40" height="14" rx="2"/>' +
+      '<path d="M-3 4V-23" stroke="#4e3520" stroke-width="1.6"/><path d="M-4 -23H13L10 -15L14 -8H-4Z" class="banner211"/>' +
+      '<text x="3.8" y="-12.6" class="army-dynasty211">唐</text><text x="29" y="-7.1" text-anchor="middle" class="army-count211">' +
+      fmt(unit.size) + '</text></g></g>';
+  }).join('');
 }
 
-function siteInfo21(i) {
-  if (moved) return;
-  const place = TangHistory.places[i];
-  panel(place.name, table([['州治或节点', esc(place.seat)], ['地理', esc(place.terrain)], ['经纬度参考', place.lon + '，' + place.lat]])
-    + '<p class="muted">' + esc(TangHistory.siteNotes[i] || '史籍地名为参考，坐标为后世地图换算。作为驿道或行政标注使用。')
-    + '</p><button onclick="showSources21()">查看史料</button>');
+function resourceFigures211() {
+  const industry = {粮牧: '牧', 农工: '田', 矿农: '矿', 农牧: '牧', 农商: '商', 农矿: '矿', 商工: '工'};
+  return S.regions.map((region, id) => {
+    const label = industry[TangHistory.places[id].trade] ?? '田';
+    const local = region.local21;
+    const radius = local.price > 1.7 ? 3.9 : 3;
+    const [x, y] = sitePoints211[id];
+    return '<g class="resource211" transform="translate(' + (x - 5) + ' ' + (y + 4) +
+      ')" onclick="selectRegion211(' + id + ')"><circle r="' + radius + '"/><text y="1.34">' + label +
+      '</text><title>' + esc(region.name + '｜农业 ' + fmt(local.agriculture) + '｜矿业 ' + fmt(local.mining) +
+      '｜贸易 ' + fmt(local.trade)) + '</title></g>';
+  }).join('');
+}
+
+function districtGeometry211(region, id) {
+  const points = region.boundary211;
+  // Reforms or a future campaign may supply a revised jurisdiction in WGS84.
+  // A missing or invalid extension keeps the original V2.1 district geometry.
+  if (Array.isArray(points) && points.length >= 3 && points.length <= 1500 &&
+      points.every(pair => Array.isArray(pair) && pair.length === 2 &&
+        pair.every(Number.isFinite) && pair[0] >= 25 && pair[0] <= 180 && pair[1] >= -12 && pair[1] <= 80)) {
+    return {path: windingPath211(points), revised: true};
+  }
+  return {path: atlas.cells[id], revised: false};
+}
+
+function overlay211(key, markup) {
+  return '<g data-atlas-layer="' + key + '"' + (layerState211[key] ? '' : ' style="display:none"') + '>' + markup + '</g>';
 }
 
 draw = function () {
   if (!S?.sim21) return;
-  const mode = $('mode').value;
-  const sparse = preferences.detail === 'low';
-  const parts = ['<defs><pattern id="disaster21" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0 6L6 0" stroke="#7f372e" stroke-width="1.2"/></pattern>'
-    + '<clipPath id="coast21"><path d="' + atlas.land + '"/></clipPath></defs><path class="coast-fill21" d="' + atlas.land + '"/>',
-    '<g clip-path="url(#coast21)">'];
-  for (let i = 0; i < atlas.cells.length; i++) {
-    const region = S.regions[i];
-    const nation = S.foreign[i - S.regions.length];
-    const action = region ? 'region(' + i + ')' : 'nation(' + (i - S.regions.length) + ')';
-    parts.push('<path class="atlasarea area21" onclick="' + action + '" d="' + atlas.cells[i] + '" fill="' + mapFill21(i, mode) + '"/>');
-    if (region?.occupier || mode === '灾害地图' && region?.disaster) {
-      parts.push('<path pointer-events="none" d="' + atlas.cells[i] + '" fill="url(#disaster21)"/>');
-    }
-    if (nation && (!sparse || i < 25) && ['政治地图', '外交地图', '军事地图'].includes(mode)) {
-      const [x, y] = atlas.points[i];
-      parts.push('<text class="map-label21 realm-label21" data-weight="' + (i < 25 ? 7 : 4) + '" x="' + x + '" y="'
-        + y + '" text-anchor="middle">' + esc(nation.name) + '</text>');
-    }
+  const foreignFills = [];
+  const foreignLabels = [];
+  for (const [i, spec] of realms211) {
+    if (!S.foreign[i]) continue;
+    foreignFills.push('<path class="foreign-realm211" style="--realm-fill:' + spec.fill +
+      '" d="' + spec.path + '" onclick="nation(' + i + ')"' + (i === 7 ? '' : ' mask="url(#outside-tang211)"') + '/>');
+    foreignLabels.push(mapLabel211(S.foreign[i].name, spec.point, 'realm-name211', 87 - i * .42, i >= 12 ? 2.1 : 1.05));
   }
-  const showRoads = ['交通地图', '军事地图', '行政地图'].includes(mode);
-  if (mode === '政治地图') parts.push(frontierMarkup21);
-  parts.push('</g>', sparse ? '' : waterMarkup21, showRoads ? '<g class="roads21">' + roadsMarkup21 + '</g>' : '',
-    locationMarkup21(mode), armyMarkup21());
-  $('world').innerHTML = parts.join('');
-  labelNodes21 = null;
-  armyPins21 = S.armies.map(unit => {
-    const [x, y] = TangSimulation.position(unit);
-    return [x + 6, y - 9];
-  });
+  for (let i = 0; i < S.foreign.length; i++) {
+    if (!realms211.has(i) && atlas.points[i + S.regions.length]) foreignLabels.push(
+      mapLabel211(S.foreign[i].name, atlas.points[i + S.regions.length], 'distant-name211', 50, 1.0));
+  }
+
+  const districts = [];
+  const occupation = [];
+  const hazard = [];
+  for (let i = 0; i < S.regions.length; i++) {
+    const region = S.regions[i];
+    const {path, revised} = districtGeometry211(region, i);
+    const clip = revised ? '' : ' clip-path="url(#tang-land211)"';
+    districts.push('<path class="district211" d="' + path + '"' + clip + ' onclick="selectRegion211(' + i +
+      ')" data-region="' + i + '" aria-label="' + esc(region.name) + '"/>');
+    const owner = S.foreign.findIndex(realm => realm.name === region.occupier);
+    if (region.occupier) occupation.push('<path class="occupied211" d="' + path + '"' + clip +
+      ' style="--realm-fill:' + (realms211.get(owner)?.fill ?? '#965634') + '"><title>' + esc(region.occupier) + '占领</title></path>');
+    else if (revised) occupation.push('<path class="tang-realm211" d="' + path + '"/>');
+    if (region.disaster) hazard.push('<path class="disaster211" d="' + path + '"' + clip +
+      ' onclick="selectRegion211(' + i + ')"><title>' + esc(region.name + ' · ' + region.disaster) + '</title></path>');
+  }
+
+  const seats = TangHistory.places.map((site, id) => landmark211(site, id, sitePoints211[id],
+    site.simulated ? 'selectRegion211(' + id + ')' : 'siteInfo21(' + id + ')',
+    id === 1 ? 'capital211' : [15, 28].includes(id) ? 'gate211' : site.simulated ? 'prefecture211' : 'minor211'));
+  Frontiers211.seats.forEach(([name, seat, lon, lat], i) => seats.push(landmark211({name, seat},
+    i + sitePoints211.length, TangHistory.project({lon, lat}), 'seatInfo211(' + i + ')', 'minor211')));
+  const physicalLabels = terrainLabels211.map(([name, lon, lat, type]) => mapLabel211(name,
+    TangHistory.project({lon, lat}), type + '-name211', type === 'sea' ? 40 : 30, type === 'sea' ? .8 : 2.2));
+
+  $('atlas-overlays211').innerHTML = overlay211('realms',
+    '<g clip-path="url(#physical-land211)"><path class="tang-realm211" d="' + tangPath211 + '"/>' +
+    foreignFills.join('') + occupation.join('') + '</g>' +
+    mapLabel211('大唐', projectPair211(Frontiers211.tangLabel), 'tang-name211', 100, .75) + foreignLabels.join('')) +
+    overlay211('districts', '<g clip-path="url(#physical-land211)">' + districts.join('') + '</g>') +
+    overlay211('resources', resourceFigures211()) +
+    overlay211('disaster', '<g clip-path="url(#physical-land211)">' + hazard.join('') + '</g>') +
+    overlay211('armies', armyFigures211()) + '<g class="terrain-names211">' + physicalLabels.join('') +
+    '</g><g class="landmarks211">' + seats.join('') + '</g>';
+  labelIndex211 = [...$('atlas-overlays211').querySelectorAll('.label211')].map(node => ({
+    node, point: [Number(node.getAttribute('x')), Number(node.getAttribute('y'))],
+    priority: Number(node.dataset.priority), minScale: Number(node.dataset.minScale),
+    layer: node.closest('[data-atlas-layer]')?.dataset.atlasLayer, icon: node.previousElementSibling
+  })).sort((a, b) => b.priority - a.priority);
   transform();
 };
 
-let labelNodes21;
-let armyPins21 = [];
-let frame21 = 0;
-let saveViewTimer21;
-function placeLabels21() {
-  if (!labelNodes21) {
-    labelNodes21 = Array.from($('world').querySelectorAll('.map-label21')).map(node => ({node,
-      x: Number(node.getAttribute('x')), y: Number(node.getAttribute('y')), length: node.textContent.length,
-      weight: Number(node.dataset.weight)})).sort((a, b) => b.weight - a.weight);
+function positionRect211() {
+  const matrix = svg.getScreenCTM();
+  if (!matrix) return null;
+  const rect = svg.getBoundingClientRect();
+  if (!rect.width || !rect.height) return null;
+  return {rect, matrix, inverse: matrix.inverse()};
+}
+
+function visibleRect211(position) {
+  const {rect, inverse} = position;
+  const top = new DOMPoint(rect.left, rect.top).matrixTransform(inverse);
+  const bottom = new DOMPoint(rect.right, rect.bottom).matrixTransform(inverse);
+  return {left: (top.x - dx) / scale, top: (top.y - dy) / scale,
+    right: (bottom.x - dx) / scale, bottom: (bottom.y - dy) / scale};
+}
+
+function syncTiles211(visible) {
+  const {pixelWidth, pixelHeight, tileSize} = AsiaRelief211;
+  const colWidth = tileSize * worldWidth211 / pixelWidth;
+  const rowHeight = tileSize * worldHeight211 / pixelHeight;
+  const cols = Math.ceil(pixelWidth / tileSize);
+  const rows = Math.ceil(pixelHeight / tileSize);
+  const bounds = scale >= 1.85 && preferences.detail !== 'low'
+    ? [clamp(Math.floor(visible.left / colWidth), 0, cols - 1), clamp(Math.floor(visible.top / rowHeight), 0, rows - 1),
+      clamp(Math.floor(visible.right / colWidth), 0, cols - 1), clamp(Math.floor(visible.bottom / rowHeight), 0, rows - 1)]
+    : null;
+  const nextBounds = bounds?.join(',') ?? '';
+  if (tileBounds211 === nextBounds) return;
+  tileBounds211 = nextBounds;
+  const wanted = new Set();
+  if (bounds) {
+    const [left, top, right, bottom] = bounds;
+    for (let r = top; r <= bottom; r++) {
+      for (let c = left; c <= right; c++) {
+        const key = 'r' + r + '-c' + c;
+        wanted.add(key);
+        if (tileNodes211.has(key)) continue;
+        const image = document.createElementNS(svg.namespaceURI, 'image');
+        image.setAttribute('x', c * colWidth);
+        image.setAttribute('y', r * rowHeight);
+        image.setAttribute('width', Math.min(colWidth, worldWidth211 - c * colWidth));
+        image.setAttribute('height', Math.min(rowHeight, worldHeight211 - r * rowHeight));
+        image.setAttribute('preserveAspectRatio', 'none');
+        image.setAttribute('href', atlasRoot211 + key + '.webp');
+        $('relief-tiles211').append(image);
+        tileNodes211.set(key, image);
+      }
+    }
   }
-  const bounds = svg.getBoundingClientRect();
-  const factor = Math.min(bounds.width / 950, bounds.height / 530);
-  const unitSize = scale * factor;
-  const screenX = x => (x * scale + dx) * factor + (bounds.width - factor * 950) / 2;
-  const screenY = y => (y * scale + dy) * factor + (bounds.height - factor * 530) / 2;
-  const occupied = armyPins21.map(([x, y]) => [screenX(x) - 8 * unitSize, screenY(y) - 6 * unitSize,
-    screenX(x) + 8 * unitSize, screenY(y) + 6 * unitSize]);
-  for (const label of labelNodes21) {
-    const x = screenX(label.x), y = screenY(label.y);
-    const w = label.length * (label.weight >= 7 ? 10 : 8) + 9;
-    let placement = null;
-    if (x > 0 && x < bounds.width && (label.weight >= 7 || scale >= 2.05 || $('mode').value === '交通地图')) {
-      for (const offset of [0, -13, 13, -25]) {
-        const line = y + offset;
-        const box = [x - w / 2, line - 10, x + w / 2, line + 5];
-        if (line < 8 || line > bounds.height - 4 || occupied.some(old =>
-          box[0] < old[2] && box[2] > old[0] && box[1] < old[3] && box[3] > old[1])) continue;
-        placement = offset;
+  for (const [key, node] of tileNodes211) {
+    if (wanted.has(key)) continue;
+    node.remove();
+    tileNodes211.delete(key);
+  }
+}
+
+function arrangeMapLabels211(position) {
+  const {matrix, rect} = position;
+  const factor = matrix.a * scale;
+  const actual = (x, y) => [(x * scale + dx) * matrix.a + matrix.e, (y * scale + dy) * matrix.d + matrix.f];
+  const occupied = [];
+  for (const armyPin of $('atlas-overlays211').querySelectorAll('.army211')) {
+    if (!layerState211.armies) break;
+    const {x, y} = armyPin.dataset;
+    const origin = actual(Number(x), Number(y));
+    const small = rect.width < 1000;
+    const size = (small ? .87 : 1) / factor;
+    const lonOff = (4 + (Number(x) % 2) * 2) / factor;
+    const latOff = (4 + (Number(y) % 3) * 2) / factor;
+    armyPin.setAttribute('transform', 'translate(' + (Number(x) + lonOff) + ' ' + (Number(y) - latOff) + ') scale(' + size + ')');
+    occupied.push([origin[0] - 5, origin[1] - 25, origin[0] + 48, origin[1] + 5]);
+  }
+  const compact = rect.width < 1000;
+  for (const {node, point, priority, minScale, layer, icon} of labelIndex211) {
+    if (layer && !layerState211[layer]) continue;
+    const [x, y] = actual(...point);
+    const nation = priority >= 80 && priority !== 96;
+    const big = priority === 100;
+    const font = big ? (compact ? 35 : 55) : nation ? (compact ? 20 : 31) : priority === 96 ? (compact ? 14 : 19)
+      : priority > 62 ? (compact ? 11.5 : 13.5) : priority >= 45 ? (compact ? 9.8 : 11.5) : 10;
+    const width = node.textContent.length * font * (big ? 1.28 : 1.05);
+    const isPoint = icon?.classList.contains('poi-mark211');
+    const marker = Number(node.dataset.icon || 0) * (compact ? .85 : 1);
+    const offsets = isPoint ? (priority === 96 ? [22, -24, 32] : [13, -11, 21])
+      : big ? [0, -25, 25, -38, 37] : [0, 14, -14];
+    let offsetChoice = null;
+    if (scale >= minScale && x > rect.left + 9 && x < rect.right - 9 &&
+      y > rect.top - 9 && y < rect.bottom + 9) {
+      for (const offset of offsets) {
+        const box = [x - width / 2 - 2, y + offset - font * .82, x + width / 2 + 2, y + offset + 4];
+        if (box[1] < rect.top || box[3] > rect.bottom || occupied.some(item =>
+          box[0] < item[2] && box[2] > item[0] && box[1] < item[3] && box[3] > item[1])) continue;
+        offsetChoice = offset;
         occupied.push(box);
         break;
       }
     }
-    label.node.style.visibility = placement === null ? 'hidden' : 'visible';
-    label.node.style.fontSize = (label.weight >= 7 ? 11 : 9) / Math.max(.25, unitSize) + 'px';
-    label.node.setAttribute('dy', (placement ?? 0) / Math.max(.25, unitSize));
+    node.style.visibility = offsetChoice === null ? 'hidden' : 'visible';
+    node.style.fontSize = font / factor + 'px';
+    node.style.strokeWidth = (big ? .9 : 1.7) / factor + 'px';
+    node.setAttribute('dy', (offsetChoice ?? 0) / factor);
+    if (isPoint) {
+      const showPoint = offsetChoice !== null || priority === 96;
+      icon.style.visibility = showPoint ? 'visible' : 'hidden';
+      icon.setAttribute('x', point[0] - marker / (2 * factor));
+      icon.setAttribute('y', point[1] - marker * .75 / factor);
+      icon.setAttribute('width', marker / factor);
+      icon.setAttribute('height', marker / factor);
+    }
   }
 }
 
-function saveView21() {
-  if (!S?.sim21) return;
-  S.sim21.view = {scale, dx, dy, layer: $('mode').value};
-  clearTimeout(saveViewTimer21);
-  saveViewTimer21 = setTimeout(() => save(false), 280);
+function syncMinimap211(visible) {
+  const box = $('mini-view211');
+  const x = clamp(visible.left, 0, worldWidth211);
+  const y = clamp(visible.top, 0, worldHeight211);
+  box.setAttribute('x', x);
+  box.setAttribute('y', y);
+  box.setAttribute('width', Math.max(0, clamp(visible.right, 0, worldWidth211) - x));
+  box.setAttribute('height', Math.max(0, clamp(visible.bottom, 0, worldHeight211) - y));
 }
 
 transform = function () {
-  if (frame21) return;
-  frame21 = requestAnimationFrame(() => {
-    frame21 = 0;
-    $('world').setAttribute('transform', 'translate(' + dx + ' ' + dy + ') scale(' + scale + ')');
-    placeLabels21();
+  if (frame211) return;
+  frame211 = requestAnimationFrame(() => {
+    frame211 = 0;
+    const position = positionRect211();
+    if (!position) return;
+    world211.setAttribute('transform', 'translate(' + dx + ' ' + dy + ') scale(' + scale + ')');
+    const visible = visibleRect211(position);
+    syncTiles211(visible);
+    syncMinimap211(visible);
+    arrangeMapLabels211(position);
   });
 };
 
-function snapView21(zoomLevel, x, y, remember = true) {
-  scale = zoomLevel;
-  dx = x;
-  dy = y;
-  transform();
-  if (remember) saveView21();
+function saveView21() {
+  if (!S?.sim21) return;
+  S.sim21.view = {scale, dx, dy, layers: {...layerState211}};
+  clearTimeout(saveCameraTimer211);
+  saveCameraTimer211 = setTimeout(() => save(false), 280);
 }
+
+function setCamera211(zoomLevel, x, y, persist = true) {
+  scale = clamp(zoomLevel, 1, 13);
+  dx = clamp(x, worldWidth211 * (1 - scale), 0);
+  dy = clamp(y, worldHeight211 * (1 - scale), 0);
+  transform();
+  if (persist) saveView21();
+}
+
+function center211(x, y, zoomLevel = scale, persist = true) {
+  setCamera211(zoomLevel, worldWidth211 / 2 - x * zoomLevel, worldHeight211 / 2 - y * zoomLevel, persist);
+}
+
+function tangZoom211() {
+  return svg.clientWidth / Math.max(1, svg.clientHeight) > 2.6 ? 2.64 : 3.02;
+}
+
 fitTang = resetView = function () {
-  const [x, y] = projected21[1];
-  snapView21(3.05, 475 - x * 3.05, 265 - y * 3.05);
+  center211(...projectPair211([109.75, 34.9]), tangZoom211());
 };
-asiaView = function () { snapView21(1, 0, 0); };
+asiaView = function () { setCamera211(1, 0, 0); };
 
 function restoreMap21() {
   const view = S.sim21.view;
-  if (view && Number.isFinite(view.scale) && Number.isFinite(view.dx) && Number.isFinite(view.dy)) {
-    if (mapModes21.includes(view.layer)) $('mode').value = view.layer;
-    snapView21(clamp(view.scale, .75, 12), clamp(view.dx, -11000, 850), clamp(view.dy, -6200, 500), false);
+  layerState211 = {...defaultLayers211};
+  if (view?.layers && typeof view.layers === 'object') {
+    for (const [id] of layerControls211) if (typeof view.layers[id] === 'boolean') layerState211[id] = view.layers[id];
   } else {
-    $('mode').value = '政治地图';
-    const [x, y] = projected21[1];
-    snapView21(3.05, 475 - x * 3.05, 265 - y * 3.05, false);
+    const old = {'行政地图': 'districts', '军事地图': 'armies', '地形地图': 'base', '经济地图': 'resources',
+      '农业地图': 'resources', '灾害地图': 'disaster'}[view?.layer];
+    if (old === 'base') for (const [id] of layerControls211) layerState211[id] = false;
+    else if (old) layerState211[old] = true;
   }
+  syncLayerChecks211();
+  if ([view?.scale, view?.dx, view?.dy].every(Number.isFinite)) setCamera211(view.scale, view.dx, view.dy, false);
+  else center211(...projectPair211([109.75, 34.9]), tangZoom211(), false);
 }
-function zoomAt21(k, x, y) {
-  const old = scale;
-  scale = clamp(scale * k, .75, 12);
-  dx = x - (x - dx) * scale / old;
-  dy = y - (y - dy) * scale / old;
+
+function syncLayerChecks211() {
+  for (const input of $('layers211').querySelectorAll('input')) input.checked = layerState211[input.value];
+}
+
+$('layers211').innerHTML = layerControls211.map(([id, name]) => '<label><input type="checkbox" value="' + id +
+  '"><span>' + name + '</span></label>').join('');
+$('layers211').addEventListener('change', event => {
+  const input = event.target;
+  if (!Object.hasOwn(defaultLayers211, input.value)) return;
+  layerState211[input.value] = input.checked;
+  const group = world211.querySelector('[data-atlas-layer="' + input.value + '"]');
+  if (group) group.style.display = input.checked ? '' : 'none';
   transform();
   saveView21();
-}
-zoom = function (k) { zoomAt21(k, 475, 265); };
+});
 
-const pointers21 = new Map();
-function pointerPoint21(event) {
-  return new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.getScreenCTM().inverse());
+function zoomAt21(k, x, y, followX = x, followY = y) {
+  const next = clamp(scale * k, 1, 13);
+  setCamera211(next, followX - (x - dx) * next / scale, followY - (y - dy) * next / scale);
 }
+zoom = function (factor) { zoomAt21(factor, worldWidth211 / 2, worldHeight211 / 2); };
 
+function svgPoint211(event, surface = svg) {
+  return new DOMPoint(event.clientX, event.clientY).matrixTransform(surface.getScreenCTM().inverse());
+}
 svg.addEventListener('pointerdown', event => {
   if (event.button > 0) return;
-  const point = pointerPoint21(event);
-  if (!pointers21.size) moved = false;
-  pointers21.set(event.pointerId, {start: point, point});
+  const point = svgPoint211(event);
+  if (!pointers211.size) moved = false;
+  pointers211.set(event.pointerId, {origin: point, point});
 });
 svg.addEventListener('pointermove', event => {
-  const pointer = pointers21.get(event.pointerId);
+  const pointer = pointers211.get(event.pointerId);
   if (!pointer) return;
-  const point = pointerPoint21(event);
+  const point = svgPoint211(event);
   const previous = pointer.point;
   pointer.point = point;
-  if (pointers21.size >= 2) {
-    const other = Array.from(pointers21.values()).find(value => value !== pointer).point;
-    const oldLength = Math.hypot(previous.x - other.x, previous.y - other.y);
-    const newLength = Math.hypot(point.x - other.x, point.y - other.y);
-    if (oldLength > 0) zoomAt21(newLength / oldLength, (point.x + other.x) / 2, (point.y + other.y) / 2);
-    dx += (point.x - previous.x) / 2;
-    dy += (point.y - previous.y) / 2;
-    moved = true;
+  if (pointers211.size > 1) {
+    const other = [...pointers211.values()].find(value => value !== pointer).point;
+    const oldDist = Math.hypot(previous.x - other.x, previous.y - other.y);
+    const newDist = Math.hypot(point.x - other.x, point.y - other.y);
+    if (oldDist) zoomAt21(newDist / oldDist, (other.x + previous.x) / 2, (other.y + previous.y) / 2,
+      (other.x + point.x) / 2, (other.y + point.y) / 2);
   } else {
-    if (!moved && Math.hypot(point.x - pointer.start.x, point.y - pointer.start.y) < 3) return;
-    dx += point.x - previous.x;
-    dy += point.y - previous.y;
-    moved = true;
+    if (!moved && Math.hypot(point.x - pointer.origin.x, point.y - pointer.origin.y) < 3) return;
+    setCamera211(scale, dx + point.x - previous.x, dy + point.y - previous.y);
   }
+  moved = true;
   if (!svg.hasPointerCapture(event.pointerId)) svg.setPointerCapture(event.pointerId);
-  transform();
-  saveView21();
 });
 for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) svg.addEventListener(name, event => {
-  pointers21.delete(event.pointerId);
-  if (!pointers21.size) setTimeout(() => { if (!pointers21.size) moved = false; }, 160);
+  pointers211.delete(event.pointerId);
+  if (!pointers211.size) setTimeout(() => { if (!pointers211.size) moved = false; }, 150);
 });
 svg.addEventListener('wheel', event => {
   event.preventDefault();
-  const point = pointerPoint21(event);
-  zoomAt21(Math.exp(clamp(-event.deltaY * 0.0015, -.28, .28)), point.x, point.y);
+  const point = svgPoint211(event);
+  zoomAt21(Math.exp(clamp(-event.deltaY * .0015, -.28, .28)), point.x, point.y);
 }, {passive: false});
-$('mode').addEventListener('change', saveView21);
+
+const minimap211 = $('minimap211');
+minimap211.addEventListener('click', event => {
+  const target = svgPoint211(event, minimap211);
+  center211(target.x, target.y, Math.max(2.55, scale));
+});
+minimap211.addEventListener('keydown', event => {
+  if (event.key === 'Enter' || event.key === ' ') {
+    event.preventDefault();
+    resetView();
+  }
+});
 window.addEventListener('resize', transform);
-document.querySelector('.mapnote').textContent = '626 年州治与势力示意 · 国界及驿道为近似复原';
+document.fonts?.ready.then(transform);
+
+function siteInfo21(i) {
+  if (moved) return;
+  const site = TangHistory.places[i];
+  panel(site.name, table([['州治或节点', esc(site.seat)], ['地理', esc(site.terrain)],
+    ['经纬度参考', site.lon + '，' + site.lat]]) + '<p class="muted">' + esc(TangHistory.siteNotes[i] ||
+    '地名见史籍，点位取今地换算。疆域为推定。') + '</p><button onclick="showSources21()">查看史料</button>');
+}
+
+function seatInfo211(i) {
+  if (moved) return;
+  const [name, seat, lon, lat, source, region] = Frontiers211.seats[i];
+  const [title, url] = TangHistory.sources[source];
+  panel(name + ' · ' + seat, table([['朝代', '唐'], ['治所近似坐标', lon + '，' + lat],
+    ['模拟管辖区', esc(S.regions[region].name)]]) + '<p class="muted">州治沿革据地理志。精确界线与具体改名日仍待考。</p>' +
+    '<p><a data-history-reference21 href="' + url + '" target="_blank" rel="noopener noreferrer">' + esc(title) +
+    '</a></p><button onclick="selectRegion211(' + region + ')">定位模拟辖区</button>');
+}
