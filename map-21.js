@@ -168,7 +168,7 @@ draw = function () {
     (i === 7 ? enclaves : foreignFills).push('<path class="foreign-realm211" style="--realm-fill:' + spec.fill +
       '" d="' + spec.path + '" onclick="nation(' + i + ')"/>');
     foreignLabels.push(mapLabel211(S.foreign[i].name, spec.point, 'realm-name211' + (major ? ' major-realm211' : ''),
-      major ? 91 - i * .35 : 84 - i * .3, i >= 12 ? 2.05 : 1.05));
+      major ? 91 - i * .35 : 84 - i * .3, i >= 12 ? 2.05 : 1));
   }
   for (let i = 0; i < S.foreign.length; i++) {
     if (!realms211.has(i) && atlas.points[i + S.regions.length]) foreignLabels.push(
@@ -277,36 +277,51 @@ function syncTiles211(visible) {
 function arrangeMapLabels211(position) {
   const {matrix, rect} = position;
   const factor = matrix.a * scale;
+  const overview = scale < 1.8;
   const actual = (x, y) => [(x * scale + dx) * matrix.a + matrix.e, (y * scale + dy) * matrix.d + matrix.f];
   const occupied = [$('court-menu211'), $('map-rail211')].map(rail => rail.getBoundingClientRect())
     .filter(bounds => bounds.width && bounds.height)
     .map(bounds => [bounds.left - 4, bounds.top, bounds.right + 4, bounds.bottom]);
+  const armyBounds = [];
+  const realmBounds = [];
   for (const armyPin of $('atlas-overlays211').querySelectorAll('.army211')) {
     if (!layerState211.armies) break;
     const {x, y, width} = armyPin.dataset;
     const origin = actual(Number(x), Number(y));
     const small = rect.width < 1000;
-    const size = (small ? .87 : 1) / factor;
+    const size = (overview ? .56 : small ? .87 : 1) / factor;
+    armyPin.classList.toggle('army-overview211', overview);
     const lonOff = (4 + (Number(x) % 2) * 2) / factor;
     const latOff = (4 + (Number(y) % 3) * 2) / factor;
     armyPin.setAttribute('transform', 'translate(' + (Number(x) + lonOff) + ' ' + (Number(y) - latOff) + ') scale(' + size + ')');
-    occupied.push([origin[0] - 4, origin[1] - 24, origin[0] + Number(width) + 10, origin[1] + 4]);
+    const box = overview ? [origin[0] - 1, origin[1] - 18, origin[0] + 16, origin[1] + 2]
+      : [origin[0] - 4, origin[1] - 24, origin[0] + Number(width) + 10, origin[1] + 4];
+    armyBounds.push({node: armyPin, box});
+    if (!overview) occupied.push(box);
   }
   const compact = rect.width < 1000;
   for (const {node, point, priority, minScale, layer, icon} of labelIndex211) {
     if (layer && !layerState211[layer]) continue;
-    const [x, y] = actual(...point);
     const big = priority === 100;
+    const location = big && overview ? projectPair211(Frontiers211.tangOverviewLabel) : point;
+    const [x, y] = actual(...location);
+    if (big) {
+      node.setAttribute('x', location[0]);
+      node.setAttribute('y', location[1]);
+    }
     const nation = node.classList.contains('realm-name211');
     const major = node.classList.contains('major-realm211');
-    const font = big ? (compact ? 36 : 57) : major ? (compact ? 24 : 36) : nation ? (compact ? 19 : 24)
-      : priority === 96 ? (compact ? 14 : 19) : priority > 62 ? (compact ? 11.5 : 13.5)
-      : priority >= 45 ? (compact ? 9.8 : 11.5) : 10;
+    const nameSize = overview ? .6 : 1;
+    const font = big ? (compact ? 36 : 57) * nameSize : major ? (compact ? 24 : 36) * nameSize
+      : nation ? (compact ? 19 : 24) * nameSize : priority === 96 ? (compact ? 14 : 19)
+      : priority > 62 ? (compact ? 11.5 : 13.5) : priority >= 45 ? (compact ? 9.8 : 11.5) : 10;
     const width = node.textContent.length * font * (big ? 1.28 : nation ? 1.13 : 1.03);
     const isPoint = icon?.classList.contains('poi-mark211');
     const marker = Number(node.dataset.icon || 0) * (compact ? .85 : 1);
     const verticalOffsets = isPoint ? (priority === 96 ? [22, -24, 32] : [13, -11, 21]) : [0, 14, -14];
-    const offsets = big ? [[0, 0], [0, -25], [0, 25], [22, -28], [-22, -28], [39, -38], [-36, 37], [0, -56]]
+    const tangOffsets = overview ? [[0, 0], [-12, 6], [16, 5], [0, 16], [0, -8], [22, 12]]
+      : [[0, 0], [0, -25], [0, 25], [22, -28], [-22, -28], [39, -38], [-36, 37], [0, -56]];
+    const offsets = big ? tangOffsets
       : nation ? [[0, 0], [0, -17], [-24, 0], [-44, -9], [22, 12], [0, 20]]
       : verticalOffsets.map(offset => [0, offset]);
     const threshold = !compact && minScale === 3.32 ? 3.0 : minScale;
@@ -317,9 +332,10 @@ function arrangeMapLabels211(position) {
         const box = [x + horizontal - width / 2 - 2, y + vertical - font * .82,
           x + horizontal + width / 2 + 2, y + vertical + 4];
         if (box[0] < rect.left || box[1] < rect.top || box[2] > rect.right || box[3] > rect.bottom ||
-          occupied.some(item => box[0] < item[2] && box[2] > item[0] && box[1] < item[3] && box[3] > item[1])) continue;
+          occupied.some(item => intersectAtlasBoxes211(box, item))) continue;
         offsetChoice = [horizontal, vertical];
         occupied.push(box);
+        if (big || nation) realmBounds.push(box);
         break;
       }
     }
@@ -337,6 +353,13 @@ function arrangeMapLabels211(position) {
       icon.setAttribute('height', marker / factor);
     }
   }
+  for (const {node, box} of armyBounds) {
+    node.style.visibility = overview && realmBounds.some(realm => intersectAtlasBoxes211(box, realm)) ? 'hidden' : '';
+  }
+}
+
+function intersectAtlasBoxes211(a, b) {
+  return a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
 }
 
 function syncMinimap211(visible) {

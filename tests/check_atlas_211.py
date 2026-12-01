@@ -42,6 +42,8 @@ def desktop(browser, url):
     capture(page, "atlas-desktop")
     button(page, "亚洲全图").click()
     expect(page.locator("#relief-tiles211 image")).to_have_count(0)
+    expect(page.locator(".tang-name211")).to_be_visible()
+    expect(page.locator(".army-count211").first).to_be_hidden()
     capture(page, "atlas-asia-overview")
     button(page, "定位长安").click()
     page.wait_for_function("tileNodes211.size >= 8")

@@ -23,6 +23,7 @@ const Frontiers211 = Object.freeze({
     [103.08,35.33],[102.76,36.05],[102.7,36.47],[101.85,36.9],[101.25,37.17],
     [100.76,37.56],[99.86,37.76],[98.67,38.01],[98.1,38.52],[96.78,39.04],[96.03,39.15],[94.35,39.35]],
   tangLabel: [107.2,36.55],
+  tangOverviewLabel: [111.3,30.95],
   // Stable state indices from the published V2.1 data; faraway state labels use
   // their existing seat anchors. Only the core areas below get a filled envelope.
   realms: [
