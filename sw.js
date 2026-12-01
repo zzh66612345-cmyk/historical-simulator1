@@ -1,8 +1,9 @@
-const CACHE = 'history-sim-2.1.0';
+const CACHE = 'history-sim-2.1.0-court';
 const ROOT = new URL('./', self.location.href).href;
 const FILES = ['index.html', 'interface.css', 'interface.js', 'save-system.js',
   'manifest.webmanifest', 'icon.svg', 'tang-palace.svg', 'changan-626.webp',
-  'historical-626.js', 'simulation-21.js', 'map-21.js', 'governance-21.js', 'controls-21.js'];
+  'historical-626.js', 'simulation-21.js', 'map-21.js', 'governance-21.js', 'controls-21.js',
+  'court-ai-21.js', 'court-dialog-21.js'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES.map(file =>

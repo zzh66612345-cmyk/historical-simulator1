@@ -126,9 +126,10 @@ function audience21(i) {
     + (assignments.length ? '<h3>现行职掌</h3>' + table(assignments.map(region => [esc(region.name),
       '州库 ' + fmt(region.cash) + ' 贯 · 粮仓 ' + fmt(region.grain) + ' 石 · 治安 ' + fmt(region.order)]))
       : '<p>目前无直接负责的模拟州治。</p>')
-    + '<p class="muted">自由对话需要配置已授权的模型接口。当前存档的奏报和诏令仍可在本地处理。</p>'
+    + courtDialogue21(i)
     + '<div class="actions21"><button onclick="events14()">调阅全国奏报</button><button onclick="edict()">撰写诏书</button>'
     + '<button onclick="person(' + i + ')">返回档案</button></div>');
+  mountCourtDialogue21(i);
 }
 
 const policyLabels21 = {

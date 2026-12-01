@@ -156,7 +156,7 @@ const sections = [
   ['游戏设置', '<label>默认难度 <select data-pref="difficulty"><option>普通</option><option>困难</option><option>极难</option></select></label><label>默认时间推进 <select data-pref="step"><option value="day">每日</option><option value="decad">每旬</option><option value="1">每月</option><option value="3">每季度</option><option value="6">每半年</option><option value="12">每年</option></select></label><p class="muted">难度仅用于新开局，时间推进间隔可在游戏内临时调整。</p>'],
   ['画面设置', '<label>界面缩放 <input type="range" min="80" max="150" step="5" data-pref="scale"><output></output></label><label><input type="checkbox" data-pref="animation"> 界面动画</label><label>地图细节 <select data-pref="detail"><option value="full">完整</option><option value="low">省电</option></select></label>' + (nativeGame?.setFullscreen ? '<label><input id="settings-fullscreen" type="checkbox" data-pref="fullscreen"> 沉浸全屏</label>' : '<button data-action="fullscreen">切换全屏</button>')],
   ['音频设置', '<label><input type="checkbox" data-pref="mute"> 静音</label><label>音量 <input type="range" min="0" max="100" step="5" data-pref="volume"><output></output></label><label><input type="checkbox" data-pref="sound"> 回合与开局音效</label><button data-action="preview">试听</button>'],
-  ['AI设置', '<label><input type="checkbox" data-pref="advisor"> 显示军师入口</label><p>离线军师根据本局的灾情、军需、财政及外交数据给出建议。</p><button data-action="advisor">查看本局建议</button>'],
+  ['AI设置', '<label><input type="checkbox" data-pref="advisor"> 显示军师入口</label><p>离线军师根据本局的灾情、军需、财政及外交数据给出建议。</p><button data-action="advisor">查看本局建议</button>' + courtSettings21],
   ['存档管理', '<div class="setting-actions"><button data-action="backup">创建本地备份</button><button data-action="restore">恢复本地备份</button><button data-action="restore-checkpoint">恢复月前自动存档</button><button data-action="export">导出当前存档</button><button data-action="export-backup">导出本地备份</button><button data-action="import">导入存档</button></div><p class="muted">支持旧版本导出的 JSON。新开局或导入前会保留此前的存档。</p>'],
   ['游戏更新', '<label><input type="checkbox" data-pref="autoUpdate"> 启动后自动检测更新</label><div class="setting-actions"><button data-action="check">检测更新</button>' + (nativeGame?.checkUpdate ? '' : '<button data-action="apply">应用网页更新</button><button data-action="install">安装到桌面</button><a href="' + APK_RELEASE + '" target="_blank" rel="noopener noreferrer">获取安卓 APK</a>') + '</div><p id="update-status" class="muted"></p>'],
   ['关于游戏', '<p>历史模拟器(V2.1)</p><p>大唐 · 黑金版</p><p>以 626 年大唐为开局的历史模拟游戏，地图及推演包含近似与架空内容。</p>']
@@ -166,6 +166,8 @@ const actions = {
   fullscreen: fullScreen,
   preview: () => { if (!tone(true)) announce('音频当前不可用或已静音。'); },
   advisor: showAdvisor,
+  'save-model': saveCourtSettings21,
+  'clear-model': clearCourtSettings21,
   backup: createBackup,
   restore: () => restoreBackup(),
   'restore-checkpoint': () => restoreBackup(RECOVERY_KEY),
@@ -177,7 +179,7 @@ const actions = {
   install: installWebApp
 };
 
-function settings(index = 0) {
+function settings(index = 0, onClose) {
   if (settingsDialog) return;
   const dialog = document.createElement('dialog');
   dialog.id = 'settings-center';
@@ -218,6 +220,7 @@ function settings(index = 0) {
   dialog.addEventListener('close', () => {
     dialog.remove();
     if (settingsDialog === dialog) settingsDialog = undefined;
+    onClose?.();
   });
   document.body.append(dialog);
   settingsDialog = dialog;
@@ -248,6 +251,7 @@ function renderSettings(index) {
   }
   $('settings-status').textContent = '';
   renderUpdateStatus();
+  if ($('court-endpoint21')) showCourtSettings21();
 }
 
 function renderUpdateStatus() {

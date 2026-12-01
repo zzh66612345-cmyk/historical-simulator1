@@ -7,7 +7,7 @@
 - 执行 `node --test tests/simulation-21.test.js` 测试日历、中断、驿道、旧存档迁移、财政、诏令和工程。
 - 安装 Playwright 和 Chromium 后执行 `python tests/check_web.py`，检查浏览器、网页离线启动与 WebView 接口。
 - Android 使用 JDK 17、Gradle 8.9、Android SDK 35。执行 `gradle -p android assembleDebug lintDebug` 构建。GitHub Actions 从正式标签源码构建 V2.0 调试基线，用同一临时调试证书覆盖安装 V2.1，并验证旧存档、原生退出及奏报流程。
-- `version.json` 的 `releaseReady` 等待完整验收。通过正式门槛后，工作流使用原签名、核验 V2.0 覆盖安装并发布唯一正式版本。APK 的显示标签是《历史模拟器(V2.1)》，稳定的更新下载名兼容 V2.0。
+- `version.json` 的 `releaseReady` 控制签名验收。测试通过后，工作流用原签名证书构建 APK，核验 V2.0 覆盖安装，并在合入 `main` 后发布正式版本。APK 的显示标签是《历史模拟器(V2.1)》，稳定的更新下载名兼容 V2.0。
 
 ## 史料和推演口径
 
@@ -19,6 +19,21 @@
 
 诏令可以指定全国或单州、施行期限及执行力度。限期条款到期后恢复适用的上层或上一条款。州县在赈济授权和存粮底线以内自行处理，越权或无力处理才呈报。年度计帐和三年户籍独立记录，周期参照唐制，游戏按前推公历岁首结算。武德时期财政部门沿用民部称谓。 [《旧唐书》职官二](https://zh.wikisource.org/wiki/舊唐書/卷43) · [中研院州县沿革考订](https://www11.ihp.sinica.edu.tw/storage/w2_file/4343LCJmDNz.pdf#page=3)
 
-## 自由对话接入
+## 召见与自由对话
 
-当前暂缓配置模型服务。召见界面可以查看当前官员职掌和奏报，诏令可以通过结构化参数在本地执行。自由文本对话等已有授权的 HTTPS 服务接入。可使用自托管模型或现有兼容接口，由服务端保管密钥，在用户同意后发送最小化的存档摘要。模型建议须作为可审阅的政务草案，由游戏规则重新校验并经玩家确认后执行。
+在游戏内打开 **设置 → AI设置**，填写你有权使用的 OpenAI 兼容接口及模型标识。有授权要求时，填写接口密钥。密钥仅保存在本次运行的内存中。接口须支持 `/v1/chat/completions` 和 JSON 输出。Android 可连接可信的 HTTPS 服务或手机本机模型。网页连接跨域服务时，该服务须允许游戏网页的来源。
+
+在官员名册打开档案并点击 **召见**。发送时会向所选服务提交本局政务摘要、问题及最近两轮对话。模型可据此作答或拟定游戏支持的政令。预览确认后，游戏按当时的规则、余额和政务参数校验并执行，结果记入档案。玩家可免费接入自托管模型。安装包内提供离线军师、手动诏书和既有治理系统。
+
+本地验证使用 llama.cpp 和 Qwen3-1.7B GGUF。参照以下命令在电脑上运行已下载的开放权重模型和游戏网页，然后访问 `http://127.0.0.1:8000`。在 AI 设置中填入 `http://127.0.0.1:8112` 和 `court-model`。
+
+```sh
+llama-server --model /path/to/Qwen3-1.7B-Q4_K_M.gguf --alias court-model \
+  --host 127.0.0.1 --port 8112 --ctx-size 8192 --reasoning off \
+  --cors-origins http://127.0.0.1:8000 --no-cors-credentials
+python3 -m http.server 8000 --bind 127.0.0.1
+```
+
+实际模型回归可执行 `HISTSIM_MODEL_ENDPOINT=http://127.0.0.1:8112 HISTSIM_MODEL_NAME=court-model python3 tests/check_court_live.py`。测试网页端口由系统分配，须将该来源加入本地模型的允许列表，或者在仅用于测试的隔离环境内采用默认跨域配置。测试验证存档国库问答、凉州赈济草案及确认后真实执行。
+
+[llama.cpp](https://github.com/ggml-org/llama.cpp) · [Qwen3-1.7B GGUF](https://huggingface.co/ggml-org/Qwen3-1.7B-GGUF)

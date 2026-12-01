@@ -68,6 +68,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Verify native model transport
+        run: |
+          javac -d "$RUNNER_TEMP/court-model-check" \
+            android/app/src/main/java/com/historical/simulator/CourtModelClient.java \
+            tests/CourtModelClientCheck.java
+          java -cp "$RUNNER_TEMP/court-model-check" com.historical.simulator.CourtModelClientCheck
       - run: gradle -p android lintDebug testDebugUnitTest assembleDebug --stacktrace
       - name: Build verified V2.0 baseline with the runner debug key
         run: |

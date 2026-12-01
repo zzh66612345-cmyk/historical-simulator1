@@ -27,7 +27,8 @@ assert f"application-label:'{version['name']}'" in badging, "APK display name is
 with ZipFile(args.apk) as apk:
     for asset in ("index.html", "interface.css", "interface.js", "save-system.js", "icon.svg",
                    "tang-palace.svg", "changan-626.webp", "manifest.webmanifest", "sw.js", "version.json",
-                  "historical-626.js", "simulation-21.js", "map-21.js", "governance-21.js", "controls-21.js"):
+                  "historical-626.js", "simulation-21.js", "map-21.js", "governance-21.js", "controls-21.js",
+                  "court-ai-21.js", "court-dialog-21.js"):
         assert apk.read(f"assets/{asset}") == Path(asset).read_bytes(), f"Incorrect packaged asset: {asset}"
 
 if args.metadata:

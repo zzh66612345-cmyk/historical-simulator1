@@ -206,3 +206,41 @@ test('transferring a prefect ends the previous appointment', () => {
   assert.equal(state.regions[0].local21.governor, '');
   assert.equal(state.regions[4].local21.governor, name);
 });
+
+test('court dialogue sends projected save data and accepts only valid model orders', () => {
+  const ai = require('../court-ai-21.js');
+  const state = scenario();
+  const config = ai.configuration('https://model.example/api/v1/', 'court-model', 'test-token');
+  assert.equal(config.endpoint, 'https://model.example/api/v1/chat/completions');
+  assert.equal(ai.configuration('http://127.0.0.1:8112', 'court-model').endpoint,
+    'http://127.0.0.1:8112/v1/chat/completions');
+  for (const bad of ['http://model.example', 'file:///tmp', 'https://name:token@model.example/',
+    'https://model.example/?key=token', 'https://model.example/#token']) {
+    assert.throws(() => ai.configuration(bad, 'court-model'));
+  }
+  assert.throws(() => ai.configuration('https://model.example', 'court-model', 'abc\nheader'));
+  state.history.push('PRIVATE ARCHIVE ENTRY');
+  const payload = ai.request(config, state, 1, '请问国库情况', []);
+  const transmitted = JSON.stringify(payload);
+  assert.match(transmitted, /810000/);
+  assert.match(transmitted, /官员0/);
+  assert.match(transmitted, /请问国库情况/);
+  assert.doesNotMatch(transmitted, /test-token|PRIVATE ARCHIVE ENTRY/);
+
+  const body = order => JSON.stringify({choices: [{message: {content: JSON.stringify({reply: '诏曰，拨粮赈济。', order})}}]});
+  assert.equal(ai.decode(body(null), state).order, null);
+  assert.throws(() => ai.decode('invalid json', state));
+  const relief = {type: 'relief', region: 0};
+  const draft = ai.decode(body(relief), state);
+  assert.deepEqual(draft.order, relief);
+  assert.equal(state.cash, 810000);
+  for (const invalid of [{type: 'relief', region: '0'}, {type: 'relief', region: 99}, {type: 'secret'},
+    {...relief, value: 1}, {type: 'assignment', person: 0, region: 0}, {type: '__proto__'}]) {
+    const rejected = ai.decode(body(invalid), state);
+    assert.equal(rejected.order, null);
+    assert.ok(rejected.reason);
+  }
+  state.grain = 20;
+  assert.match(ai.decode(body(relief), state).reason, /中央粮仓不足/);
+  assert.equal(sim.enact(state, draft.order, draft.reply).ok, false);
+});

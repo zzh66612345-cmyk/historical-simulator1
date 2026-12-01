@@ -287,3 +287,9 @@ button:not(:disabled):hover { border-color: #d7ae66; }
   #panel.messages-panel21 .message21 { padding: .2em 0 .4em; }
   #panel.messages-panel21 .message21 h3 { font-size: 1.03em; margin: .12em 0 .16em; }
 }
+
+.court-dialogue21 textarea { min-height: 4.5rem; }
+.court-dialogue21 [aria-live] p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.court-draft21 { border: 1px solid var(--gold-edge); padding: .6rem; margin-block-end: .75rem; }
+.court-draft21 h4 { margin-block: 0 .4rem; }
+#settings-content input:is([type="url"], [id="court-model21"], [type="password"]) { max-width: 100%; }

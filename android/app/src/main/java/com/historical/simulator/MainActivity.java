@@ -23,6 +23,8 @@ import android.widget.Toast;
 import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
 
+import org.json.JSONObject;
+
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.OutputStream;
@@ -36,7 +38,8 @@ public final class MainActivity extends Activity {
     private static final Set<String> GAME_FILES = new HashSet<>(Arrays.asList(
             "index.html", "interface.css", "interface.js", "save-system.js",
             "icon.svg", "tang-palace.svg", "changan-626.webp", "manifest.webmanifest", "sw.js", "version.json",
-            "historical-626.js", "simulation-21.js", "map-21.js", "governance-21.js", "controls-21.js"));
+            "historical-626.js", "simulation-21.js", "map-21.js", "governance-21.js", "controls-21.js",
+            "court-ai-21.js", "court-dialog-21.js"));
     private static final Set<String> HISTORY_HOSTS = new HashSet<>(Arrays.asList(
             "zh.wikisource.org", "skqs.dazhishi.com", "www11.ihp.sinica.edu.tw",
             "jtyst.shaanxi.gov.cn", "tohoku-gakuin.repo.nii.ac.jp"));
@@ -47,6 +50,7 @@ public final class MainActivity extends Activity {
 
     private WebView web;
     private ApkUpdater updater;
+    private final CourtModelClient courtModel = new CourtModelClient();
     private ValueCallback<Uri[]> picker;
     private byte[] pendingExport;
     private AlertDialog exitDialog;
@@ -222,6 +226,7 @@ public final class MainActivity extends Activity {
             getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(backCallback);
         }
         updater.close();
+        courtModel.close();
         if (picker != null) picker.onReceiveValue(null);
         web.removeJavascriptInterface("NativeGame");
         setContentView(new View(this));
@@ -230,6 +235,19 @@ public final class MainActivity extends Activity {
     }
 
     public final class Bridge {
+        @JavascriptInterface
+        public void requestCourtModel(String id, String address, String body, String token) {
+            if (id == null || !id.matches("[0-9]{1,15}")) return;
+            runOnUiThread(() -> {
+                if (isDestroyed() || isFinishing()) return;
+                courtModel.request(address, body, token, (ok, reply) -> runOnUiThread(() -> {
+                    if (isDestroyed() || isFinishing()) return;
+                    web.evaluateJavascript("window.completeCourtModel21(" + JSONObject.quote(id) + ","
+                            + ok + "," + JSONObject.quote(reply) + ")", null);
+                }));
+            });
+        }
+
         @JavascriptInterface
         public void openHistoryReference(String address) {
             if (address == null || address.length() > 1500) return;

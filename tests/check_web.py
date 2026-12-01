@@ -35,7 +35,8 @@ def test_syntax():
     html = (ROOT / "index.html").read_text()
     inline = html.split("<script>", 1)[1].split("</script>", 1)[0]
     subprocess.run(["node", "--check", "-"], input=inline, text=True, check=True)
-    for path in ("interface.js", "save-system.js", "sw.js", "historical-626.js", "simulation-21.js", "controls-21.js", "map-21.js", "governance-21.js"):
+    for path in ("interface.js", "save-system.js", "sw.js", "historical-626.js", "simulation-21.js", "controls-21.js", "map-21.js", "governance-21.js",
+                 "court-ai-21.js", "court-dialog-21.js"):
         subprocess.run(["node", "--check", str(ROOT / path)], check=True)
     version = json.loads((ROOT / "version.json").read_text())
     manifest = json.loads((ROOT / "manifest.webmanifest").read_text())
@@ -273,7 +274,8 @@ def test_native_interface(browser, url):
           checkUpdate: manual => calls.push(['update', manual]),
           requestExit: () => calls.push(['exit']),
           exportSave: (name, json) => calls.push(['export', name, JSON.parse(json).schema]),
-          openHistoryReference: address => calls.push(['history', address])
+          openHistoryReference: address => calls.push(['history', address]),
+          requestCourtModel: (id, endpoint, body, token) => calls.push(['court', id, endpoint, JSON.parse(body), token])
         };""")
     page.goto(url + "/index.html")
     assert page.evaluate("calls[0]") == ["fullscreen", True]
@@ -289,8 +291,33 @@ def test_native_interface(browser, url):
     page.evaluate("start(); showSources21();")
     page.locator("#panel a[data-history-reference21]").first.click()
     assert page.evaluate("""calls.at(-1)[0] === 'history' && new URL(calls.at(-1)[1]).hostname === 'zh.wikisource.org'""")
+
+    page.evaluate("audience21(S.people.findIndex(person => person.name === '房玄龄'))")
+    button(page, "设置对话模型").click()
+    page.get_by_label("模型接口地址").fill("https://model.example/v1")
+    page.get_by_label("模型标识").fill("test-model")
+    page.get_by_label("接口密钥（选填）").fill("one-session-token")
+    button(page, "应用对话设置").click()
+    assert "one-session-token" not in page.evaluate("localStorage.historySimCourtModel21")
+    button(page.locator("#settings-center"), "返回").click()
+    page.locator("#court-question21").fill("请拟议赈济凉州")
+    button(page, "发送政务摘要和口谕").click()
+    request = page.evaluate("calls.find(call => call[0] === 'court')")
+    assert request[2] == "https://model.example/v1/chat/completions"
+    assert "请拟议赈济凉州" in request[3]["messages"][-1]["content"]
+    assert request[4] == "one-session-token"
+    assert "one-session-token" not in json.dumps(request[3])
+    body = {"reply": "<em>请赈济凉州</em>", "order": {"type": "relief", "region": 0}}
+    response = {"choices": [{"message": {"content": json.dumps(body)}}]}
+    page.evaluate("([id, body]) => window.completeCourtModel21(id, true, body)", [request[1], json.dumps(response)])
+    expect(page.locator("#court-transcript21")).to_contain_text("<em>请赈济凉州</em>")
+    expect(page.locator(".court-draft21")).to_contain_text("凉州")
+    cash = page.evaluate("S.cash")
+    button(page.locator(".court-draft21"), "审核并颁布这项政令").click()
+    button(page.get_by_role("dialog", name="确认操作"), "取消").click()
+    assert page.evaluate("S.cash") == cash
     context.close()
-    print("PASS: WebView fullscreen, update and exit bridge contracts")
+    print("PASS: WebView interface with a test bridge, including model payload, safe rendering and draft cancellation")
 
 
 def test_offline(browser, url):
