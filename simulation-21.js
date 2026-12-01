@@ -831,10 +831,14 @@ const TangSimulation = (() => {
         faction.power = Math.max(0, faction.power - 18);
         faction.realm21.policy = '本局议和归附';
       }
-    } else if (['steppe', 'tuyuhun', 'gao'].includes(event.decision)) {
-      const reference = H.eras.find(entry => entry.id === event.decision);
+    } else if (['steppe', 'tuyuhun', 'gao', 'xueyantuo'].includes(event.decision)) {
+      const reference = History.records.find(entry => entry.id === event.decision);
       const faction = state.foreign[reference.faction];
       faction.relation = bounded(faction.relation + (approve ? 17 : -8), -100, 100);
+      if (approve && event.decision === 'xueyantuo') {
+        state.foreign[0].relation = bounded(state.foreign[0].relation - 10, -100, 100);
+        faction.realm21.policy = '巩固漠北诸部';
+      }
       if (approve && event.decision === 'steppe') state.wars = state.wars.filter(id => id !== reference.faction);
       if (approve && event.decision === 'gao') {
         sim.treaties = sim.treaties.filter(treaty => treaty.faction !== reference.faction);

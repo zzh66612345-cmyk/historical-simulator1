@@ -166,7 +166,11 @@ draw = function () {
     if (!S.foreign[i]) continue;
     const major = [0, 1, 2, 3, 8].includes(i);
     const sovereignty = S.history22.frontiers[i];
-    if (sovereignty) {
+    if (i === 8 && sovereignty !== '自立') {
+      foreignLabels.push(mapLabel211('薛延陀诸部', spec.point, 'distant-name211', 70, 1.2));
+      continue;
+    }
+    if (sovereignty && i !== 8) {
       enclaves.push('<path class="tang-realm211" d="' + spec.path + '"/>');
       foreignLabels.push(mapLabel211(sovereignty === '唐' ? '唐 · 朔方' : '唐 · 漠南羁縻', spec.point,
         'realm-name211', 89, 1));

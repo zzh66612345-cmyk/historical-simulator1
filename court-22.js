@@ -120,7 +120,35 @@ const TangCourt22 = (() => {
     return {detail: reason ? detail + ' ' + reason : detail, order: reason ? null : queued};
   }
 
-  return {book, pending, start, adjourn, officer, proposal, decide, advise, parse};
+  function discuss(state, text, event, govt) {
+    const plan = advise(state, text, govt);
+    const lead = officer(state, event);
+    const deputy = state.people.filter(person => person.alive && person.name !== state.ruler
+      && person.name !== lead?.name && person.group !== '皇室' && !/罢免|在野|未任命/.test(person.job))
+      .sort((a, b) => b.ability - a.ability)[0];
+    const result = [{name: lead?.name || '有司', detail: plan.detail}];
+    if (!deputy) return result;
+    const at = searchRegion(state, text);
+    const province = state.regions[at];
+    let judgement;
+    if (province?.disaster || state.regions.some(region => region.disaster) && at === null) {
+      judgement = state.grain >= 2200 && state.cash >= 3000
+        ? '中央可拨款转运。宜先查灾区仓储和运输能力，再按实际入仓数验收。'
+        : '中央储备不足。宜先由州库分批平粜，筹足转运经费再请发中央粮。';
+    } else if (state.wars.length && /兵|军|战|敌/.test(text)) {
+      const moving = state.armies.filter(army => army.to !== null).length;
+      judgement = '当前有' + moving + '路军队在途。应先按实际路程与粮储估计到期，再决定增援。';
+    } else if (state.sim21.levyArrears || state.sim21.debt > state.cash) {
+      judgement = '现有债务或军饷俸料积欠。宜先核对国库实付，再批新支出。';
+    } else {
+      const assigned = state.work22.items.filter(work => work.status === 'active' && (at === null || work.region === at)).length;
+      judgement = '所问范围已有' + assigned + '项政务在办。宜按实际人力分缓急，验收后结卷。';
+    }
+    result.push({name: deputy.name, detail: judgement});
+    return result;
+  }
+
+  return {book, pending, start, adjourn, officer, proposal, decide, advise, discuss, parse};
 })();
 
 if (typeof module !== 'undefined') module.exports = TangCourt22;

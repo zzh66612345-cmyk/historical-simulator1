@@ -378,3 +378,28 @@ test('V2.2 offline court ties inquiries and authorized actions to the active sav
   court.adjourn(state, sim.archive);
   assert.equal(court.book(state).sessions[0].rulings.length, 2);
 });
+
+test('V2.2 distinguishes dependent steppe groups from a recognized realm', () => {
+  const time = scenario('0628-11-30');
+  time.foreign[0].power = 80;
+  sim.advance(time, 'day');
+  assert.equal(time.history22.frontiers[8], undefined);
+  assert.equal(time.history22.statuses.xueyantuo.status, '待机');
+  time.events.forEach(event => { event.done = true; });
+  time.foreign[0].power = 35;
+  sim.advance(time, 'day');
+  const index = time.events.findIndex(event => event.decision === 'xueyantuo');
+  assert.ok(sim.resolve(time, index, true));
+  assert.equal(time.history22.frontiers[8], '自立');
+});
+
+test('V2.2 demography and tax query periods keep previous observations', () => {
+  const state = scenario('0626-10-31');
+  const last = sim.accounts.demographicsAt(state, state.date);
+  sim.advance(state, 'day');
+  const old = sim.accounts.demographicsAt(state, '0626-10-31');
+  assert.deepEqual(old.regions, last.regions);
+  sim.enact(state, {type: 'tax', rates: {...state.tax, market: 4}}, '改征市税');
+  assert.equal(sim.accounts.rates(state, '0626-10-31').market, 2);
+  assert.equal(sim.accounts.rates(state, '0626-11-01').market, 4);
+});

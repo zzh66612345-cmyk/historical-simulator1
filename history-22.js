@@ -11,11 +11,16 @@ const TangHistory22 = (() => {
     [8, 13], [4, 6], [6, 9], [7, 11], [9, 14], [9, 14]
   ];
   const sources = {...H.sources, kaiyuan: ['《旧唐书》卷三十八·地理一，开元二十一年十五道',
-    'https://zh.wikisource.org/wiki/舊唐書/卷38']};
-  const records = [...H.eras, {id: 'fifteen', date: '0733-01-01', title: '十五道采访使之议',
+    'https://zh.wikisource.org/wiki/舊唐書/卷38'],
+    xueyantuo: ['《唐会要》卷九十六与《新唐书》卷二一七下，薛延陀',
+      'https://zh.wikisource.org/wiki/唐會要/卷096']};
+  const records = [...H.eras, {
+    id: 'xueyantuo', date: '0628-12-01', title: '薛延陀建牙与册命之议', faction: 8,
+    source: 'xueyantuo', detail: '夷男与突厥的依附关系逐渐发生变化。史籍对册命的年份有异，本局按东突厥衰势和部族实力判断。', gate: 'steppe-break'
+  }, {id: 'fifteen', date: '0733-01-01', title: '十五道采访使之议',
     source: 'kaiyuan', detail: '开元二十一年分十五道。游戏以公历岁首开议，若原十道失效或地方不稳则延后。'}];
   const windows = {
-    wei: [-3, 30], circuits: [-60, 720], shuofang: [-150, 360], northern: [-30, 90],
+    wei: [-3, 30], circuits: [-60, 720], shuofang: [-150, 360], northern: [-30, 90], xueyantuo: [-90, 900],
     steppe: [-60, 730], tuyuhun: [-90, 365], gao: [-90, 365], fifteen: [-90, 900]
   };
   const day = 86400000;
@@ -49,6 +54,7 @@ const TangHistory22 = (() => {
     if (id === 'circuits') history.system = 10;
     if (id === 'fifteen') history.system = 15;
     if (id === 'shuofang') history.frontiers[7] = '唐';
+    if (id === 'xueyantuo') history.frontiers[8] = '自立';
     if (id === 'steppe' && (state.foreign[0].power < 65 || state.foreign[0].relation >= 0)) history.frontiers[0] = '羁縻';
   }
 
@@ -59,6 +65,7 @@ const TangHistory22 = (() => {
     if (previous && previous !== '待机') return null;
     const [early, late] = windows[event.id] || [0, 0];
     if (time < plus(event.date, early)) return null;
+    if (time > plus(event.date, late)) return '本局分歧';
     const before = time < event.date;
     const threshold = before ? -68 : -35;
     let applies = !before;
@@ -70,6 +77,9 @@ const TangHistory22 = (() => {
       applies = faction.power < (before ? 58 : 82);
     } else if (event.gate === 'war') {
       applies = state.wars.includes(event.faction) && (!before || faction.power < 60);
+    } else if (event.gate === 'steppe-break') {
+      const easternTurks = state.foreign[0];
+      applies = faction.power >= 48 && easternTurks.power < (before ? 47 : 65);
     } else if (event.gate === 'trade') {
       applies = !before && !state.sim21.treaties.some(treaty => treaty.faction === event.faction);
     } else if (event.id === 'circuits' || event.id === 'fifteen') {

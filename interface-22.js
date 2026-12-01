@@ -38,7 +38,10 @@ function ledger22(unit, keep = false) {
     }
     document.getElementById('book-search22').click();
   });
-  for (const id of ['book-from22', 'book-to22']) $(id).addEventListener('change', () => { $('book-period22').value = 'custom'; });
+  for (const id of ['book-from22', 'book-to22']) $(id).addEventListener('change', () => {
+    $('book-period22').value = 'custom';
+    syncChoices21();
+  });
   $('book-search22').onclick = () => {
     filter.period = $('book-period22').value;
     filter.from = $('book-from22').value;
@@ -254,10 +257,10 @@ function askCourt22() {
   const input = $('ask-court22').value.trim();
   if (!input) return announce('请填写询问。');
   const lead = TangCourt22.pending(S)[0];
-  const plan = TangCourt22.advise(S, input, govt);
-  const speaker = TangCourt22.officer(S, lead)?.name || '有司';
-  TangCourt22.start(S).remarks.push({title: speaker + '议答 · ' + input, answer: plan.detail
-    + (plan.order ? '。有司可按此拟诏。' : '')});
+  const remarks = TangCourt22.start(S).remarks;
+  for (const reply of TangCourt22.discuss(S, input, lead, govt)) {
+    remarks.push({title: reply.name + '议答 · ' + input, answer: reply.detail});
+  }
   save(false);
   hall22();
 }
