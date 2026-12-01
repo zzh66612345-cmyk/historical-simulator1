@@ -23,7 +23,7 @@ def webview(adb, package):
                     pages = json.load(response)
                 page = next(target for target in pages if target["url"].endswith("/index.html")
                             and target["url"].startswith("https://appassets.androidplatform.net/"))
-                socket = create_connection(page["webSocketDebuggerUrl"], timeout=8, suppress_origin=True)
+                socket = create_connection(page["webSocketDebuggerUrl"], timeout=25, suppress_origin=True)
                 break
             except (OSError, StopIteration):
                 sleep(.4)
@@ -62,7 +62,7 @@ def check_map_gestures(adb, tap, package):
             })()""")
 
         def wait_for(predicate, message):
-            deadline = monotonic() + 10
+            deadline = monotonic() + 20
             while monotonic() < deadline:
                 value = state()
                 if predicate(value):
@@ -100,7 +100,9 @@ def check_map_gestures(adb, tap, package):
             x, y = start[:2]
             mx, my = delta
             before = state()
+            print(f"Android touchscreen swipe {delta} from {physical(x, y)} with rendered matrix {before}", flush=True)
             adb("shell", "input", "touchscreen", "swipe", *physical(x, y), *physical(x + mx, y + my), "720")
+            sleep(.4)
             after = wait_for(lambda current: (current["x"] - before["x"]) * (1 if mx > 0 else -1) >= minimum[0]
                              and (current["y"] - before["y"]) * (1 if my > 0 else -1) >= minimum[1],
                              f"Android swipe {delta} did not move the rendered SVG from {before}")

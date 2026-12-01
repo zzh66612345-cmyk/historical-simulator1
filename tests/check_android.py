@@ -125,6 +125,7 @@ if os.getenv("HISTSIM_ANDROID_MAP_GESTURES"):
     try:
         check_map_gestures(adb, tap, PACKAGE)
     except Exception:
+        print(subprocess.getoutput("adb logcat -d -t 160 AndroidRuntime:E chromium:E ActivityManager:W '*:S'"), flush=True)
         with Path("android-test-failure.png").open("wb") as screenshot:
             subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=screenshot, timeout=10)
         raise

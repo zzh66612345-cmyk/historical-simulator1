@@ -395,13 +395,16 @@ transform = function () {
   if (frame211) return;
   frame211 = requestAnimationFrame(() => {
     frame211 = 0;
-    const position = positionRect211();
+    const gesture = mapGesture211?.dragged ? mapGesture211 : null;
+    const position = gesture?.position ?? positionRect211();
     if (!position) return;
     world211.setAttribute('transform', 'translate(' + dx + ' ' + dy + ') scale(' + scale + ')');
     const visible = visibleRect211(position);
-    syncTiles211(visible);
     syncMinimap211(visible);
-    if (!mapGesture211?.dragged) arrangeMapLabels211(position);
+    if (!gesture) {
+      syncTiles211(visible);
+      arrangeMapLabels211(position);
+    }
   });
 };
 
@@ -501,7 +504,7 @@ function mapContact211(contact, id) {
 function beginMapGesture211(points, target = null) {
   const position = positionRect211();
   if (!position) return;
-  mapGesture211 = {points, target, inverse: position.inverse, bounds: mapViewport211(position),
+  mapGesture211 = {points, target, position, bounds: mapViewport211(position),
     start: performance.now(), dragged: points.length > 1};
   moved = mapGesture211.dragged;
   suppressMapClick211 = false;
@@ -521,7 +524,7 @@ function updateMapGesture211(points) {
   const [first, second] = points;
   if (!gesture.dragged && Math.hypot(first.x - last[0].x, first.y - last[0].y) < mapTapSlop211) return;
   gesture.dragged = moved = true;
-  const toMap = point => new DOMPoint(point.x, point.y).matrixTransform(gesture.inverse);
+  const toMap = point => new DOMPoint(point.x, point.y).matrixTransform(gesture.position.inverse);
   const from = toMap(last[0]);
   const to = toMap(first);
   if (second) {
