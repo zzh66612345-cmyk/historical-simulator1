@@ -2,9 +2,11 @@
 
 const SAVE_KEY = 'historySimV1';
 const BACKUP_KEY = 'historySimBackup18';
+const RECOVERY_KEY = 'historySimRecovery21';
 const MAX_SAVE_SIZE = 2 * 1024 * 1024;
 let saveQueued = false;
 let lastSavedRaw;
+let lastCheckpointMonth;
 let autoSaveError = false;
 
 function object(value) {
@@ -73,6 +75,7 @@ function readSave(raw) {
     && (state.people ?? []).every(row => typeof row.name === 'string'));
   requireSave(state.history.every(entry => typeof entry === 'string'));
   requireSave(state.ruler == null || typeof state.ruler === 'string');
+  requireSave(state.sim21 == null || (object(state.sim21) && state.sim21.schema === 1));
   for (const army of state.armies ?? []) army.to ??= null;
   return state;
 }
@@ -94,7 +97,13 @@ function activeGame() {
 }
 
 function rememberPreviousSave(raw = storedSave()) {
-  if (raw) localStorage.setItem(BACKUP_KEY, raw);
+  if (!raw) return;
+  try {
+    readSave(raw);
+  } catch {
+    return; // A damaged live slot must not replace a usable manual backup.
+  }
+  localStorage.setItem(BACKUP_KEY, raw);
 }
 
 function persistGame({backup = false} = {}) {
@@ -102,8 +111,18 @@ function persistGame({backup = false} = {}) {
   try {
     const raw = JSON.stringify(S);
     requireSave(raw.length <= MAX_SAVE_SIZE);
-    if (backup && raw !== storedSave()) rememberPreviousSave();
-    if (raw !== lastSavedRaw || raw !== storedSave()) localStorage.setItem(SAVE_KEY, raw);
+    const previous = storedSave();
+    if (backup && raw !== previous) rememberPreviousSave(previous);
+    if (raw !== lastSavedRaw || raw !== previous) localStorage.setItem(SAVE_KEY, raw);
+    const month = S.date.slice(0, 7);
+    if (month !== lastCheckpointMonth && previous && previous !== raw) {
+      try {
+        if (readSave(previous).date.slice(0, 7) !== month) localStorage.setItem(RECOVERY_KEY, previous);
+      } catch {
+        // A full storage quota or an invalid previous slot must not undo the active save.
+      }
+    }
+    lastCheckpointMonth = month;
     lastSavedRaw = raw;
     autoSaveError = false;
     return true;
@@ -138,6 +157,7 @@ function load() {
     S = readSave(raw);
     enter();
     lastSavedRaw = raw;
+    lastCheckpointMonth = S.date.slice(0, 7);
   } catch {
     S = previous;
     selectedArmy = previousArmy;
@@ -200,7 +220,7 @@ function importSave() {
     try {
       requireSave(file.size <= MAX_SAVE_SIZE);
       const state = readSave(await file.text());
-      if (confirm('导入此存档并替换当前游戏？')) replaceSave(state);
+      if (await confirmGame21('导入此存档并替换当前游戏？')) replaceSave(state);
     } catch (error) {
       announce('导入失败。' + error.message);
     }
@@ -208,12 +228,12 @@ function importSave() {
   input.click();
 }
 
-function restoreBackup() {
+async function restoreBackup(key = BACKUP_KEY) {
   try {
-    const raw = storedSave(BACKUP_KEY);
+    const raw = storedSave(key);
     if (!raw) return announce('暂无可恢复的备份。');
     const state = readSave(raw);
-    if (confirm('恢复备份并替换当前游戏？')) replaceSave(state);
+    if (await confirmGame21('恢复备份并替换当前游戏？')) replaceSave(state);
   } catch (error) {
     announce('恢复失败。' + error.message);
   }
@@ -231,9 +251,9 @@ function createBackup() {
   }
 }
 
-function leaveGame() {
-  if (!confirm('返回主菜单？')) return;
-  if (activeGame() && confirm('是否保存当前游戏？') && !persistGame({backup: true})) {
+async function leaveGame() {
+  if (!await confirmGame21('返回主菜单？')) return;
+  if (activeGame() && await confirmGame21('是否保存当前游戏？') && !persistGame({backup: true})) {
     alert('存档失败，游戏仍保持打开。');
     return;
   }

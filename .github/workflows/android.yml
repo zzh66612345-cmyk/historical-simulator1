@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [development/v2.0, main]
+    branches: [development/v2.1, main]
   workflow_dispatch:
     inputs:
       publish:
@@ -26,6 +26,8 @@ jobs:
   test-web:
     name: Web tests
     runs-on: ubuntu-24.04
+    outputs:
+      release-ready: ${{ steps.readiness.outputs.ready }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -35,17 +37,27 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install playwright==1.56.0
+      - run: node --test tests/simulation-21.test.js
       - name: Run web tests with the runner's Chrome
         run: |
           export HISTSIM_CHROMIUM
           HISTSIM_CHROMIUM=$(command -v google-chrome)
           python tests/check_web.py
+      - id: readiness
+        run: |
+          ready=$(jq -r '.releaseReady // false' version.json)
+          printf 'ready=%s\n' "$ready" >> "$GITHUB_OUTPUT"
 
   debug-apk:
     name: Build and verify debug APK
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/v2.0
+          path: v20-source
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -56,22 +68,72 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Verify native model transport
+        run: |
+          javac -d "$RUNNER_TEMP/court-model-check" \
+            android/app/src/main/java/com/historical/simulator/CourtModelClient.java \
+            tests/CourtModelClientCheck.java
+          java -cp "$RUNNER_TEMP/court-model-check" com.historical.simulator.CourtModelClientCheck
       - run: gradle -p android lintDebug testDebugUnitTest assembleDebug --stacktrace
-      - name: Verify debug APK
+      - name: Build verified V2.0 baseline with the runner debug key
+        run: |
+          test "$(git -C v20-source rev-parse HEAD)" = f5bb0c59e2f6811624bb2621dff4f707e347c947
+          gradle -p v20-source/android assembleDebug --stacktrace
+      - name: Verify both debug APKs
         run: |
           apk=android/app/build/outputs/apk/debug/app-debug.apk
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$apk"
-          python .github/scripts/verify_apk.py "$apk" "$ANDROID_HOME/build-tools/35.0.0/aapt"
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          baseline=v20-source/android/app/build/outputs/apk/debug/app-debug.apk
+          old_cert=$("$tools/apksigner" verify --print-certs "$baseline" | awk -F': ' '/^Signer #1 certificate SHA-256 digest:/ {print $2}')
+          new_cert=$("$tools/apksigner" verify --print-certs "$apk" | awk -F': ' '/^Signer #1 certificate SHA-256 digest:/ {print $2}')
+          test -n "$old_cert"
+          test "$old_cert" = "$new_cert"
+          test "$new_cert" != "$APK_CERT_SHA256"
+          python .github/scripts/verify_apk.py "$apk" "$tools/aapt"
+          (cd v20-source && python .github/scripts/verify_apk.py android/app/build/outputs/apk/debug/app-debug.apk "$tools/aapt")
+          mkdir -p debug-pair
+          cp "$baseline" debug-pair/v20-debug.apk
+          cp "$apk" debug-pair/app-debug.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: historical-simulator-debug
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: 历史模拟器(V2.1)-debug
+          path: debug-pair/
           if-no-files-found: error
+
+  debug-smoke:
+    name: Test Android debug upgrade on emulator
+    needs: [test-web, debug-apk]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: 历史模拟器(V2.1)-debug
+          path: candidate
+      - name: Enable emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: python3 tests/check_android.py candidate/v20-debug.apk candidate/app-debug.apk
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: android-debug-screen-on-test-failure
+          path: android-test-failure.png
+          if-no-files-found: ignore
 
   signed-apk:
     name: Build and verify APK with original signing certificate
-    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/development/v2.0')
-    needs: [test-web, debug-apk]
+    if: needs.test-web.outputs.release-ready == 'true' && github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/development/v2.1')
+    needs: [test-web, debug-apk, debug-smoke]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -122,26 +184,26 @@ jobs:
           python .github/scripts/verify_apk.py release/historical-simulator.apk "$ANDROID_HOME/build-tools/35.0.0/aapt" --metadata
       - uses: actions/upload-artifact@v4
         with:
-          name: historical-simulator-release
+          name: 历史模拟器(V2.1)
           path: release/
           if-no-files-found: error
 
   signed-upgrade:
-    name: Test signed V1.9 upgrade and native WebView
+    name: Test signed V2.0 upgrade and native WebView
     needs: signed-apk
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: historical-simulator-release
+          name: 历史模拟器(V2.1)
           path: release
-      - name: Verify the public V1.9 APK
+      - name: Verify the public V2.0 APK
         run: |
           curl --fail --silent --show-error --location --retry 3 --max-time 120 \
-            https://github.com/zzh66612345-cmyk/historical-simulator1/releases/download/v1.9-7/historical-simulator.apk \
-            --output release/v1.9.apk
-          printf '%s  %s\n' cec6b9a7c7edce6feadb525ee4fb0d2bcc88087887a2d9c7068a471b76104bb1 release/v1.9.apk | sha256sum --check
+            https://github.com/zzh66612345-cmyk/historical-simulator1/releases/download/v2.0/historical-simulator.apk \
+            --output release/v2.0.apk
+          printf '%s  %s\n' 0752889d9962a5d4a854c53f505d9292abba1121fb594d69744963a379b03052 release/v2.0.apk | sha256sum --check
       - name: Enable emulator acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -154,7 +216,7 @@ jobs:
           arch: x86_64
           profile: pixel_2
           disable-animations: true
-          script: python3 tests/check_android.py release/v1.9.apk release/historical-simulator.apk
+          script: python3 tests/check_android.py release/v2.0.apk release/historical-simulator.apk
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
@@ -173,7 +235,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: historical-simulator-release
+          name: 历史模拟器(V2.1)
           path: release
       - name: Publish APK and update metadata together
         env:

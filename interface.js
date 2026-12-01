@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '2.0';
+const APP_VERSION = '2.1';
 const SETTINGS_KEY = 'historySimSettings20';
 const WEB_SITE = 'https://zzh66612345-cmyk.github.io/historical-simulator1/';
 const APK_RELEASE = 'https://github.com/zzh66612345-cmyk/historical-simulator1/releases/latest';
@@ -11,7 +11,7 @@ const defaults = Object.freeze({
   advisor: true, autoUpdate: true
 });
 const choices = {
-  difficulty: ['普通', '困难', '极难'], step: ['1', '3', '12'], detail: ['full', 'low']
+  difficulty: ['普通', '困难', '极难'], step: ['day', 'decad', '1', '3', '6', '12'], detail: ['full', 'low']
 };
 const preferences = {...defaults};
 try {
@@ -61,6 +61,7 @@ function applyPreferences(key) {
   if (!key || key === 'step') $('step').value = preferences.step;
   $('advisor-action').hidden = !preferences.advisor;
   if (!key || key === 'fullscreen') nativeGame?.setFullscreen?.(preferences.fullscreen);
+  syncChoices21();
 }
 
 function setPreference(key, value) {
@@ -135,13 +136,13 @@ function showAdvisor() {
   panel('军师建议', '<ul>' + tips.map(tip => '<li>' + esc(tip) + '</li>').join('') + '</ul>');
 }
 
-function quit() {
+async function quit() {
   if (nativeGame?.requestExit) {
     nativeGame.requestExit();
     return;
   }
-  if (!confirm('退出当前游戏？')) return;
-  if (activeGame() && confirm('是否保存当前游戏？') && !persistGame({backup: true})) {
+  if (!await confirmGame21('退出当前游戏？')) return;
+  if (activeGame() && await confirmGame21('是否保存当前游戏？') && !persistGame({backup: true})) {
     alert('存档失败，游戏仍保持打开。');
     return;
   }
@@ -152,21 +153,24 @@ function quit() {
 
 const sections = [
   ['常规设置', '<p>界面语言：简体中文</p><label><input type="checkbox" data-pref="autoSave"> 自动保存游戏进度</label><p class="muted">开启后，游戏操作结束及切换到后台时会保存。退出时仍可选择是否保存。</p>'],
-  ['游戏设置', '<label>默认难度 <select data-pref="difficulty"><option>普通</option><option>困难</option><option>极难</option></select></label><label>默认时间推进 <select data-pref="step"><option value="1">每月</option><option value="3">每季度</option><option value="12">每年</option></select></label><p class="muted">难度仅用于新开局，时间推进间隔可在游戏内临时调整。</p>'],
+  ['游戏设置', '<label>默认难度 <select data-pref="difficulty"><option>普通</option><option>困难</option><option>极难</option></select></label><label>默认时间推进 <select data-pref="step"><option value="day">每日</option><option value="decad">每旬</option><option value="1">每月</option><option value="3">每季度</option><option value="6">每半年</option><option value="12">每年</option></select></label><p class="muted">难度仅用于新开局，时间推进间隔可在游戏内临时调整。</p>'],
   ['画面设置', '<label>界面缩放 <input type="range" min="80" max="150" step="5" data-pref="scale"><output></output></label><label><input type="checkbox" data-pref="animation"> 界面动画</label><label>地图细节 <select data-pref="detail"><option value="full">完整</option><option value="low">省电</option></select></label>' + (nativeGame?.setFullscreen ? '<label><input id="settings-fullscreen" type="checkbox" data-pref="fullscreen"> 沉浸全屏</label>' : '<button data-action="fullscreen">切换全屏</button>')],
   ['音频设置', '<label><input type="checkbox" data-pref="mute"> 静音</label><label>音量 <input type="range" min="0" max="100" step="5" data-pref="volume"><output></output></label><label><input type="checkbox" data-pref="sound"> 回合与开局音效</label><button data-action="preview">试听</button>'],
-  ['AI设置', '<label><input type="checkbox" data-pref="advisor"> 显示军师入口</label><p>离线军师根据本局的灾情、军需、财政及外交数据给出建议。</p><button data-action="advisor">查看本局建议</button>'],
-  ['存档管理', '<div class="setting-actions"><button data-action="backup">创建本地备份</button><button data-action="restore">恢复本地备份</button><button data-action="export">导出当前存档</button><button data-action="export-backup">导出本地备份</button><button data-action="import">导入存档</button></div><p class="muted">支持旧版本导出的 JSON。新开局或导入前会保留此前的存档。</p>'],
+  ['AI设置', '<label><input type="checkbox" data-pref="advisor"> 显示军师入口</label><p>离线军师根据本局的灾情、军需、财政及外交数据给出建议。</p><button data-action="advisor">查看本局建议</button>' + courtSettings21],
+  ['存档管理', '<div class="setting-actions"><button data-action="backup">创建本地备份</button><button data-action="restore">恢复本地备份</button><button data-action="restore-checkpoint">恢复月前自动存档</button><button data-action="export">导出当前存档</button><button data-action="export-backup">导出本地备份</button><button data-action="import">导入存档</button></div><p class="muted">支持旧版本导出的 JSON。新开局或导入前会保留此前的存档。</p>'],
   ['游戏更新', '<label><input type="checkbox" data-pref="autoUpdate"> 启动后自动检测更新</label><div class="setting-actions"><button data-action="check">检测更新</button>' + (nativeGame?.checkUpdate ? '' : '<button data-action="apply">应用网页更新</button><button data-action="install">安装到桌面</button><a href="' + APK_RELEASE + '" target="_blank" rel="noopener noreferrer">获取安卓 APK</a>') + '</div><p id="update-status" class="muted"></p>'],
-  ['关于游戏', '<p>历史模拟器(V2.0)</p><p>大唐 · 黑金版</p><p>以 626 年大唐为开局的历史模拟游戏，地图及推演包含近似与架空内容。</p>']
+  ['关于游戏', '<p>历史模拟器(V2.1)</p><p>大唐 · 黑金版</p><p>以 626 年大唐为开局的历史模拟游戏，地图及推演包含近似与架空内容。</p>']
 ];
 
 const actions = {
   fullscreen: fullScreen,
   preview: () => { if (!tone(true)) announce('音频当前不可用或已静音。'); },
   advisor: showAdvisor,
+  'save-model': saveCourtSettings21,
+  'clear-model': clearCourtSettings21,
   backup: createBackup,
-  restore: restoreBackup,
+  restore: () => restoreBackup(),
+  'restore-checkpoint': () => restoreBackup(RECOVERY_KEY),
   export: () => exportSave(),
   'export-backup': () => exportSave(BACKUP_KEY),
   import: importSave,
@@ -175,7 +179,7 @@ const actions = {
   install: installWebApp
 };
 
-function settings(index = 0) {
+function settings(index = 0, onClose) {
   if (settingsDialog) return;
   const dialog = document.createElement('dialog');
   dialog.id = 'settings-center';
@@ -216,6 +220,7 @@ function settings(index = 0) {
   dialog.addEventListener('close', () => {
     dialog.remove();
     if (settingsDialog === dialog) settingsDialog = undefined;
+    onClose?.();
   });
   document.body.append(dialog);
   settingsDialog = dialog;
@@ -246,6 +251,7 @@ function renderSettings(index) {
   }
   $('settings-status').textContent = '';
   renderUpdateStatus();
+  if ($('court-endpoint21')) showCourtSettings21();
 }
 
 function renderUpdateStatus() {
@@ -295,7 +301,7 @@ async function checkUpdate(manual) {
 
 async function applyWebUpdate() {
   if (!webUpdate) await checkUpdate(true);
-  if (!webUpdate || !confirm('保存当前游戏并应用网页更新？')) return;
+  if (!webUpdate || !await confirmGame21('保存当前游戏并应用网页更新？')) return;
   if (!persistGame({backup: true})) return announce('存档失败，更新已暂停。');
   if (location.origin !== new URL(WEB_SITE).origin) {
     if (activeGame()) announce('存档按网址隔离，请先导出存档，再前往正式站点更新。');
@@ -352,10 +358,10 @@ advisorButton.addEventListener('click', showAdvisor);
 $('date').before(advisorButton);
 
 const newGame = start;
-start = function () {
+start = async function () {
   try {
     const raw = storedSave();
-    if ((raw || activeGame()) && !confirm('开始新游戏？当前存档将保留在本地备份中。')) return;
+    if ((raw || activeGame()) && !await confirmGame21('开始新游戏？当前存档将保留在本地备份中。')) return;
     if (activeGame()) rememberPreviousSave(JSON.stringify(S));
     else rememberPreviousSave(raw);
   } catch {

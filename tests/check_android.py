@@ -1,4 +1,4 @@
-"""Run on an Android emulator with V1.9 and the signed candidate APK available."""
+"""Exercise the emulator with a debug APK or an official V2.0/signed candidate pair."""
 from pathlib import Path
 import re
 import subprocess
@@ -14,14 +14,39 @@ def adb(*args):
     return subprocess.check_output(["adb", *args], text=True, timeout=100)
 
 
+def center(node):
+    left, top, right, bottom = map(int, re.findall(r"\d+", node.attrib["bounds"]))
+    if left >= right or top >= bottom:
+        return None
+    return str((left + right) // 2), str((top + bottom) // 2)
+
+
+def resume_after_launcher_anr(tree):
+    system = [node for node in tree.iter("node") if node.get("package") == "android"]
+    if not any(node.get("text") == "Pixel Launcher isn't responding" for node in system):
+        return False
+    button = next((node for node in system if node.get("text") == "Close app"), None)
+    point = center(button) if button is not None else None
+    if point is None:
+        return False
+    adb("shell", "input", "tap", *point)
+    print("Closed the emulator's Pixel Launcher ANR. Resuming the app under test.", flush=True)
+    launch()
+    return True
+
+
 def control(text, tap=False):
     deadline = monotonic() + 55
     visible = []
+    launcher_recovered = False
     while monotonic() < deadline:
         try:
             adb("shell", "rm", "-f", "/sdcard/historical-simulator-window.xml")
             adb("shell", "uiautomator", "dump", "/sdcard/historical-simulator-window.xml")
             tree = ElementTree.fromstring(adb("exec-out", "cat", "/sdcard/historical-simulator-window.xml"))
+            if not launcher_recovered and resume_after_launcher_anr(tree):
+                launcher_recovered = True
+                continue
             visible = []
             for node in tree.iter("node"):
                 labels = tuple((node.get(key) or "").strip() for key in ("text", "content-desc"))
@@ -29,10 +54,10 @@ def control(text, tap=False):
                     visible.append((node.get("package"), node.get("class"), labels))
                 immersive_intro = node.get("package") == "android" and "Got it" in labels
                 if text in labels or immersive_intro:
-                    left, top, right, bottom = map(int, re.findall(r"\d+", node.attrib["bounds"]))
-                    if left < right and top < bottom:
+                    point = center(node)
+                    if point is not None:
                         if tap or immersive_intro:
-                            adb("shell", "input", "tap", str((left + right) // 2), str((top + bottom) // 2))
+                            adb("shell", "input", "tap", *point)
                         if not immersive_intro:
                             return
                         break
@@ -64,19 +89,34 @@ adb("shell", "input", "keyevent", "KEYCODE_WAKEUP")
 adb("shell", "wm", "dismiss-keyguard")
 adb("shell", "settings", "put", "secure", "immersive_mode_confirmations", "confirmed")
 adb("shell", "cmd", "connectivity", "airplane-mode", "enable")
-old_apk, new_apk = map(Path, sys.argv[1:])
-assert "Success" in adb("install", str(old_apk))
-assert "versionCode=19" in adb("shell", "dumpsys", "package", PACKAGE)
+apks = [Path(arg) for arg in sys.argv[1:]]
+assert len(apks) in (1, 2)
+if len(apks) == 2:
+    assert "Success" in adb("install", str(apks[0]))
+    assert "versionCode=20" in adb("shell", "dumpsys", "package", PACKAGE)
+    launch()
+    tap("开始游戏")
+    tap("大唐 · 开放")
+    tap("登基")
+    adb("shell", "input", "keyevent", "KEYCODE_HOME")
+    sleep(2)  # V2.0 saves its active game when the activity is paused.
+    assert "Success" in adb("install", "-r", str(apks[1]))
+else:
+    assert "Success" in adb("install", str(apks[0]))
+assert "versionCode=21" in adb("shell", "dumpsys", "package", PACKAGE)
 launch()
-tap("开始游戏")
-tap("大唐 · 开放")
-tap("登基")
-adb("shell", "input", "keyevent", "KEYCODE_HOME")
-sleep(2)  # V1.9 saves its active game when the activity is paused.
-assert "Success" in adb("install", "-r", str(new_apk))
-assert "versionCode=20" in adb("shell", "dumpsys", "package", PACKAGE)
-launch()
-tap("继续游戏")
+if len(apks) == 2:
+    tap("继续游戏")
+else:
+    tap("开始游戏")
+    tap("大唐 · 开放")
+    tap("登基")
+control("存档")
+tap("推进时间 ▶")
+control("国家消息中心")
+tap("批准处置")
+control("奏报")
+tap("×")
 control("存档")
 tap("退出")
 tap("继续游戏")
@@ -94,4 +134,6 @@ else:
 launch()
 tap("继续游戏")
 control("存档")
-print("PASS: original V1.9 APK upgraded in place, Android WebView loaded, native exit saved, game resumed")
+if len(apks) == 2:
+    print("PASS: V2.0 saves survived an in-place Android APK upgrade.")
+print("PASS: Android WebView ran a national event, native exit saved and resumed the game.")

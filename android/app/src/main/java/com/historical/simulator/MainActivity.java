@@ -3,9 +3,11 @@ package com.historical.simulator;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
+import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.view.DisplayCutout;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
@@ -21,6 +23,8 @@ import android.widget.Toast;
 import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
 
+import org.json.JSONObject;
+
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.OutputStream;
@@ -33,7 +37,12 @@ public final class MainActivity extends Activity {
     private static final String ASSETS = "file:///android_asset/";
     private static final Set<String> GAME_FILES = new HashSet<>(Arrays.asList(
             "index.html", "interface.css", "interface.js", "save-system.js",
-            "icon.svg", "tang-palace.svg", "manifest.webmanifest", "sw.js", "version.json"));
+            "icon.svg", "tang-palace.svg", "changan-626.webp", "manifest.webmanifest", "sw.js", "version.json",
+            "historical-626.js", "simulation-21.js", "map-21.js", "governance-21.js", "controls-21.js",
+            "court-ai-21.js", "court-dialog-21.js"));
+    private static final Set<String> HISTORY_HOSTS = new HashSet<>(Arrays.asList(
+            "zh.wikisource.org", "skqs.dazhishi.com", "www11.ihp.sinica.edu.tw",
+            "jtyst.shaanxi.gov.cn", "tohoku-gakuin.repo.nii.ac.jp"));
     private static final int IMPORT_SAVE = 2;
     private static final int INSTALL_PERMISSION = 3;
     private static final int EXPORT_SAVE = 4;
@@ -41,25 +50,25 @@ public final class MainActivity extends Activity {
 
     private WebView web;
     private ApkUpdater updater;
+    private final CourtModelClient courtModel = new CourtModelClient();
     private ValueCallback<Uri[]> picker;
     private byte[] pendingExport;
     private AlertDialog exitDialog;
     private OnBackInvokedCallback backCallback;
     private boolean fullscreen = true;
     private boolean exitRequested;
+    private String appliedSafeArea;
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        if (Build.VERSION.SDK_INT >= 28) {
-            WindowManager.LayoutParams attributes = getWindow().getAttributes();
-            attributes.layoutInDisplayCutoutMode =
-                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_NEVER;
-            getWindow().setAttributes(attributes);
-        }
         updater = new ApkUpdater(this);
         web = new WebView(this);
         web.setBackgroundColor(0xff181310);
+        web.setOnApplyWindowInsetsListener((view, insets) -> {
+            syncSafeArea(insets);
+            return view.onApplyWindowInsets(insets);
+        });
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
         web.getSettings().setAllowFileAccess(false);
@@ -67,6 +76,14 @@ public final class MainActivity extends Activity {
         web.getSettings().setBlockNetworkLoads(true);
         web.addJavascriptInterface(new Bridge(), "NativeGame");
         web.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                if ((ASSETS + "index.html").equals(url)) {
+                    appliedSafeArea = null;
+                    syncSafeArea(view.getRootWindowInsets());
+                }
+            }
+
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 return true;
@@ -116,17 +133,71 @@ public final class MainActivity extends Activity {
     }
 
     private void applyFullscreen() {
+        if (Build.VERSION.SDK_INT >= 28) {
+            WindowManager.LayoutParams attrs = getWindow().getAttributes();
+            int cutoutMode = fullscreen
+                    ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                    : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_NEVER;
+            if (attrs.layoutInDisplayCutoutMode != cutoutMode) {
+                attrs.layoutInDisplayCutoutMode = cutoutMode;
+                getWindow().setAttributes(attrs);
+            }
+        }
         if (Build.VERSION.SDK_INT >= 30) {
+            getWindow().setDecorFitsSystemWindows(!fullscreen);
             WindowInsetsController controller = getWindow().getInsetsController();
-            if (controller == null) return;
-            controller.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-            if (fullscreen) controller.hide(WindowInsets.Type.systemBars());
-            else controller.show(WindowInsets.Type.systemBars());
+            if (controller != null) {
+                controller.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                if (fullscreen) controller.hide(WindowInsets.Type.systemBars());
+                else controller.show(WindowInsets.Type.systemBars());
+            }
         } else {
             int flags = View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-                    | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION;
+                    | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                    | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;
             getWindow().getDecorView().setSystemUiVisibility(fullscreen ? flags : 0);
         }
+        web.requestApplyInsets();
+        syncSafeArea(web.getRootWindowInsets());
+    }
+
+    private void syncSafeArea(WindowInsets insets) {
+        int safeLeft = 0, safeTop = 0, safeRight = 0, safeBottom = 0;
+        if (fullscreen && insets != null) {
+            if (Build.VERSION.SDK_INT >= 30) {
+                Insets stableBars = insets.getInsetsIgnoringVisibility(WindowInsets.Type.systemBars());
+                safeLeft = stableBars.left;
+                safeTop = stableBars.top;
+                safeRight = stableBars.right;
+                safeBottom = stableBars.bottom;
+            } else {
+                safeLeft = insets.getStableInsetLeft();
+                safeTop = insets.getStableInsetTop();
+                safeRight = insets.getStableInsetRight();
+                safeBottom = insets.getStableInsetBottom();
+            }
+            if (Build.VERSION.SDK_INT >= 28) {
+                DisplayCutout cutout = insets.getDisplayCutout();
+                if (cutout != null) {
+                    safeLeft = Math.max(safeLeft, cutout.getSafeInsetLeft());
+                    safeTop = Math.max(safeTop, cutout.getSafeInsetTop());
+                    safeRight = Math.max(safeRight, cutout.getSafeInsetRight());
+                    safeBottom = Math.max(safeBottom, cutout.getSafeInsetBottom());
+                }
+            }
+        }
+        float density = getResources().getDisplayMetrics().density;
+        float left = safeLeft / density, top = safeTop / density;
+        float right = safeRight / density, bottom = safeBottom / density;
+        String layout = left + "/" + top + "/" + right + "/" + bottom;
+        if (layout.equals(appliedSafeArea)) return;
+        appliedSafeArea = layout;
+        web.evaluateJavascript("(function(){var style=document.documentElement&&document.documentElement.style;"
+                + "if(!style)return;style.setProperty('--native-safe-left','" + left + "px');"
+                + "style.setProperty('--native-safe-top','" + top + "px');"
+                + "style.setProperty('--native-safe-right','" + right + "px');"
+                + "style.setProperty('--native-safe-bottom','" + bottom + "px');})();", null);
     }
 
     @Override
@@ -155,6 +226,7 @@ public final class MainActivity extends Activity {
             getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(backCallback);
         }
         updater.close();
+        courtModel.close();
         if (picker != null) picker.onReceiveValue(null);
         web.removeJavascriptInterface("NativeGame");
         setContentView(new View(this));
@@ -163,6 +235,34 @@ public final class MainActivity extends Activity {
     }
 
     public final class Bridge {
+        @JavascriptInterface
+        public void requestCourtModel(String id, String address, String body, String token) {
+            if (id == null || !id.matches("[0-9]{1,15}")) return;
+            runOnUiThread(() -> {
+                if (isDestroyed() || isFinishing()) return;
+                courtModel.request(address, body, token, (ok, reply) -> runOnUiThread(() -> {
+                    if (isDestroyed() || isFinishing()) return;
+                    web.evaluateJavascript("window.completeCourtModel21(" + JSONObject.quote(id) + ","
+                            + ok + "," + JSONObject.quote(reply) + ")", null);
+                }));
+            });
+        }
+
+        @JavascriptInterface
+        public void openHistoryReference(String address) {
+            if (address == null || address.length() > 1500) return;
+            Uri uri = Uri.parse(address);
+            if (!"https".equals(uri.getScheme()) || !HISTORY_HOSTS.contains(uri.getHost())
+                    || uri.getUserInfo() != null || (uri.getPort() != -1 && uri.getPort() != 443)) return;
+            runOnUiThread(() -> {
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE));
+                } catch (RuntimeException error) {
+                    notifyUser("设备无法打开外部史料链接。");
+                }
+            });
+        }
+
         @JavascriptInterface
         public void setFullscreen(boolean enabled) {
             runOnUiThread(() -> {

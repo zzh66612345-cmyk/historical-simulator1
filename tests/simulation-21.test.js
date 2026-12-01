@@ -1,0 +1,246 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const history = require('../historical-626.js');
+const sim = require('../simulation-21.js');
+
+function scenario(date = '0626-09-04') {
+  const state = {
+    date, difficulty: '困难', cash: 810000, silk: 95000, grain: 900000, ruler: '李世民',
+    tax: {rent: 2, cloth: 2, labor: 20, market: 2}, history: [], events: [], orders: [], wars: [],
+    regions: history.places.filter(place => place.simulated).map(({name, seat}) => ({
+      name, city: seat, pop: 250000, land: 900000, army: 7000, cash: 40000, grain: 90000,
+      morale: 75, order: 75, births: 0, deaths: 0, disaster: null, occupier: null
+    })),
+    people: [
+      {name: '李世民', job: '皇帝', born: 598, ability: 95, loyalty: 100, alive: true, health: 90},
+      ...Array.from({length: 16}, (_, i) => ({name: '官员' + i, job: '刺史', born: 590, ability: 79,
+        loyalty: 82, alive: true, health: 90}))
+    ],
+    foreign: Array.from({length: 48}, (_, i) => ({name: '势力' + i, population: 160000, cash: 250000,
+      army: 6500, grain: 70000, relation: i ? 0 : -65, power: 55})),
+    armies: Array.from({length: 12}, (_, i) => ({name: '驻军' + i, size: 7000, at: i, to: null,
+      total: 0, left: 0, supply: 90, training: 66}))
+  };
+  sim.initialize(state);
+  return state;
+}
+
+test('all seats have historical-road routes, distance and intermediate points', () => {
+  for (const place of history.places.filter(item => item.simulated && item.id !== 1)) {
+    const road = history.route(1, place.id);
+    assert.ok(road.km > 90);
+    assert.equal(road.legs[0].from, 1);
+    assert.equal(road.legs.at(-1).to, place.id);
+  }
+  const road = history.route(1, 0);
+  assert.ok(road.legs.some(leg => history.places[leg.to].seat === '汧源'));
+  assert.notDeepEqual(history.project(history.places[0]), history.project(history.places[1]));
+});
+
+test('civil calendar enables day, ten-day, month, quarter, half-year and year', () => {
+  assert.equal(sim.targetDate('0626-09-04', 'day'), '0626-09-05');
+  assert.equal(sim.targetDate('0626-09-25', 'decad'), '0626-10-05');
+  assert.equal(sim.targetDate('0626-01-31', '1'), '0626-02-28');
+  assert.equal(sim.targetDate('0626-09-04', '3'), '0626-12-04');
+  assert.equal(sim.targetDate('0626-09-04', '6'), '0627-03-04');
+  assert.equal(sim.targetDate('0626-09-04', '12'), '0627-09-04');
+});
+
+test('urgent historical news stops a long advance and choices affect diplomacy', () => {
+  const state = scenario();
+  assert.deepEqual(sim.advance(state, '12'), {days: 4, interrupted: true});
+  assert.equal(state.date, '0626-09-08');
+  assert.equal(state.events[0].decision, 'wei');
+  assert.equal(sim.advance(state, 'decad').days, 0);
+  const approved = structuredClone(state);
+  assert.ok(sim.resolve(approved, 0, true));
+  assert.ok(sim.resolve(state, 0, false));
+  assert.ok(approved.foreign[0].relation > state.foreign[0].relation);
+  assert.ok(state.wars.includes(0));
+  assert.ok(!approved.wars.includes(0));
+});
+
+test('march deducts provincial grain, advances actual positions and arrives at correct garrison', () => {
+  const state = scenario('0626-10-01');
+  const fromGrain = state.regions[1].grain;
+  assert.ok(sim.openMarch(state, 1, 4).ok);
+  assert.equal(state.armies[1].march21.depart, '0626-10-01');
+  assert.ok(state.armies[1].march21.eta > state.date);
+  assert.ok(state.regions[1].grain < fromGrain);
+  const before = sim.position(state.armies[1]);
+  const food = state.armies[1].grain21;
+  sim.advance(state, 'day');
+  assert.notDeepEqual(sim.position(state.armies[1]), before);
+  assert.ok(state.armies[1].grain21 < food);
+  assert.ok(state.armies[1].fatigue21 > 0);
+  for (let i = 0; i < 60 && state.armies[1].to !== null; i++) {
+    for (const event of state.events) if (!event.done) event.done = true;
+    sim.advance(state, 'day');
+  }
+  assert.equal(state.armies[1].at, 4);
+  assert.equal(state.armies[1].to, null);
+  assert.ok(state.armies[1].march21.arrival);
+  assert.equal(state.regions[1].army, 0);
+  assert.equal(state.regions[4].army, 14000);
+});
+
+test('valid edicts, projects, oversight and loans alter the economy and archive', () => {
+  const state = scenario('0626-10-01');
+  const initial = state.cash;
+  assert.equal(sim.enact(state, {type: 'tax', rates: {...state.tax, rent: 999}}, 'invalid').ok, false);
+  assert.equal(state.cash, initial);
+  assert.ok(sim.enact(state, {type: 'tax', rates: {...state.tax, market: 8}}, '增加市税以筹民政。').ok);
+  assert.equal(state.tax.market, 8);
+  assert.ok(sim.enact(state, {type: 'law', kind: '通商关津', enabled: true}, '慎择关津，通商。').ok);
+  assert.ok(sim.enact(state, {type: 'debt', kind: '借款', value: 15000}, '限额借贷。').ok);
+  assert.equal(state.sim21.debt, 15000);
+  assert.ok(sim.enact(state, {type: 'project', kind: '治安', region: 0}, '整顿州治。').ok);
+  assert.equal(sim.enact(state, {type: 'project', kind: '治安', region: 0}, '重复申报。').ok, false);
+  assert.ok(sim.enact(state, {type: 'discipline', kind: '申饬', person: 1}, '记其失职。').ok);
+  assert.equal(state.people[1].office21.censure, 1);
+  const earliest = state.regions[0].pop;
+  for (let i = 0; i < 100; i++) {
+    for (const event of state.events) if (!event.done) event.done = true;
+    sim.advance(state, 'day');
+  }
+  assert.ok(state.sim21.projects[0].finished);
+  assert.equal(state.regions[0].local21.security, 1);
+  assert.notEqual(state.regions[0].pop, earliest);
+  assert.ok(state.foreign[0].realm21.trade > 0);
+  assert.ok(state.report.exp['债息'] > 0);
+  assert.ok(state.sim21.ledger.some(row => row.account === '地方'));
+  assert.ok(state.sim21.archive.some(record => record.type === '工程'));
+});
+
+test('legacy marches are migrated while preserving old event and game state', () => {
+  const state = scenario('0628-07-20');
+  delete state.sim21;
+  delete state.armies[0].march21;
+  state.armies[0].to = 1;
+  state.armies[0].left = 13;
+  state.armies[0].total = 30;
+  sim.initialize(state);
+  assert.ok(state.armies[0].march21.km > 0);
+  assert.ok(state.sim21.seen.includes('wei'));
+  const snapshot = JSON.stringify(state);
+  sim.initialize(state);
+  assert.equal(JSON.stringify(state), snapshot);
+});
+
+test('scoped statutes override national defaults only while effective', () => {
+  const state = scenario('0626-10-31');
+  state.sim21.laws.commerce = true;
+  assert.equal(sim.lawLevel(state, '通商关津', 1), 3);
+  assert.ok(sim.enact(state, {type: 'law', kind: '通商关津', region: 1, level: 5, enabled: true}, '永启京畿两市。').ok);
+  assert.ok(sim.enact(state, {type: 'law', kind: '通商关津', region: 1, months: 1, enabled: false}, '限期歇市。').ok);
+  assert.equal(sim.lawLevel(state, '通商关津', 1), 0);
+  assert.equal(sim.lawLevel(state, '通商关津', 2), 3);
+  const beforeInvalid = JSON.stringify(state);
+  assert.equal(sim.enact(state, {type: 'law', kind: '通商关津', region: 100, months: 2,
+    level: 9, enabled: true}, '不可能执行的诏令。').ok, false);
+  assert.equal(JSON.stringify(state), beforeInvalid);
+  state.date = '0626-11-29';
+  sim.advance(state, 'day');
+  assert.equal(sim.lawLevel(state, '通商关津', 1), 5);
+  assert.ok(state.sim21.archive.some(item => item.title === '通商关津到期'));
+  const archived = structuredClone(state);
+  sim.initialize(archived);
+  assert.equal(sim.lawLevel(archived, '通商关津', 1), 5);
+});
+
+test('monthly output reflects the laws of each prefecture', () => {
+  const baseline = scenario('0626-10-31');
+  const governed = structuredClone(baseline);
+  for (const kind of ['通商关津', '田亩核籍']) {
+    assert.ok(sim.enact(governed, {type: 'law', kind, region: 1, level: 5, enabled: true}, '行于雍州。').ok);
+  }
+  const originalRegistry = baseline.regions[1].local21.registries;
+  sim.advance(baseline, 'day');
+  sim.advance(governed, 'day');
+  assert.ok(governed.regions[1].local21.trade > baseline.regions[1].local21.trade);
+  assert.ok(governed.regions[1].local21.registries > originalRegistry);
+  assert.equal(governed.regions[0].local21.registries, baseline.regions[0].local21.registries);
+  assert.equal(governed.regions[0].local21.trade, baseline.regions[0].local21.trade);
+});
+
+test('a local relief mandate decides whether routine damage requires imperial intervention', () => {
+  const limited = scenario('0626-10-31');
+  limited.regions[0].pop = 300000;
+  sim.initialize(limited);
+  // This fixture seed produces the first provincial disaster on the November settlement.
+  limited.sim21.seed = 1973;
+  const delegated = structuredClone(limited);
+  assert.ok(sim.enact(delegated, {type: 'law', kind: '赈济常平', region: 0, level: 5, enabled: true},
+    '凉州以州库救济，须留常平储粮。').ok);
+  assert.ok(sim.reliefAuthority(delegated, 0).allowance > sim.reliefAuthority(limited, 0).allowance);
+  sim.advance(limited, 'day');
+  sim.advance(delegated, 'day');
+  assert.ok(limited.events.some(event => event.region === 0 && event.urgent));
+  assert.ok(!delegated.events.some(event => event.region === 0 && event.urgent));
+  assert.ok(delegated.sim21.ledger.some(entry => entry.item.startsWith('凉州官署救济')));
+});
+
+test('annual accounts and triennial census roll up without requesting a decree', () => {
+  const state = scenario('0628-12-31');
+  sim.advance(state, 'day');
+  assert.equal(state.regions[0].local21.annualAccount.year, 629);
+  assert.equal(state.regions[0].local21.census.year, 629);
+  assert.ok(state.regions[0].local21.census.registered > 0);
+  const snapshot = {...state.regions[0].local21.census};
+  state.date = '0629-12-31';
+  state.events.forEach(event => { event.done = true; });
+  sim.advance(state, 'day');
+  assert.equal(state.regions[0].local21.annualAccount.year, 630);
+  assert.deepEqual(state.regions[0].local21.census, snapshot);
+  assert.ok(state.sim21.archive.some(entry => entry.type === '户籍'));
+  assert.ok(!state.events.some(event => event.category === '户籍' && event.urgent));
+});
+
+test('transferring a prefect ends the previous appointment', () => {
+  const state = scenario('0626-10-01');
+  const name = state.people[1].name;
+  assert.equal(state.regions[0].local21.governor, name);
+  assert.ok(sim.enact(state, {type: 'assignment', region: 4, person: 1}, '改任洛州。').ok);
+  assert.equal(state.regions[0].local21.governor, '');
+  assert.equal(state.regions[4].local21.governor, name);
+});
+
+test('court dialogue sends projected save data and accepts only valid model orders', () => {
+  const ai = require('../court-ai-21.js');
+  const state = scenario();
+  const config = ai.configuration('https://model.example/api/v1/', 'court-model', 'test-token');
+  assert.equal(config.endpoint, 'https://model.example/api/v1/chat/completions');
+  assert.equal(ai.configuration('http://127.0.0.1:8112', 'court-model').endpoint,
+    'http://127.0.0.1:8112/v1/chat/completions');
+  for (const bad of ['http://model.example', 'file:///tmp', 'https://name:token@model.example/',
+    'https://model.example/?key=token', 'https://model.example/#token']) {
+    assert.throws(() => ai.configuration(bad, 'court-model'));
+  }
+  assert.throws(() => ai.configuration('https://model.example', 'court-model', 'abc\nheader'));
+  state.history.push('PRIVATE ARCHIVE ENTRY');
+  const payload = ai.request(config, state, 1, '请问国库情况', []);
+  const transmitted = JSON.stringify(payload);
+  assert.match(transmitted, /810000/);
+  assert.match(transmitted, /官员0/);
+  assert.match(transmitted, /请问国库情况/);
+  assert.doesNotMatch(transmitted, /test-token|PRIVATE ARCHIVE ENTRY/);
+
+  const body = order => JSON.stringify({choices: [{message: {content: JSON.stringify({reply: '诏曰，拨粮赈济。', order})}}]});
+  assert.equal(ai.decode(body(null), state).order, null);
+  assert.throws(() => ai.decode('invalid json', state));
+  const relief = {type: 'relief', region: 0};
+  const draft = ai.decode(body(relief), state);
+  assert.deepEqual(draft.order, relief);
+  assert.equal(state.cash, 810000);
+  for (const invalid of [{type: 'relief', region: '0'}, {type: 'relief', region: 99}, {type: 'secret'},
+    {...relief, value: 1}, {type: 'assignment', person: 0, region: 0}, {type: '__proto__'}]) {
+    const rejected = ai.decode(body(invalid), state);
+    assert.equal(rejected.order, null);
+    assert.ok(rejected.reason);
+  }
+  state.grain = 20;
+  assert.match(ai.decode(body(relief), state).reason, /中央粮仓不足/);
+  assert.equal(sim.enact(state, draft.order, draft.reply).ok, false);
+});
