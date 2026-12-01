@@ -105,7 +105,9 @@ test('valid edicts, projects, oversight and loans alter the economy and archive'
     for (const event of state.events) if (!event.done) event.done = true;
     sim.advance(state, 'day');
   }
-  assert.ok(state.sim21.projects[0].finished);
+  const work = state.work22.items.find(project => project.type === 'project');
+  assert.equal(work.status, 'ready');
+  assert.equal(sim.manageWork(state, work.id, 'accept'), '');
   assert.equal(state.regions[0].local21.security, 1);
   assert.notEqual(state.regions[0].pop, earliest);
   assert.ok(state.foreign[0].realm21.trade > 0);
@@ -243,4 +245,161 @@ test('court dialogue sends projected save data and accepts only valid model orde
   state.grain = 20;
   assert.match(ai.decode(body(relief), state).reason, /中央粮仓不足/);
   assert.equal(sim.enact(state, draft.order, draft.reply).ok, false);
+});
+
+test('V2.2 accounts balance central, provincial, royal, military and demographic flows', () => {
+  const state = scenario('0626-10-31');
+  const account = sim.accounts;
+  const start = state.date;
+  const balances = Object.fromEntries(['cash', 'grain', 'silk', 'population'].map(unit =>
+    [unit, account.statement(state, unit, start, start).close]));
+  assert.ok(sim.enact(state, {type: 'transfer', kind: '国库拨内库', value: 8000}, '拨转内库').ok);
+  assert.ok(sim.openMarch(state, 1, 4).ok);
+  assert.equal(account.statement(state, 'cash', start, start).flow, 0);
+  assert.equal(account.statement(state, 'cash', start, start).income, 0);
+  assert.equal(account.statement(state, 'cash', start, start, 1).flow, 8000);
+  assert.equal(account.statement(state, 'grain', start, start).flow, 0);
+  sim.advance(state, 'day');
+  for (const unit of Object.keys(balances)) {
+    const view = account.statement(state, unit, start, state.date);
+    assert.equal(view.open, balances[unit]);
+    assert.equal(view.open + view.flow, view.close, unit);
+    assert.equal(view.income - view.outgo, view.flow, unit);
+  }
+  const movements = state.accounts22.rows.filter(row => row.pair);
+  for (const entry of movements) assert.ok(movements.some(row => row.id === entry.id && row.pair === entry.pair
+    && row.unit === entry.unit && row.delta === -entry.delta && row.account !== entry.account));
+  for (const place of state.regions) {
+    const census = account.census(place);
+    assert.equal(census.ages.reduce((sum, value) => sum + value, 0), place.pop);
+    assert.equal(census.sexes.reduce((sum, value) => sum + value, 0), place.pop);
+    assert.equal(census.jobs.reduce((sum, value) => sum + value, 0), census.ages[1]);
+  }
+  assert.throws(() => account.statement(state, 'cash', '0626-02-31', state.date), /日期/);
+});
+
+test('V2.2 calendar permits early, late, rejected and approved branches', () => {
+  const early = scenario('0626-09-04');
+  early.foreign[0].relation = -90;
+  sim.advance(early, 'day');
+  assert.equal(early.history22.statuses.wei.status, '提前呈报');
+  assert.ok(sim.resolve(early, 0, false, {reject: true}));
+  assert.equal(early.foreign[0].relation, -90);
+
+  const delayed = scenario('0626-09-07');
+  delayed.foreign[0].relation = -10;
+  sim.advance(delayed, 'day');
+  assert.equal(delayed.history22.statuses.wei.status, '待机');
+  delayed.foreign[0].relation = -50;
+  sim.advance(delayed, 'day');
+  assert.equal(delayed.history22.statuses.wei.status, '延期呈报');
+
+  const changed = scenario('0627-03-31');
+  sim.advance(changed, 'day');
+  assert.ok(sim.resolve(changed, changed.events.findIndex(event => event.decision === 'circuits'), true));
+  assert.equal(sim.history.style(1, changed).name, '关内道');
+  const keep = structuredClone(changed);
+  for (const game of [changed, keep]) {
+    game.date = '0732-12-31';
+    game.regions.forEach(place => { place.order = 75; });
+    game.history22.statuses = Object.fromEntries(sim.history.records.filter(event => event.id !== 'fifteen')
+      .map(event => [event.id, {status: '旧档已记'}]));
+    sim.advance(game, 'day');
+  }
+  assert.ok(sim.resolve(changed, changed.events.findIndex(event => event.decision === 'fifteen'), true));
+  assert.ok(sim.resolve(keep, keep.events.findIndex(event => event.decision === 'fifteen'), false, {reject: true}));
+  assert.equal(sim.history.style(1, changed).name, '京畿道');
+  assert.equal(sim.history.style(1, keep).name, '关内道');
+  assert.equal(history.places[16].seat, '河东');
+  assert.ok(sim.history.records.every(event => sim.history.sources[event.source]));
+});
+
+test('V2.2 work is driven by delivered results and archives a real acceptance', () => {
+  const state = scenario('0626-10-12');
+  const result = sim.enact(state, {type: 'project', region: 1, kind: '仓储'}, '扩建雍州仓储');
+  const work = state.work22.items.find(item => item.id === result.project);
+  const step = game => {
+    game.events.forEach(event => { event.done = true; });
+    sim.advance(game, 'day');
+  };
+  assert.notEqual(sim.manageWork(state, work.id, 'accept'), '');
+  step(state);
+  const earned = work.result;
+  assert.ok(earned > 0 && work.spent.cash > 0 && work.spent.grain > 0 && work.spent.silk > 0);
+  assert.equal(sim.manageWork(state, work.id, 'pause'), '');
+  step(state);
+  assert.equal(work.result, earned);
+  assert.equal(sim.manageWork(state, work.id, 'resume'), '');
+  state.regions[1].disaster = '洪涝';
+  state.cash = 0;
+  step(state);
+  assert.ok(work.result < earned);
+  assert.equal(work.status, 'blocked');
+  state.regions[1].disaster = null;
+  state.cash = 80000;
+  assert.equal(sim.manageWork(state, work.id, 'urge'), '');
+  assert.equal(sim.manageWork(state, work.id, 'budget', 1000), '');
+  assert.equal(sim.manageWork(state, work.id, 'manager', 2), '');
+  assert.equal(sim.manageWork(state, work.id, 'inspect'), '');
+  assert.equal(sim.manageWork(state, work.id, 'goal', earned), '');
+  for (let day = 0; day < 20 && work.status !== 'ready'; day++) step(state);
+  assert.equal(sim.manageWork(state, work.id, 'accept'), '');
+  assert.equal(state.regions[1].local21.storage, 1);
+  assert.equal(work.status, 'accepted');
+  assert.ok(state.sim21.archive.some(entry => entry.title.includes('验收')));
+  const candidate = sim.enact(state, {type: 'division', region: 1, kind: '河东'}, '改属河东道');
+  sim.manageWork(state, candidate.project, 'goal', 1);
+  step(state);
+  assert.equal(sim.manageWork(state, candidate.project, 'accept'), '');
+  assert.equal(sim.history.style(1, state).name, '河东道');
+  const other = sim.enact(state, {type: 'training'}, '训练京军');
+  assert.equal(sim.manageWork(state, other.project, 'cancel'), '');
+  const save = JSON.parse(JSON.stringify(state));
+  sim.initialize(save);
+  assert.equal(save.work22.items.find(item => item.id === other.project).status, 'cancelled');
+});
+
+test('V2.2 offline court ties inquiries and authorized actions to the active save', () => {
+  const court = require('../court-22.js');
+  const state = scenario('0626-10-11');
+  state.events.unshift({date: state.date, title: '凉州雨患', detail: '州仓告急', category: '灾害', region: 0, urgent: true});
+  state.regions[0].disaster = '洪涝';
+  assert.equal(court.start(state).stage, '礼');
+  const report = court.pending(state)[0];
+  assert.match(court.advise(state, '凉州灾情和粮仓', sim).detail, /洪涝/);
+  assert.equal(court.parse(state, '尽快商议'), null);
+  assert.equal(court.parse(state, '凉州和雍州皆修仓'), null);
+  assert.deepEqual(court.parse(state, '令凉州修仓'), {type: 'project', region: 0, kind: '仓储'});
+  assert.equal(court.decide(state, report.id, 'defer', sim), '');
+  assert.equal(court.pending(state).length, 0);
+  report.held22 = report.done = false;
+  assert.equal(court.decide(state, report.id, 'approve', sim), '');
+  assert.ok(state.work22.items.some(item => item.type === 'relief' && item.region === 0));
+  court.adjourn(state, sim.archive);
+  assert.equal(court.book(state).sessions[0].rulings.length, 2);
+});
+
+test('V2.2 distinguishes dependent steppe groups from a recognized realm', () => {
+  const time = scenario('0628-11-30');
+  time.foreign[0].power = 80;
+  sim.advance(time, 'day');
+  assert.equal(time.history22.frontiers[8], undefined);
+  assert.equal(time.history22.statuses.xueyantuo.status, '待机');
+  time.events.forEach(event => { event.done = true; });
+  time.foreign[0].power = 35;
+  sim.advance(time, 'day');
+  const index = time.events.findIndex(event => event.decision === 'xueyantuo');
+  assert.ok(sim.resolve(time, index, true));
+  assert.equal(time.history22.frontiers[8], '自立');
+});
+
+test('V2.2 demography and tax query periods keep previous observations', () => {
+  const state = scenario('0626-10-31');
+  const last = sim.accounts.demographicsAt(state, state.date);
+  sim.advance(state, 'day');
+  const old = sim.accounts.demographicsAt(state, '0626-10-31');
+  assert.deepEqual(old.regions, last.regions);
+  sim.enact(state, {type: 'tax', rates: {...state.tax, market: 4}}, '改征市税');
+  assert.equal(sim.accounts.rates(state, '0626-10-31').market, 2);
+  assert.equal(sim.accounts.rates(state, '0626-11-01').market, 4);
 });

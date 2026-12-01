@@ -76,6 +76,40 @@ function readSave(raw) {
   requireSave(state.history.every(entry => typeof entry === 'string'));
   requireSave(state.ruler == null || typeof state.ruler === 'string');
   requireSave(state.sim21 == null || (object(state.sim21) && state.sim21.schema === 1));
+  if (state.accounts22 != null) {
+    const book = state.accounts22;
+    requireSave(object(book) && typeof book.start === 'string' && Number.isSafeInteger(book.next)
+      && Array.isArray(book.rows) && book.rows.every(row => object(row) && typeof row.date === 'string'
+        && ['cash', 'grain', 'silk', 'population', 'debt'].includes(row.unit) && Number.isSafeInteger(row.account)
+        && typeof row.item === 'string' && Number.isSafeInteger(row.delta)));
+  }
+  if (state.history22 != null) {
+    const history = state.history22;
+    requireSave(object(history) && [0, 10, 15].includes(history.system) && object(history.frontiers)
+      && object(history.statuses) && Array.isArray(history.reforms) && history.reforms.every(row =>
+        object(row) && Number.isInteger(row.region) && typeof row.name === 'string'));
+  }
+  if (state.work22 != null) {
+    const desk = state.work22;
+    requireSave(object(desk) && Number.isSafeInteger(desk.next) && Array.isArray(desk.items)
+      && desk.items.every(row => object(row) && Number.isSafeInteger(row.id) && Number.isInteger(row.region)
+        && state.regions[row.region] && Number.isSafeInteger(row.goal) && row.goal > 0 && Number.isSafeInteger(row.result)
+        && Number.isSafeInteger(row.baseline) && row.baseline > 0 && Number.isSafeInteger(row.budget)
+        && ['active', 'blocked', 'paused', 'ready', 'accepted', 'cancelled'].includes(row.status)
+        && ['title', 'text', 'type', 'kind', 'bureau', 'manager', 'started'].every(key => typeof row[key] === 'string')
+        && ['spent', 'rates'].every(field => object(row[field]) && ['cash', 'grain', 'silk']
+          .every(key => Number.isFinite(row[field][key]) && row[field][key] >= 0))
+        && (row.type !== 'project' || Object.hasOwn(TangSimulation.projects, row.kind))
+        && Array.isArray(row.audit)));
+  }
+  if (state.court22 != null) {
+    const sessions = state.court22;
+    const session = value => object(value) && typeof value.date === 'string' && typeof value.emperor === 'string'
+      && Array.isArray(value.rulings) && Array.isArray(value.remarks)
+      && [...value.rulings, ...value.remarks].every(record => object(record) && typeof record.title === 'string');
+    requireSave(object(sessions) && Number.isSafeInteger(sessions.next) && Array.isArray(sessions.sessions)
+      && sessions.sessions.every(session) && (sessions.agenda == null || session(sessions.agenda)));
+  }
   for (const army of state.armies ?? []) army.to ??= null;
   return state;
 }

@@ -14,13 +14,11 @@ import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Locale;
@@ -132,7 +130,10 @@ final class ApkUpdater {
                     || uri.getRawQuery() != null || !SHA256.matcher(checksum).matches()) throw new IOException();
             int versionCode = data.getInt("versionCode");
             String versionName = data.getString("versionName");
-            if (versionCode <= 0 || !versionName.matches("[0-9]+(\\.[0-9]+){1,3}")) throw new IOException();
+            if (versionCode <= 0 || !versionName.matches("[0-9]+(\\.[0-9]+){1,3}")
+                    || !uri.getRawPath().equals(RELEASES + "download/v" + versionName + "/historical-simulator.apk")) {
+                throw new IOException("APK 版本与下载地址不一致");
+            }
             return new Release(versionCode, versionName, data.optString("notes"), uri, checksum, data.optLong("sizeBytes"));
         } finally {
             connection.disconnect();
@@ -140,41 +141,7 @@ final class ApkUpdater {
     }
 
     private static HttpURLConnection open(URI initial) throws IOException {
-        URI uri = initial;
-        for (int redirects = 0; redirects <= 6; redirects++) {
-            String host = uri.getHost();
-            if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getUserInfo() != null
-                    || (uri.getPort() != -1 && uri.getPort() != 443)
-                    || host == null || !isAssetHost(host.toLowerCase(Locale.ROOT))) {
-                throw new IOException("Invalid release asset URL");
-            }
-            HttpURLConnection connection = (HttpURLConnection) uri.toURL().openConnection();
-            connection.setInstanceFollowRedirects(false);
-            connection.setConnectTimeout(12000);
-            connection.setReadTimeout(25000);
-            connection.setUseCaches(false);
-            connection.setRequestProperty("Accept-Encoding", "identity");
-            try {
-                int status = connection.getResponseCode();
-                if (status == HttpURLConnection.HTTP_OK) return connection;
-                if (!(status == 301 || status == 302 || status == 303 || status == 307 || status == 308)) {
-                    throw new IOException("Release request failed");
-                }
-                String location = connection.getHeaderField("Location");
-                if (location == null) throw new IOException("Invalid release redirect");
-                uri = uri.resolve(location);
-            } catch (IOException | RuntimeException error) {
-                connection.disconnect();
-                throw error;
-            }
-            connection.disconnect();
-        }
-        throw new IOException("Too many release redirects");
-    }
-
-    private static boolean isAssetHost(String host) {
-        return "github.com".equals(host) || "release-assets.githubusercontent.com".equals(host)
-                || "objects.githubusercontent.com".equals(host) || "github-releases.githubusercontent.com".equals(host);
+        return UpdateHttp.open(initial, 0, UpdateHttp::githubRelease);
     }
 
     private void download(Release release) {
@@ -183,17 +150,18 @@ final class ApkUpdater {
         activity.sendUpdate(ResourceUpdater.json("stage", "progress", "kind", "apk",
                 "bytes", release.size, "done", 0, "speed", 0));
         worker.execute(() -> {
-            File partial = new File(directory, "download.part.apk");
+            File partial = new File(directory, "download-" + release.sha256.toLowerCase(Locale.ROOT) + ".part.apk");
             try {
                 if (!directory.isDirectory() && !directory.mkdirs()) throw new IOException();
                 File downloaded = new File(directory, "update-" + release.versionCode + ".apk");
                 receiveApk(release, partial);
-                if (!verifyApk(partial, release.versionCode)) {
+                if (!verifyApk(partial, release.versionCode, release.versionName)) {
+                    partial.delete();
                     throw new IOException("APK 包名、版本或签名与已安装应用不匹配。");
                 }
                 if (!partial.renameTo(downloaded)) throw new IOException();
-                File[] stale = directory.listFiles(file -> file.getName().startsWith("update-")
-                        && !file.equals(downloaded));
+                File[] stale = directory.listFiles(file -> (file.getName().startsWith("update-")
+                        || file.getName().endsWith(".part.apk")) && !file.equals(downloaded));
                 if (stale != null) for (File file : stale) file.delete();
                 onUi(() -> {
                     pendingVersion = release.versionCode;
@@ -202,60 +170,41 @@ final class ApkUpdater {
                     askToInstall();
                 });
             } catch (Exception error) {
-                partial.delete();
                 boolean invalidArchive = "APK 包名、版本或签名与已安装应用不匹配。".equals(error.getMessage());
                 onUi(() -> {
                     busy = false;
-                    event("error", invalidArchive ? error.getMessage() : "APK 下载或校验失败，请重试。");
+                    offer = release;
+                    event("error", invalidArchive ? error.getMessage() : "APK 下载或校验失败，请重新检测后重试。");
                 });
             }
         });
     }
 
     private void receiveApk(Release release, File partial) throws Exception {
-        MessageDigest digest = MessageDigest.getInstance("SHA-256");
-        HttpURLConnection connection = open(release.url);
         long start = SystemClock.elapsedRealtime();
+        long before = partial.length();
         long deadline = start + MAX_DOWNLOAD_TIME;
-        try {
-            long size = connection.getContentLengthLong();
-            if (size >= 0 && size != release.size) throw new IOException();
-            try (InputStream input = connection.getInputStream(); FileOutputStream output = new FileOutputStream(partial)) {
-                byte[] buffer = new byte[32768];
-                long total = 0;
-                long lastReport = start;
-                int count;
-                while ((count = input.read(buffer)) != -1) {
-                    total += count;
-                    if (closed || total > release.size || SystemClock.elapsedRealtime() > deadline) throw new IOException();
-                    output.write(buffer, 0, count);
-                    digest.update(buffer, 0, count);
+        ApkTransfer.fetch(release.url, partial, release.size, release.sha256,
+                UpdateHttp::githubRelease, () -> !closed && SystemClock.elapsedRealtime() < deadline, done -> {
                     long now = SystemClock.elapsedRealtime();
-                    if (now - lastReport >= 220) {
-                        long done = total;
-                        long speed = done * 1000 / Math.max(1, now - start);
-                        lastReport = now;
-                        onUi(() -> activity.sendUpdate(ResourceUpdater.json("stage", "progress", "kind", "apk",
-                                "bytes", release.size, "done", done, "speed", speed)));
-                    }
-                }
-                if (total != release.size) throw new IOException();
-            }
-        } finally {
-            connection.disconnect();
-        }
-        StringBuilder hex = new StringBuilder(64);
-        for (byte value : digest.digest()) hex.append(String.format(Locale.ROOT, "%02x", value & 255));
-        if (!release.sha256.equalsIgnoreCase(hex.toString())) throw new IOException();
+                    long speed = (done >= before ? done - before : done) * 1000 / Math.max(1, now - start);
+                    onUi(() -> activity.sendUpdate(ResourceUpdater.json("stage", "progress", "kind", "apk",
+                            "bytes", release.size, "done", done, "speed", speed)));
+                });
     }
 
     private boolean verifyApk(File file, int expectedVersion) throws PackageManager.NameNotFoundException {
+        return verifyApk(file, expectedVersion, null);
+    }
+
+    private boolean verifyApk(File file, int expectedVersion, String expectedName) throws PackageManager.NameNotFoundException {
         PackageManager packages = activity.getPackageManager();
         int flags = Build.VERSION.SDK_INT >= 28 ? PackageManager.GET_SIGNING_CERTIFICATES : PackageManager.GET_SIGNATURES;
         PackageInfo incoming = packages.getPackageArchiveInfo(file.getAbsolutePath(), flags);
         PackageInfo installed = packages.getPackageInfo(activity.getPackageName(), flags);
         if (incoming == null || !activity.getPackageName().equals(incoming.packageName)
-                || version(incoming) != expectedVersion || version(incoming) <= version(installed)) return false;
+                || version(incoming) != expectedVersion || version(incoming) <= version(installed)
+                || expectedName != null && !expectedName.equals(incoming.versionName)) return false;
         Signature[] incomingSigners = signers(incoming);
         Signature[] installedSigners = signers(installed);
         return incomingSigners != null && incomingSigners.length > 0 && installedSigners != null

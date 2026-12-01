@@ -88,7 +88,7 @@ function commitPolicy21(order, text, title, next = edict) {
   refresh();
   save(false);
   next();
-  announce(title + '已执行。');
+  announce(title + (result.project ? '已颁布，已交主管立项。' : '已执行。'));
 }
 
 async function personnel21(i, kind) {
@@ -182,7 +182,12 @@ issue = async function () {
   const text = $('order').value.trim();
   if (reason || !text) return announce(reason || '请填写诏书正文。');
   const title = type === 'law' ? '法令' : policyLabels21[type] + '诏令';
-  if (await confirmGame21('颁布这项' + title + '？')) commitPolicy21(order, text, title, () => showArchive21('诏令'));
+  const report = $('order').dataset.courtReport;
+  if (await confirmGame21('颁布这项' + title + '？')) commitPolicy21(order, text, title, () => {
+    if (!report) return showArchive21('诏令');
+    recordCourtOrder22(report, title);
+    hall22();
+  });
 };
 
 applyTax = function () {
@@ -261,7 +266,10 @@ region = function (i) {
   const l = r.local21, site = historic.places[i];
   const limits = govt.reliefAuthority(S, i);
   const describeAccount = entry => entry ? entry.year + ' 年 · ' + fmt(entry.registered) + ' 籍户' : '尚待按期造册';
-  const county = historic.counties[i];
+  const county = historic.counties[i] ?? (govt.history.counties[i] ? {
+    names: govt.history.counties[i], source: i <= 5 ? 'geography' : 'south',
+    note: '列出可核对的经营区县治，未列县在本局并入经营区。'
+  } : null);
   const source = county ? historic.sources[county.source] : null;
   $('panel').insertAdjacentHTML('beforeend', '<h3>州治与地方政务</h3>' + table([
     ['地理', esc(site.terrain + ' · ' + site.climate)], ['当值官员', esc(l.governor || '候补署理')],
@@ -319,10 +327,14 @@ dispatch = function (to) {
 resupply = function (i) {
   if (S.grain < 500) return announce('中央粮仓不足 500 石。');
   const unit = S.armies[i];
+  const accounting = govt.accounts.begin(S);
   S.grain -= 500;
   unit.supply = Math.min(100, unit.supply + 30);
   if (unit.to !== null) unit.grain21 += 500;
   else S.regions[unit.at].grain += 500;
+  const destination = unit.to !== null ? S.regions.length + 2 + i : unit.at + 2;
+  govt.accounts.transfer(accounting, 'grain', 0, destination, unit.name + '补给', 500);
+  govt.accounts.end(S, accounting, '调运军粮');
   govt.ledger(S, '中央粮仓', unit.name + '补给', -500);
   save(false);
   refresh();

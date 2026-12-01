@@ -28,7 +28,8 @@ with ZipFile(args.apk) as apk:
     core_assets = ("index.html", "interface.css", "interface.js", "save-system.js", "resource-update.js", "icon.svg",
                    "tang-palace.svg", "changan-626.webp", "manifest.webmanifest", "sw.js", "version.json",
                   "historical-626.js", "simulation-21.js", "map-21.js", "governance-21.js", "controls-21.js",
-                  "court-ai-21.js", "court-dialog-21.js", "frontiers-211.js", "atlas-ui-211.js", "atlas-ui-211.css")
+                  "court-ai-21.js", "court-dialog-21.js", "frontiers-211.js", "atlas-ui-211.js", "atlas-ui-211.css",
+                  "state-22.js", "history-22.js", "works-22.js", "court-22.js", "interface-22.js")
     release_assets = list(core_assets) + [path.as_posix() for path in Path("assets").glob("*/*") if path.is_file()]
     for asset in release_assets:
         assert apk.read(f"assets/{asset}") == Path(asset).read_bytes(), f"Incorrect packaged asset: {asset}"
