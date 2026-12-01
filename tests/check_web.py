@@ -80,13 +80,13 @@ def assert_mobile_menu(page):
 
 def test_game(browser, url):
     context = browser.new_context(viewport={"width": 784, "height": 360}, service_workers="block")
-    context.route("https://**/*", lambda route: route.fulfill(json={"version": "2.1.1"}))
+    context.route("https://**/*", lambda route: route.fulfill(json={"version": "2.1.2"}))
     page = context.new_page()
     page.set_default_timeout(6000)
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(url + "/index.html")
-    expect(page).to_have_title("历史模拟器(V2.1.1)")
+    expect(page).to_have_title("历史模拟器(V2.1.2)")
     assert_mobile_menu(page)
 
     settings(page, "常规设置")
@@ -113,7 +113,7 @@ def test_game(browser, url):
     expect(page.get_by_role("status").filter(has_text="音频当前")).to_be_visible()
     page.get_by_role("tab", name="游戏更新").click()
     button(page, "检测更新").click()
-    expect(page.locator("#update-status")).to_have_text("当前已是最新版本 2.1.1")
+    expect(page.locator("#update-status")).to_have_text("当前已是最新版本 2.1.2")
     button(page, "返回").click()
 
     button(page, "开始游戏").click()
@@ -356,7 +356,7 @@ def test_native_interface(browser, url):
 
 def test_offline(browser, url):
     context = browser.new_context()
-    context.route("https://**/*", lambda route: route.fulfill(json={"version": "2.1.1"}))
+    context.route("https://**/*", lambda route: route.fulfill(json={"version": "2.1.2"}))
     page = context.new_page()
     page.goto(url + "/index.html")
     page.evaluate("navigator.serviceWorker.ready")
