@@ -130,6 +130,12 @@ jobs:
           name: android-atlas-landscape
           path: android-atlas-landscape.png
           if-no-files-found: error
+      - name: Diagnose emulator exit
+        if: failure()
+        run: |
+          adb devices -l
+          free -m
+          sudo dmesg --color=never | grep -Ei 'out of memory|killed process|segfault' | tail -20 || true
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

@@ -91,6 +91,9 @@ def launch():
 # Launch both versions offline so a published update dialog cannot interrupt a test.
 adb("shell", "input", "keyevent", "KEYCODE_WAKEUP")
 adb("shell", "wm", "dismiss-keyguard")
+# Match the target handset aspect and logical viewport while limiting emulator framebuffer memory.
+adb("shell", "wm", "size", "720x1600")
+adb("shell", "wm", "density", "280")
 adb("shell", "settings", "put", "secure", "immersive_mode_confirmations", "confirmed")
 adb("shell", "cmd", "connectivity", "airplane-mode", "enable")
 apks = [Path(arg) for arg in sys.argv[1:]]

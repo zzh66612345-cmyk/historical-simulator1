@@ -48,7 +48,7 @@ def polygon_paths(shape):
         for i in range(shape.GetGeometryCount()):
             yield from polygon_paths(shape.GetGeometryRef(i))
         return
-    if shape.GetArea() < .0008:
+    if shape.GetArea() < .0075:
         return
     for i in range(shape.GetGeometryCount()):
         ring = shape.GetGeometryRef(i)
@@ -70,7 +70,7 @@ def coastline(shapefile):
         shape = row.GetGeometryRef()
         if not shape.IsValid():
             shape = shape.MakeValid()
-        paths.extend(polygon_paths(shape.Intersection(asia).SimplifyPreserveTopology(.016)))
+        paths.extend(polygon_paths(shape.Intersection(asia).SimplifyPreserveTopology(.052)))
     return "".join(paths)
 
 
@@ -127,10 +127,13 @@ def build(relief, physical, destination):
             region = relief_image.crop((left, top, min(WIDTH, left + TILE), min(HEIGHT, top + TILE)))
             region.save(destination / f"r{top // TILE}-c{left // TILE}.webp", quality=80, method=4)
 
+    write_atlas_metadata(destination, land_file)
+
+
+def write_atlas_metadata(destination, land_file):
     data = {"pixelWidth": WIDTH, "pixelHeight": HEIGHT, "tileSize": TILE, "coast": coastline(land_file)}
     (destination / "data.js").write_text("'use strict';\nconst AsiaRelief211 = Object.freeze("
                                          + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ");\n")
-
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
