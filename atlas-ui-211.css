@@ -568,3 +568,257 @@
   #game .hud-bottom211 .bottom-actions211 { gap: 2px; }
   #game .bottom-actions211 button { min-width: 32px; }
 }
+
+/* ===== V2.1.2 横屏界面适配修复 ===== */
+
+#game {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  min-height: 0;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  --left-rail: clamp(64px, 8.2vw, 110px);
+  --right-rail: clamp(124px, 16vw, 210px);
+}
+
+#game > header.hud-top211 {
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  padding: max(2px, env(safe-area-inset-top))
+    max(4px, var(--safe-right211))
+    2px
+    max(4px, var(--safe-left211));
+  align-items: center;
+  grid-template-columns:
+    minmax(0, 25%)
+    minmax(0, 1fr)
+    auto;
+}
+
+#game .emperor211 {
+  min-width: 0;
+  gap: 4px;
+}
+
+#game .emperor211 img {
+  width: clamp(32px, 10vh, 62px);
+  height: clamp(32px, 10vh, 62px);
+  margin: 0;
+  align-self: center;
+}
+
+#game .emperor211 strong {
+  font-size: clamp(18px, 5vh, 30px);
+}
+
+#game .emperor211 span,
+#game .era211 b {
+  font-size: clamp(9px, 2.6vh, 13px);
+}
+
+#game .account211 {
+  font-size: clamp(9px, 2.7vh, 14px);
+  padding-inline: 2px;
+  letter-spacing: 0;
+}
+
+#game .hud-actions211 button {
+  min-width: clamp(28px, 4vw, 55px);
+  padding: 2px 3px;
+  font-size: clamp(9px, 2.6vh, 13px);
+}
+
+#game #map {
+  min-height: 0;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+#game #svg {
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* 左侧功能栏：按可用高度分配按钮 */
+
+#game .side-left211 {
+  top: 3px;
+  bottom: 3px;
+  left: max(3px, var(--safe-left211));
+  padding: 1px;
+  gap: 2px;
+  grid-auto-rows: minmax(22px, 1fr);
+  align-content: stretch;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+#game .side-left211 button {
+  min-height: 0;
+  height: 100%;
+  margin: 0;
+  padding: 1px 3px;
+  gap: 4px;
+  font-size: clamp(10px, 3vh, 16px);
+  white-space: nowrap;
+}
+
+#game .side-left211 .hud-icon211 {
+  width: 1.1em;
+  height: 1.1em;
+}
+
+/* 右侧信息栏 */
+
+#game .side-right211 {
+  top: 3px;
+  bottom: 3px;
+  right: max(3px, var(--safe-right211));
+  padding: 1px;
+  gap: 3px;
+  font-size: clamp(10px, 2.7vh, 14px);
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+#game .rail-card211 {
+  padding: 3px 5px;
+  min-width: 0;
+}
+
+#game .rail-card211 h2 {
+  font-size: 1.08em;
+  margin: 0 0 2px;
+}
+
+#game #minimap211 {
+  max-height: clamp(32px, 12vh, 100px);
+}
+
+#game .atlas-inset211 button {
+  min-height: 16px;
+  margin: 0;
+  padding: 0;
+}
+
+#game .layers211 label {
+  min-height: 1.25em;
+  line-height: 1.25;
+}
+
+#game .selection211 {
+  margin-top: 0;
+}
+
+#game .selection211 dl {
+  margin: 2px 0;
+  gap: 0;
+}
+
+#game .selection211 dl div {
+  line-height: 1.2;
+}
+
+#game .region-actions211 button {
+  min-height: 22px;
+  padding: 1px 2px;
+}
+
+/* 底部操作栏 */
+
+#game > footer.hud-bottom211 {
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  gap: 4px;
+  padding: 3px
+    max(4px, var(--safe-right211))
+    max(3px, env(safe-area-inset-bottom))
+    max(4px, var(--safe-left211));
+}
+
+#game .time211,
+#game .bottom-actions211 {
+  gap: 3px;
+}
+
+#game .time211 button,
+#game .time211 .select-trigger21 {
+  min-height: 28px;
+  min-width: 30px;
+  padding: 2px 4px;
+  font-size: clamp(10px, 2.8vh, 14px);
+}
+
+#game .time211 #pause211 {
+  width: 30px;
+  height: 30px;
+  min-width: 30px;
+  font-size: 16px;
+}
+
+#game .bottom-actions211 button {
+  min-height: 28px;
+  min-width: clamp(30px, 4.5vw, 55px);
+  padding: 2px 3px;
+  font-size: clamp(9px, 2.7vh, 13px);
+}
+
+#game .dispatch-line211 {
+  font-size: clamp(9px, 2.6vh, 13px);
+  line-height: 1.3;
+}
+
+/* 横屏短屏幕进一步压缩 */
+
+@media (orientation: landscape)
+and (max-height: 490px) {
+
+  #game .city-mini211 {
+    display: none;
+  }
+
+  #game .selection-body211.illustrated211 {
+    display: block;
+  }
+
+  #game .side-left211 {
+    gap: 1px;
+  }
+
+  #game .side-left211 button {
+    font-size: clamp(10px, 3vh, 13px);
+  }
+
+  #game .rail-card211 {
+    padding: 2px 4px;
+  }
+
+  #game .side-right211 {
+    gap: 2px;
+  }
+
+  #game .layers211 label {
+    min-height: 1.2em;
+  }
+
+  #game #panel {
+    max-height: calc(100% - 8px);
+    top: 4px;
+    overflow: auto;
+  }
+}
+
+/* ===== V2.1.2 适配补丁结束 ===== */
+

@@ -66,7 +66,16 @@
   let dialog;
   let timer;
   let current;
-  const formatBytes = value => new Intl.NumberFormat('zh-CN').format(value) + ' 字节';
+  const formatBytes = value => {
+  const bytes = Math.max(0, Number(value) || 0);
+  if (bytes >= 1048576) {
+    return (bytes / 1048576).toFixed(2) + ' MB';
+  }
+  if (bytes >= 1024) {
+    return (bytes / 1024).toFixed(2) + ' KB';
+  }
+  return bytes + ' B';
+  };
   const duration = seconds => seconds < 60 ? seconds + ' 秒' : Math.floor(seconds / 60) + ' 分 ' + seconds % 60 + ' 秒';
 
   function openDialog() {
@@ -151,13 +160,18 @@
         const rate = update.speed > 0 ? formatBytes(update.speed) + '/秒' : '计算中';
         const eta = update.done >= update.bytes ? '0 秒' : update.speed > 0
           ? duration(Math.ceil((update.bytes - update.done) / update.speed)) : '计算中';
-        status.textContent = '已下载 ' + formatBytes(update.done) + ' / ' + formatBytes(update.bytes)
-          + '\n速度 ' + rate + ' · 剩余时间 ' + eta;
-        break;
-      }
-      case 'countdown': {
-        copy.textContent = '资源完整性与签名均已核验，游戏将自动重载。';
-        const end = Date.now() + 3000;
+        status.textContent = '下载进度 ' +
+  (update.bytes > 0
+    ? Math.min(100, Math.max(0, update.done / update.bytes * 100)).toFixed(1) + '%'
+    : '--') +
+  ' · 已下载 ' + formatBytes(update.done) +
+  ' / ' + formatBytes(update.bytes) +
+  '\n速度 ' + rate + ' · 剩余时间 ' + eta;
+      break;
+}
+case 'countdown': {
+  copy.textContent = '资源完整性与签名均已核验，游戏将自动重启';
+  const end = Date.now() + 3000;
         const tick = () => {
           status.textContent = Math.max(1, Math.ceil((end - Date.now()) / 1000)) + ' 秒后重新加载';
         };

@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [development/v2.1.1, main]
+    branches: [development/v2.1.2, main]
   workflow_dispatch:
     inputs:
       publish:
@@ -174,7 +174,7 @@ jobs:
 
   signed-apk:
     name: Build and verify APK with original signing certificate
-    if: needs.test-web.outputs.release-ready == 'true' && github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/development/v2.1.1')
+    if: needs.test-web.outputs.release-ready == 'true' && github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/development/v2.1.2')
     needs: [test-web, debug-apk, debug-smoke]
     runs-on: ubuntu-24.04
     steps:

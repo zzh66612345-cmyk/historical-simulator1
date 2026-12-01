@@ -41,8 +41,8 @@ def test_syntax():
         subprocess.run(["node", "--check", str(ROOT / path)], check=True)
     version = json.loads((ROOT / "version.json").read_text())
     manifest = json.loads((ROOT / "manifest.webmanifest").read_text())
-    assert version["name"] == manifest["name"] == "历史模拟器(V2.1.1)"
-    assert version["versionCode"] == 22
+    assert version["name"] == manifest["name"] == "历史模拟器(V2.1.2)"
+    assert version["versionCode"] == 23
     assert manifest["orientation"] == "landscape"
 
 
@@ -80,13 +80,13 @@ def assert_mobile_menu(page):
 
 def test_game(browser, url):
     context = browser.new_context(viewport={"width": 784, "height": 360}, service_workers="block")
-    context.route("https://**/*", lambda route: route.fulfill(json={"version": "2.1.1"}))
+    context.route("https://**/*", lambda route: route.fulfill(json={"version": "2.1.2"}))
     page = context.new_page()
     page.set_default_timeout(6000)
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(url + "/index.html")
-    expect(page).to_have_title("历史模拟器(V2.1.1)")
+    expect(page).to_have_title("历史模拟器(V2.1.2)")
     assert_mobile_menu(page)
 
     settings(page, "常规设置")
@@ -113,7 +113,7 @@ def test_game(browser, url):
     expect(page.get_by_role("status").filter(has_text="音频当前")).to_be_visible()
     page.get_by_role("tab", name="游戏更新").click()
     button(page, "检测更新").click()
-    expect(page.locator("#update-status")).to_have_text("当前已是最新版本 2.1.1")
+    expect(page.locator("#update-status")).to_have_text("当前已是最新版本 2.1.2")
     button(page, "返回").click()
 
     button(page, "开始游戏").click()
@@ -330,14 +330,14 @@ def test_native_interface(browser, url):
     update({"stage": "offer", "kind": "resource", "bytes": 1745, "resumed": 512, "files": 2, "notes": "地图更新说明"})
     dialog = page.get_by_role("dialog", name="游戏资源更新")
     expect(dialog).to_contain_text("地图更新说明")
-    expect(dialog).to_contain_text("待下载 1,233 字节")
+    expect(dialog).to_contain_text("待下载 1.20 KB")
     button(dialog, "保存并下载").click()
     requested = page.evaluate("calls.at(-1)")
     assert requested[0] == "resource-download" and requested[1]["resume"]
     assert json.loads(requested[1]["storage"]["historySimV1"])["cash"] == cash
     update({"stage": "progress", "kind": "resource", "bytes": 1745, "done": 1024, "speed": 512})
-    expect(dialog).to_contain_text("1,024 字节")
-    expect(dialog).to_contain_text("512 字节/秒")
+    expect(dialog).to_contain_text("下载进度 58.7% · 已下载 1.00 KB / 1.70 KB")
+    expect(dialog).to_contain_text("512 B/秒")
     expect(dialog).to_contain_text("剩余时间 2 秒")
     update({"stage": "countdown", "kind": "resource"})
     expect(dialog).to_contain_text("3 秒后重新加载")
@@ -346,7 +346,7 @@ def test_native_interface(browser, url):
 
     update({"stage": "offer", "kind": "apk", "bytes": 5000, "notes": "安卓原生组件升级"})
     apk = page.get_by_role("dialog", name="安卓组件更新")
-    expect(apk).to_contain_text("需下载完整 APK · 5,000 字节")
+    expect(apk).to_contain_text("需下载完整 APK · 4.88 KB")
     button(apk, "保存并下载").click()
     assert page.evaluate("calls.at(-1)[0]") == "apk-download"
 
@@ -356,7 +356,7 @@ def test_native_interface(browser, url):
 
 def test_offline(browser, url):
     context = browser.new_context()
-    context.route("https://**/*", lambda route: route.fulfill(json={"version": "2.1.1"}))
+    context.route("https://**/*", lambda route: route.fulfill(json={"version": "2.1.2"}))
     page = context.new_page()
     page.goto(url + "/index.html")
     page.evaluate("navigator.serviceWorker.ready")
