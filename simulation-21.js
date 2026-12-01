@@ -2,6 +2,9 @@
 
 const TangSimulation = (() => {
   const H = typeof module !== 'undefined' ? require('./historical-626.js') : TangHistory;
+  const A = typeof module !== 'undefined' ? require('./state-22.js') : TangAccounts22;
+  const History = typeof module !== 'undefined' ? require('./history-22.js') : TangHistory22;
+  const Works = typeof module !== 'undefined' ? require('./works-22.js') : TangWorks22;
   const DAY = 86400000;
   const LIMIT = 100;
   const STEPS = Object.freeze({'day': 1, 'decad': 10, '1': 1, '3': 3, '6': 6, '12': 12});
@@ -24,7 +27,7 @@ const TangSimulation = (() => {
   const LAW_TERMS = [0, 1, 3, 6, 12];
   const DEFAULT_LAW_LEVEL = 3;
   const ORDER_TYPES = new Set(['tax', 'law', 'project', 'relief', 'training', 'registry', 'treaty',
-    'debt', 'transfer', 'markets', 'assignment', 'discipline']);
+    'debt', 'transfer', 'markets', 'assignment', 'discipline', 'division']);
   const finite = (value, fallback = 0) => Number.isFinite(value) ? value : fallback;
   const bounded = (value, min, max) => Math.min(max, Math.max(min, value));
   const natural = (value, fallback = 0) => Math.max(0, finite(value, fallback));
@@ -96,6 +99,7 @@ const TangSimulation = (() => {
     state.regions.forEach((region, index) => {
       if (!isRecord(region.local21)) region.local21 = {};
       const local = region.local21;
+      region.silk = natural(region.silk);
       local.households = Math.max(1, Math.round(region.pop / 5));
       local.registries = bounded(natural(local.registries, 0.73), 0.1, 1);
       local.births = natural(local.births, region.births);
@@ -161,6 +165,9 @@ const TangSimulation = (() => {
         army.grain21 ||= Math.round(army.size * 0.023 * Math.max(1, army.left));
       }
     });
+    A.init(state);
+    History.init(state);
+    Works.init(state, PROJECTS);
     return sim;
   }
 
@@ -204,11 +211,14 @@ const TangSimulation = (() => {
     const days = Math.ceil(route.legs.reduce((total, leg) => total + leg.km / pace(state, army, origin, leg.terrain), 0) * 1.12);
     const provision = Math.min(origin.grain, Math.ceil(days * daily * 1.18));
     if (provision < daily * 3) return {ok: false, reason: '驻地粮草不足三日，无法出军。'};
+    const accounting = A.begin(state);
     origin.grain -= provision;
     army.grain21 = provision;
     army.to = to;
     army.left = army.total = days;
     army.march21 = {km: 0, depart: state.date, eta: onDay(state.date, days), arrival: null};
+    A.transfer(accounting, 'grain', army.at + 2, state.regions.length + 2 + index, '行军拨给', provision);
+    A.end(state, accounting, '出军');
     ledger(state, '地方粮仓', '行军拨给 · ' + origin.name, -provision);
     message(state, '军事', army.name + '奉令启程', '前往' + state.regions[to].name + '，驿道路程约 ' + route.km + ' 公里。');
     return {ok: true};
@@ -245,8 +255,8 @@ const TangSimulation = (() => {
     return H.project(H.places[army.to]);
   }
 
-  function marchDay(state) {
-    for (const army of state.armies) {
+  function marchDay(state, accounting) {
+    for (const [index, army] of state.armies.entries()) {
       const origin = state.regions[army.at];
       if (army.to === null) {
         army.fatigue21 = Math.max(0, army.fatigue21 - 2.2);
@@ -258,7 +268,10 @@ const TangSimulation = (() => {
       const leg = road.legs.find(part => (travelled += part.km) > march.km) || road.legs.at(-1);
       const ration = Math.max(1, Math.round(army.size * 0.023));
       const enough = army.grain21 >= ration;
-      army.grain21 = Math.max(0, army.grain21 - ration);
+      const account = state.regions.length + 2 + index;
+      const eaten = Math.min(army.grain21, ration);
+      army.grain21 -= eaten;
+      A.record(accounting, 'grain', account, '行军军粮', -eaten);
       const movement = pace(state, army, origin, leg.terrain) * (enough ? 1 : 0.56);
       march.km = Math.min(road.km, march.km + movement);
       army.fatigue21 = bounded(army.fatigue21 + (enough ? 1.15 : 3.6) * leg.terrain, 0, 100);
@@ -270,6 +283,7 @@ const TangSimulation = (() => {
         origin.army = Math.max(0, origin.army - army.size);
         target.army += army.size;
         target.grain += army.grain21;
+        A.transfer(accounting, 'grain', account, army.to + 2, '归仓军粮', army.grain21);
         army.grain21 = 0;
         army.at = army.to;
         army.to = null;
@@ -344,7 +358,7 @@ const TangSimulation = (() => {
       project: PROJECTS[input.kind]?.cost ?? 0
     }[input.type] ?? 0;
     if (cost > 0 && state.cash < cost) return '国库余额不足。';
-    if (['relief', 'registry', 'project', 'assignment'].includes(input.type) && !region) return '州治无效。';
+    if (['relief', 'registry', 'project', 'assignment', 'division'].includes(input.type) && !region) return '州治无效。';
     if (input.type === 'tax' && (!isRecord(input.rates) || Object.keys(TAX).some(key =>
       !Number.isFinite(input.rates[key]) || input.rates[key] < TAX[key][0] || input.rates[key] > TAX[key][1]))) return '税率超出游戏法定区间。';
     if (input.type === 'law') {
@@ -355,8 +369,9 @@ const TangSimulation = (() => {
       if (input.months && state.sim21.statutes.length >= 180) return '限期法令过多，请等待现行条款到期或正式整并。';
     }
     if (input.type === 'project' && (!Object.prototype.hasOwnProperty.call(PROJECTS, input.kind)
-      || state.grain < PROJECTS[input.kind].grain || state.sim21.projects.some(project =>
-      project.region === input.region && project.kind === input.kind && !project.finished))) return '工程重复、类型无效或粮草不足。';
+      || state.grain < PROJECTS[input.kind].grain || state.work22.items.some(project =>
+      project.region === input.region && project.kind === input.kind && !Works.closed(project.status)))) return '工程重复、类型无效或粮草不足。';
+    if (input.type === 'division' && ![...History.ten, ...History.fifteen].includes(input.kind)) return '请选择有效监察道。';
     if (input.type === 'relief' && state.grain < 2200) return '中央粮仓不足。';
     if (input.type === 'treaty' && (!foreign || !['互市', '停战', '遣使'].includes(input.kind))) return '外交使节或议项无效。';
     if (['debt', 'transfer', 'markets'].includes(input.type) && (!Number.isSafeInteger(value) || value < 0 || value > 200000)) return '请填写有效的整数。';
@@ -381,33 +396,21 @@ const TangSimulation = (() => {
     const spec = PROJECTS[input.kind];
     const nation = state.foreign[input.faction];
     const person = state.people[input.person];
+    const accounting = A.begin(state);
     let expense = 0;
     switch (input.type) {
       case 'tax':
         for (const key of Object.keys(TAX)) state.tax[key] = input.rates[key];
+        A.rates(state, state.date, true);
         break;
       case 'law':
         issueStatute(state, input, text.trim());
         break;
       case 'project':
-        expense = spec.cost;
-        state.grain -= spec.grain;
-        sim.projects.push({region: input.region, kind: input.kind, days: spec.days, progress: 0,
-          started: state.date, grain: spec.grain, cost: spec.cost, finished: null});
-        break;
       case 'relief':
-        expense = 3000;
-        state.grain -= 2200;
-        region.grain += 2200;
-        region.morale = bounded(region.morale + 7, 0, 100);
-        break;
       case 'training':
-        expense = 4500;
-        for (const army of state.armies) army.training = bounded(army.training + 7, 0, 100);
-        break;
       case 'registry':
-        expense = 1200;
-        region.local21.registries = bounded(region.local21.registries + 0.12, 0.1, 1);
+        // The department spends resources while delivering measurable work.
         break;
       case 'treaty':
         expense = 800;
@@ -429,6 +432,7 @@ const TangSimulation = (() => {
         const delta = input.kind === '国库拨内库' ? input.value : -input.value;
         sim.royal += delta;
         state.cash -= delta;
+        A.transfer(accounting, 'cash', delta > 0 ? 0 : 1, delta > 0 ? 1 : 0, input.kind, Math.abs(delta));
         ledger(state, '内库', input.kind, delta);
         ledger(state, '中央', input.kind, -delta);
         break;
@@ -469,11 +473,14 @@ const TangSimulation = (() => {
       archive(state, '法令', input.kind, place + ' · ' + length
         + ' · ' + (input.enabled ? '施行，力度 ' + (input.level ?? DEFAULT_LAW_LEVEL) : '停行') + ' · ' + text.trim());
     }
+    const project = Works.add(state, input, title, text.trim(), spec);
     archive(state, '诏令', title, text.trim());
-    return {ok: true};
+    A.end(state, accounting, title);
+    return {ok: true, project: project?.id};
   }
 
   function closeMonth(state) {
+    const accounting = A.begin(state);
     const sim = state.sim21;
     const pressure = DIFFICULTY[state.difficulty] || DIFFICULTY.困难;
     const weather = season(state.date);
@@ -500,7 +507,16 @@ const TangSimulation = (() => {
       const rent = Math.min(harvest * 0.38, harvest * state.tax.rent * 0.045 * local.registries);
       const delivered = Math.round(rent);
       const storageLoss = Math.round(region.grain * Math.max(0.002, 0.013 - local.storage * 0.0012));
-      region.grain = Math.max(0, region.grain + harvest - consumption - delivered - storageLoss);
+      const reserve = region.grain + harvest - delivered;
+      const seed = weather.name === '春' ? Math.min(reserve, Math.round(households * .015)) : 0;
+      const spent = Math.min(reserve - seed, consumption);
+      const lossToStore = Math.min(reserve - seed - spent, storageLoss);
+      region.grain = reserve - seed - spent - lossToStore;
+      A.record(accounting, 'grain', i + 2, '农业入仓', harvest);
+      A.record(accounting, 'grain', i + 2, '种粮出仓', -seed);
+      A.record(accounting, 'grain', i + 2, '民食支给', -spent);
+      A.record(accounting, 'grain', i + 2, '仓储损耗', -lossToStore);
+      A.transfer(accounting, 'grain', i + 2, 0, '州县输租', delivered);
       report.grainIn += delivered;
       local.agriculture = harvest;
       local.craft = Math.round(households * (0.065 + local.workshop * 0.018) * stability);
@@ -520,10 +536,24 @@ const TangSimulation = (() => {
       ledger(state, '地方', region.name + '税入', localIncome);
       ledger(state, '地方', region.name + '官署支出', -adminCost);
       report.inc['州县解送'] += taxable - localIncome;
-      report.silkIn += Math.round(local.craft * state.tax.cloth * 0.025 * local.registries);
+      A.record(accounting, 'cash', i + 2, '州县市税', taxable);
+      A.transfer(accounting, 'cash', i + 2, 0, '州县解送', taxable - localIncome);
+      A.record(accounting, 'cash', i + 2, '州县官署', -adminCost);
+      const producedSilk = Math.round(local.craft * .019);
+      const silkTax = Math.min(Math.round(local.craft * state.tax.cloth * .025 * local.registries),
+        region.silk + producedSilk);
+      const localSilkUse = Math.min(region.silk + producedSilk - silkTax, Math.ceil(households * .001));
+      region.silk += producedSilk - silkTax - localSilkUse;
+      report.silkIn += silkTax;
+      A.record(accounting, 'silk', i + 2, '工坊生产', producedSilk);
+      A.record(accounting, 'silk', i + 2, '州署俸帛', -localSilkUse);
+      A.transfer(accounting, 'silk', i + 2, 0, '赋税解送', silkTax);
       const births = Math.round(region.pop * (0.002 + stability * 0.00045));
       const deaths = Math.round(region.pop * (0.0016 + (region.disaster ? 0.0014 : 0)
         + (region.grain < consumption ? 0.0009 : 0)));
+      A.vital(region, births, deaths);
+      A.record(accounting, 'population', i + 2, '出生', births);
+      A.record(accounting, 'population', i + 2, '死亡', -deaths);
       region.pop = Math.max(1, region.pop + births - deaths);
       region.births += births;
       region.deaths += deaths;
@@ -556,6 +586,7 @@ const TangSimulation = (() => {
         const kind = weather.risks[Math.floor(random(sim) * weather.risks.length)];
         const loss = Math.min(region.grain, Math.floor(harvest * (0.27 + random(sim) * 0.55)));
         region.grain -= loss;
+        A.record(accounting, 'grain', i + 2, '灾害损粮', -loss);
         region.disaster = kind;
         region.morale = bounded(region.morale - 4, 0, 100);
         const localRelief = Math.max(600, Math.round(loss * 0.28));
@@ -563,6 +594,10 @@ const TangSimulation = (() => {
         if (officer && localRelief <= authority.allowance && region.cash >= localRelief
             && region.grain >= authority.reserve) {
           region.cash -= localRelief;
+          A.record(accounting, 'cash', i + 2, '州库赈济', -localRelief);
+          const relief = Math.min(region.grain, Math.ceil(loss * .11));
+          region.grain -= relief;
+          A.record(accounting, 'grain', i + 2, '民间赈粮', -relief);
           region.disaster = null;
           officer.office21.merit = bounded(officer.office21.merit + 3, 0, 100);
           ledger(state, '地方', region.name + '官署救济', -localRelief);
@@ -580,6 +615,8 @@ const TangSimulation = (() => {
         .sort((a, b) => a.region.local21.price - b.region.local21.price)[0]?.region;
       if (!target || !people) continue;
       const moved = Math.min(origin.pop - 1, people);
+      A.migrate(origin, target, moved);
+      A.transfer(accounting, 'population', from + 2, state.regions.indexOf(target) + 2, '州际迁徙', moved);
       origin.pop -= moved;
       target.pop += moved;
       origin.local21.migration -= moved;
@@ -598,11 +635,38 @@ const TangSimulation = (() => {
     report.expense = Object.values(report.exp).reduce((a, b) => a + b, 0);
     report.grainOut = Math.min(state.grain + report.grainIn, Math.round(8500 * pressure.demand));
     state.grain += report.grainIn - report.grainOut;
-    state.silk += report.silkIn;
-    state.cash += report.income - report.expense;
-    if (state.cash < 0) {
-      sim.levyArrears += -state.cash;
-      state.cash = 0;
+    A.record(accounting, 'grain', 0, '军储与常用出仓', -report.grainOut);
+    const silkStipend = Math.min(state.silk + report.silkIn,
+      state.people.filter(person => person.alive && person.group !== '皇室').length * 4);
+    const silkReward = Math.min(state.silk + report.silkIn - silkStipend,
+      state.people.filter(person => person.alive && person.office21.merit >= 80).length * 3);
+    const silkPrice = Math.ceil(2 * state.regions.reduce((sum, region) => sum + region.local21.price, 0) / state.regions.length);
+    const purchase = Math.min(300, Math.max(0, Math.floor((state.cash + report.income - report.expense) / silkPrice)),
+      Math.max(0, 1800 - state.silk - report.silkIn));
+    if (purchase) {
+      report.exp['采购绢帛'] = purchase * silkPrice;
+      report.expense += report.exp['采购绢帛'];
+      A.record(accounting, 'silk', 0, '采购入库', purchase);
+    }
+    A.record(accounting, 'silk', 0, '官署俸帛', -silkStipend);
+    A.record(accounting, 'silk', 0, '考课赏赐', -silkReward);
+    report.silkOut = silkStipend + silkReward;
+    state.silk += report.silkIn + purchase - report.silkOut;
+    A.record(accounting, 'cash', 0, '关津与互市', report.inc['关津与互市']);
+    state.cash += report.income;
+    report.unpaid = 0;
+    report.expense = 0;
+    for (const [kind, charge] of Object.entries(report.exp)) {
+      const paid = Math.min(state.cash, charge);
+      state.cash -= paid;
+      report.exp[kind] = paid;
+      report.expense += paid;
+      report.unpaid += charge - paid;
+      A.record(accounting, 'cash', 0, kind, -paid);
+    }
+    if (report.unpaid) {
+      sim.levyArrears += report.unpaid;
+      A.record(accounting, 'debt', 1, '应付军饷俸料', report.unpaid);
       if (!state.events.some(event => event.decision === 'arrears' && !event.done)) {
         message(state, '财政', '俸料军饷告急', '中央发生 ' + sim.levyArrears + ' 贯未付支出。', {urgent: true, decision: 'arrears'});
       }
@@ -613,6 +677,8 @@ const TangSimulation = (() => {
     for (const [name, amount] of Object.entries(report.exp)) ledger(state, '中央', name, -amount);
     advanceForeign(state, pressure);
     advancePeople(state);
+    A.censusCheckpoint(state);
+    A.end(state, accounting, '月度结算');
   }
 
   function advanceForeign(state, pressure) {
@@ -724,58 +790,32 @@ const TangSimulation = (() => {
     }
   }
 
-  function progressProjects(state) {
-    for (const project of state.sim21.projects) {
-      if (project.finished) continue;
-      const region = state.regions[project.region];
-      project.progress = Math.min(project.days, project.progress + (region.disaster ? 0.55 : 1));
-      if (project.progress >= project.days) {
-        region.local21[PROJECTS[project.kind].stat]++;
-        project.finished = state.date;
-        message(state, '工程', region.name + project.kind + '告成', '工程效益已经纳入当地生产与治理。');
-      }
-    }
-    for (const order of state.orders) {
-      if (order.progress >= 100) continue;
-      order.progress = Math.min(100, order.progress + 100 / 120);
-      if (order.progress >= 100) {
-        for (const region of state.regions) {
-          if (order.type === '水利') region.local21.irrigation++;
-          if (order.type === '道路') region.local21.road++;
-          if (order.type === '仓储') region.local21.storage++;
-          if (order.type === '治安') region.local21.security++;
-          if (order.type === '救灾') region.morale = Math.min(100, region.morale + 3);
-          if (order.type === '清查') region.local21.registries = Math.min(1, region.local21.registries + 0.1);
-        }
-        if (order.type === '整军') for (const army of state.armies) army.training = Math.min(100, army.training + 5);
-        archive(state, '诏令', '旧版诏令执行完成', order.text);
-      }
-    }
-  }
-
   function timeline(state) {
-    const sim = state.sim21;
-    for (const event of H.eras) {
-      if (state.date < event.date || sim.seen.includes(event.id)) continue;
-      sim.seen.push(event.id);
-      const faction = state.foreign[event.faction];
-      const applies = !event.gate || event.gate === 'hostile' && faction.relation < -35
-        || event.gate === 'competing' && faction.power < 82
-        || event.gate === 'war' && state.wars.includes(event.faction)
-        || event.gate === 'trade' && !sim.treaties.some(treaty => treaty.faction === event.faction);
-      if (!applies) {
-        archive(state, '国史', event.title + ' · 本局分歧', '本局前置条件未成立，历史节点偏离。');
-      } else {
-        if (event.id === 'era') state.era = '贞观';
-        message(state, '国史', event.title, event.detail, {urgent: event.id !== 'era', decision: event.id});
+    for (const event of History.records) {
+      const status = History.evaluate(state, event);
+      if (!status) continue;
+      state.history22.statuses[event.id] = {status, date: state.date};
+      if (status === '待机' || status === '本局分歧') {
+        archive(state, '国史', event.title + ' · ' + status, '本局前置条件未成立。');
+        continue;
       }
+      state.sim21.seen.push(event.id);
+      if (event.id === 'era') state.era = '贞观';
+      message(state, '国史', event.title, event.detail, {urgent: event.id !== 'era', decision: event.id});
     }
   }
 
-  function resolve(state, index, approve) {
+  function resolve(state, index, approve, {reject = false} = {}) {
     const event = state.events[index];
     if (!event || event.done || !event.decision) return false;
     const sim = state.sim21;
+    const accounting = A.begin(state);
+    if (reject) {
+      event.done = true;
+      if (History.records.some(entry => entry.id === event.decision)) History.action(state, event.decision, false);
+      archive(state, '裁决', event.title, '驳回奏议，维持现行措施。');
+      return true;
+    }
     if (event.decision === 'wei' || event.decision === 'northern') {
       const faction = state.foreign[0];
       faction.relation = bounded(faction.relation + (approve ? 26 : -9), -100, 100);
@@ -806,7 +846,9 @@ const TangSimulation = (() => {
       sim.royal -= sim.levyArrears;
       sim.levyArrears = 0;
     }
+    if (History.records.some(entry => entry.id === event.decision)) History.action(state, event.decision, approve);
     event.done = true;
+    A.end(state, accounting, event.title);
     archive(state, '裁决', event.title, approve ? '批准议案。' : '交有司另议或改用备御方案。');
     return true;
   }
@@ -820,8 +862,10 @@ const TangSimulation = (() => {
       const prior = state.date;
       state.date = onDay(state.date, 1);
       if (state.sim21.statutes.length) expireStatutes(state);
-      marchDay(state);
-      progressProjects(state);
+      const accounting = A.begin(state);
+      marchDay(state, accounting);
+      Works.tick(state, season(state.date).name, A, accounting);
+      A.end(state, accounting, '日常政务');
       if (prior.slice(0, 7) !== state.date.slice(0, 7)) closeMonth(state);
       timeline(state);
     }
@@ -832,6 +876,7 @@ const TangSimulation = (() => {
 
   return Object.freeze({initialize, targetDate, season, advance, openMarch, cachedRoute, position, enact,
     validateOrder, archive, ledger, resolve, lawLevel, reliefAuthority, lawTerms: LAW_TERMS, projects: PROJECTS,
-    laws: LAWS, tax: TAX, difficulty: DIFFICULTY});
+    laws: LAWS, tax: TAX, difficulty: DIFFICULTY, accounts: A, history: History, works: Works,
+    manageWork: (state, id, action, value) => Works.manage(state, id, action, value, archive, PROJECTS, History)});
 })();
 if (typeof module !== 'undefined') module.exports = TangSimulation;

@@ -101,7 +101,7 @@ apks = [Path(arg) for arg in sys.argv[1:3]]
 assert len(apks) in (1, 2)
 if len(apks) == 2:
     assert "Success" in adb("install", str(apks[0]))
-    assert "versionCode=21" in adb("shell", "dumpsys", "package", PACKAGE)
+    assert f"versionCode={os.getenv('HISTSIM_BASELINE_VERSION_CODE', '21')}" in adb("shell", "dumpsys", "package", PACKAGE)
     launch()
     tap("开始游戏")
     tap("大唐 · 开放")
@@ -111,7 +111,7 @@ if len(apks) == 2:
     assert "Success" in adb("install", "-r", str(apks[1]))
 else:
     assert "Success" in adb("install", str(apks[0]))
-assert "versionCode=23" in adb("shell", "dumpsys", "package", PACKAGE)
+assert "versionCode=24" in adb("shell", "dumpsys", "package", PACKAGE)
 launch()
 if len(apks) == 2:
     tap("继续游戏")

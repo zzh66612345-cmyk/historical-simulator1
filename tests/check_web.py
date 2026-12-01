@@ -37,12 +37,12 @@ def test_syntax():
     subprocess.run(["node", "--check", "-"], input=inline, text=True, check=True)
     for path in ("interface.js", "save-system.js", "sw.js", "historical-626.js", "simulation-21.js", "controls-21.js", "map-21.js", "governance-21.js",
                  "court-ai-21.js", "court-dialog-21.js", "resource-update.js", "frontiers-211.js", "atlas-ui-211.js",
-                 "assets/atlas-211/data.js"):
+                 "assets/atlas-211/data.js", "state-22.js", "history-22.js", "works-22.js", "court-22.js", "interface-22.js"):
         subprocess.run(["node", "--check", str(ROOT / path)], check=True)
     version = json.loads((ROOT / "version.json").read_text())
     manifest = json.loads((ROOT / "manifest.webmanifest").read_text())
-    assert version["name"] == manifest["name"] == "历史模拟器(V2.1.2)"
-    assert version["versionCode"] == 23
+    assert version["name"] == manifest["name"] == "历史模拟器(V2.2)"
+    assert version["versionCode"] == 24
     assert manifest["orientation"] == "landscape"
 
 
@@ -80,13 +80,13 @@ def assert_mobile_menu(page):
 
 def test_game(browser, url):
     context = browser.new_context(viewport={"width": 784, "height": 360}, service_workers="block")
-    context.route("https://**/*", lambda route: route.fulfill(json={"version": "2.1.2"}))
+    context.route("https://**/*", lambda route: route.fulfill(json={"version": "2.2"}))
     page = context.new_page()
     page.set_default_timeout(6000)
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(url + "/index.html")
-    expect(page).to_have_title("历史模拟器(V2.1.2)")
+    expect(page).to_have_title("历史模拟器(V2.2)")
     assert_mobile_menu(page)
 
     settings(page, "常规设置")
@@ -113,7 +113,7 @@ def test_game(browser, url):
     expect(page.get_by_role("status").filter(has_text="音频当前")).to_be_visible()
     page.get_by_role("tab", name="游戏更新").click()
     button(page, "检测更新").click()
-    expect(page.locator("#update-status")).to_have_text("当前已是最新版本 2.1.2")
+    expect(page.locator("#update-status")).to_have_text("当前已是最新版本 2.2")
     button(page, "返回").click()
 
     button(page, "开始游戏").click()
@@ -162,7 +162,7 @@ def test_game(browser, url):
     button(page, "审核并颁布").click()
     confirm_change(page, "颁布这项工程诏令？")
     expect(page.locator("#panel h2")).to_have_text("国家历史档案")
-    assert read_slot(page)["sim21"]["projects"][0]["kind"] == "道路"
+    assert read_slot(page)["work22"]["items"][0]["kind"] == "道路"
     button(page.locator("#court-menu211"), "诏书").click()
     choose(page, '[data-select="policy-type21"]', "法令")
     choose(page, '[data-select="policy-kind21"]', "田亩核籍")
@@ -183,7 +183,7 @@ def test_game(browser, url):
     expect(page.locator("#panel h2")).to_have_text("现行法令")
     expect(page.locator("#panel")).to_contain_text("命雍州按期核实田籍")
     button(page, "财政").click()
-    expect(page.locator("#panel h2")).to_have_text("民部 · 财政总账")
+    expect(page.locator("#panel h2")).to_have_text("国库 · 历年账簿")
 
     button(page, "×").click()
     page.get_by_label("资源分布").check()
@@ -239,7 +239,7 @@ def test_game(browser, url):
     confirm_change(page, "导入此存档并替换当前游戏？")
     expect(page.locator("#date")).to_have_attribute("data-iso", "0627-02-04")
     button(page, "财政").click()
-    expect(page.locator("#panel h2")).to_contain_text("财政总账")
+    expect(page.locator("#panel h2")).to_contain_text("历年账簿")
     button(page, "军事").click()
     assert not page.evaluate("window.importedMarkupRan")
     assert page.locator("#panel img").count() == 0
@@ -356,7 +356,7 @@ def test_native_interface(browser, url):
 
 def test_offline(browser, url):
     context = browser.new_context()
-    context.route("https://**/*", lambda route: route.fulfill(json={"version": "2.1.2"}))
+    context.route("https://**/*", lambda route: route.fulfill(json={"version": "2.2"}))
     page = context.new_page()
     page.goto(url + "/index.html")
     page.evaluate("navigator.serviceWorker.ready")

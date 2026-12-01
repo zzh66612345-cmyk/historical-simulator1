@@ -53,9 +53,9 @@ const accounts211 = [
   ['silk', '绢帛', '匹', 'scroll'], ['population', '人口', '人', 'person']
 ];
 balance211.innerHTML = accounts211.map(([key, name, unit, symbol]) =>
-  '<div class="account211" data-account="' + key + '">' + hudIcon211(symbol) +
+  '<button type="button" class="account211" data-account="' + key + '">' + hudIcon211(symbol) +
   '<div><span>' + name + '</span> <strong></strong> <small>' + unit +
-  '</small><output aria-label="' + name + '最近一次推进变化"></output></div></div>').join('');
+  '</small><output aria-label="' + name + '最近一次推进变化"></output></div></button>').join('');
 
 let selectedRegion211 = 1;
 let activeState211;
@@ -86,6 +86,7 @@ function formatHudDate211() {
 }
 
 function updateHud211() {
+  govt.accounts.observe(S);
   if (activeState211 !== S) {
     activeState211 = S;
     selectedRegion211 = 1;
@@ -127,6 +128,7 @@ function drawRegionCard211() {
     (unit.at === selectedRegion211 && unit.to === null ? unit.size : 0), 0);
   const type = selectedRegion211 === 1 ? '都城' : '州治';
   const details = [
+    ['监察辖属', govt.history.style(selectedRegion211, S).name],
     ['等级', type], ['所属', region.occupier || '大唐'], ['人口', fmt(region.pop) + ' 人'],
     ['驻军', fmt(army) + ' 人'], ['粮仓', fmt(region.grain) + ' 石'], ['地方税收', fmt(region.local21.income) + ' 贯']
   ];

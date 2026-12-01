@@ -1,0 +1,99 @@
+'use strict';
+
+// 监察区划依据《旧唐书》卷三十八。当前经营州采用对应关系，其余州治在地图上标注。
+const TangHistory22 = (() => {
+  const H = typeof module !== 'undefined' ? require('./historical-626.js') : TangHistory;
+  const ten = ['关内', '河南', '河东', '河北', '山南', '陇右', '淮南', '江南', '剑南', '岭南'];
+  const fifteen = ['京畿', '都畿', '关内', '河南', '河东', '河北', '山南东', '山南西', '陇右', '淮南',
+    '江南东', '江南西', '黔中', '剑南', '岭南'];
+  const codes = [
+    [5, 8], [0, 0], [2, 4], [3, 5], [1, 1], [1, 3],
+    [8, 13], [4, 6], [6, 9], [7, 11], [9, 14], [9, 14]
+  ];
+  const sources = {...H.sources, kaiyuan: ['《旧唐书》卷三十八·地理一，开元二十一年十五道',
+    'https://zh.wikisource.org/wiki/舊唐書/卷38']};
+  const records = [...H.eras, {id: 'fifteen', date: '0733-01-01', title: '十五道采访使之议',
+    source: 'kaiyuan', detail: '开元二十一年分十五道。游戏以公历岁首开议，若原十道失效或地方不稳则延后。'}];
+  const windows = {
+    wei: [-3, 30], circuits: [-60, 720], shuofang: [-150, 360], northern: [-30, 90],
+    steppe: [-60, 730], tuyuhun: [-90, 365], gao: [-90, 365], fifteen: [-90, 900]
+  };
+  const day = 86400000;
+  const plus = (date, n) => new Date(Date.parse(date + 'T12:00Z') + n * day).toISOString().slice(0, 10);
+
+  function init(state) {
+    if (state.history22?.statuses && state.history22?.frontiers) return;
+    state.history22 = {system: 0, frontiers: {}, statuses: {}, reforms: []};
+    for (const id of state.sim21.seen) state.history22.statuses[id] = {status: '旧档已记', date: state.date};
+    // A legacy save may contain an accepted national inspection statute.
+    if (state.sim21.statutes.some(law => law.kind === '州县巡察' && law.enabled && law.region === -1)
+        && state.sim21.archive.some(entry => entry.type === '裁决' && entry.title === '十道巡察议'
+          && entry.detail === '批准议案。')) state.history22.system = 10;
+  }
+
+  function style(region, state) {
+    const system = state.history22.system;
+    const reform = [...state.history22.reforms].reverse().find(entry => entry.region === region);
+    const custom = reform && [...new Set([...ten, ...fifteen])].indexOf(reform.name);
+    if (reform && custom >= 0) return {name: reform.name + '道', color: 'hsl(' + (32 + custom * 31) % 360 + ' 43% 49%)'};
+    const code = codes[region]?.[system === 15 ? 1 : 0];
+    const label = system === 15 ? fifteen[code] : system === 10 ? ten[code] : '';
+    return {name: label ? label + '道' : '州级直辖',
+      color: system && Number.isInteger(code) ? 'hsl(' + (32 + code * 31) % 360 + ' 43% 49%)' : null};
+  }
+
+  function action(state, id, approve) {
+    const history = state.history22;
+    history.statuses[id] = {status: approve ? '本局批准' : '本局改案或取消', date: state.date};
+    if (!approve) return;
+    if (id === 'circuits') history.system = 10;
+    if (id === 'fifteen') history.system = 15;
+    if (id === 'shuofang') history.frontiers[7] = '唐';
+    if (id === 'steppe' && (state.foreign[0].power < 65 || state.foreign[0].relation >= 0)) history.frontiers[0] = '羁縻';
+  }
+
+  function evaluate(state, event) {
+    const faction = state.foreign[event.faction];
+    const time = state.date;
+    const previous = state.history22.statuses[event.id]?.status;
+    if (previous && previous !== '待机') return null;
+    const [early, late] = windows[event.id] || [0, 0];
+    if (time < plus(event.date, early)) return null;
+    const before = time < event.date;
+    const threshold = before ? -68 : -35;
+    let applies = !before;
+    let cancel = false;
+    if (event.gate === 'hostile') {
+      applies = faction.relation < threshold;
+      cancel = !before && faction.relation >= 0;
+    } else if (event.gate === 'competing') {
+      applies = faction.power < (before ? 58 : 82);
+    } else if (event.gate === 'war') {
+      applies = state.wars.includes(event.faction) && (!before || faction.power < 60);
+    } else if (event.gate === 'trade') {
+      applies = !before && !state.sim21.treaties.some(treaty => treaty.faction === event.faction);
+    } else if (event.id === 'circuits' || event.id === 'fifteen') {
+      const disorder = state.regions.filter(region => region.order < 50 || region.occupier).length;
+      applies = (!before || state.regions.filter(region => region.local21.governor && region.order >= 80).length >= 8)
+        && disorder < 4 && (event.id !== 'fifteen' || state.history22.system === 10);
+    }
+    if (applies) return before ? '提前呈报' : time > event.date ? '延期呈报' : '按期呈报';
+    if (before) return null;
+    if (cancel || time >= plus(event.date, late)) return '本局分歧';
+    return previous ? null : '待机';
+  }
+
+  const counties = {
+    0: ['姑臧'], 1: ['长安', '万年'], 2: ['晋阳'], 3: ['蓟'], 4: ['洛阳', '河南'],
+    5: ['历城'], 6: ['成都'], 7: ['江陵'], 8: ['江都', '高邮'], 9: ['豫章'],
+    10: ['南海'], 11: ['始安']
+  };
+  function reorganize(state, region, name) {
+    state.history22.reforms = state.history22.reforms.filter(reform => reform.region !== region);
+    state.history22.reforms.push({region, name, date: state.date});
+  }
+
+  return {init, style, action, reorganize, evaluate, records, sources, counties, ten, fifteen};
+})();
+
+if (typeof module !== 'undefined') module.exports = TangHistory22;

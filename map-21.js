@@ -165,6 +165,13 @@ draw = function () {
   for (const [i, spec] of realms211) {
     if (!S.foreign[i]) continue;
     const major = [0, 1, 2, 3, 8].includes(i);
+    const sovereignty = S.history22.frontiers[i];
+    if (sovereignty) {
+      enclaves.push('<path class="tang-realm211" d="' + spec.path + '"/>');
+      foreignLabels.push(mapLabel211(sovereignty === '唐' ? '唐 · 朔方' : '唐 · 漠南羁縻', spec.point,
+        'realm-name211', 89, 1));
+      continue;
+    }
     (i === 7 ? enclaves : foreignFills).push('<path class="foreign-realm211" style="--realm-fill:' + spec.fill +
       '" d="' + spec.path + '" onclick="nation(' + i + ')"/>');
     foreignLabels.push(mapLabel211(S.foreign[i].name, spec.point, 'realm-name211' + (major ? ' major-realm211' : ''),
@@ -182,8 +189,12 @@ draw = function () {
     const region = S.regions[i];
     const {path, revised} = districtGeometry211(region, i);
     const clip = revised ? '' : ' clip-path="url(#tang-land211)"';
-    districts.push('<path class="district211" d="' + path + '"' + clip + ' onclick="selectRegion211(' + i +
-      ')" data-region="' + i + '" aria-label="' + esc(region.name) + '"/>');
+    const circuit = govt.history.style(i, S);
+    const circuitStyle = circuit.color && !region.occupier
+      ? ' data-circuit="' + esc(circuit.name) + '" style="--circuit-color:' + circuit.color + '"' : '';
+    districts.push('<path class="district211" d="' + path + '"' + clip + circuitStyle + ' onclick="selectRegion211(' + i +
+      ')" data-region="' + i + '" aria-label="' + esc(region.name) + '"><title>' +
+      esc(region.name + ' · ' + circuit.name) + '</title></path>');
     const owner = S.foreign.findIndex(realm => realm.name === region.occupier);
     if (region.occupier) occupation.push('<path class="occupied211" d="' + path + '"' + clip +
       ' style="--realm-fill:' + (realms211.get(owner)?.fill ?? '#965634') + '"><title>' + esc(region.occupier) + '占领</title></path>');
@@ -382,7 +393,7 @@ transform = function () {
     const visible = visibleRect211(position);
     syncTiles211(visible);
     syncMinimap211(visible);
-    arrangeMapLabels211(position);
+    if (!dragged211) arrangeMapLabels211(position);
   });
 };
 
@@ -446,44 +457,85 @@ $('layers211').addEventListener('change', event => {
   saveView21();
 });
 
-function zoomAt21(k, x, y, followX = x, followY = y) {
+function zoomAt21(k, x, y, followX = x, followY = y, persist = true) {
   const next = clamp(scale * k, 1, 13);
-  setCamera211(next, followX - (x - dx) * next / scale, followY - (y - dy) * next / scale);
+  setCamera211(next, followX - (x - dx) * next / scale, followY - (y - dy) * next / scale, persist);
 }
 zoom = function (factor) { zoomAt21(factor, worldWidth211 / 2, worldHeight211 / 2); };
 
 function svgPoint211(event, surface = svg) {
   return new DOMPoint(event.clientX, event.clientY).matrixTransform(surface.getScreenCTM().inverse());
 }
+let gestureTransform211;
+let dragged211 = false;
+let suppressTap211 = false;
+
+function captureMapPointer211(id) {
+  if (svg.hasPointerCapture(id)) return;
+  try { svg.setPointerCapture(id); } catch { /* The contact may have ended this frame. */ }
+}
+
 svg.addEventListener('pointerdown', event => {
-  if (event.button > 0) return;
-  const point = svgPoint211(event);
-  if (!pointers211.size) moved = false;
-  pointers211.set(event.pointerId, {origin: point, point});
-});
-svg.addEventListener('pointermove', event => {
-  const pointer = pointers211.get(event.pointerId);
-  if (!pointer) return;
-  const point = svgPoint211(event);
-  const previous = pointer.point;
-  pointer.point = point;
-  if (pointers211.size > 1) {
-    const other = [...pointers211.values()].find(value => value !== pointer).point;
-    const oldDist = Math.hypot(previous.x - other.x, previous.y - other.y);
-    const newDist = Math.hypot(point.x - other.x, point.y - other.y);
-    if (oldDist) zoomAt21(newDist / oldDist, (other.x + previous.x) / 2, (other.y + previous.y) / 2,
-      (other.x + point.x) / 2, (other.y + point.y) / 2);
-  } else {
-    if (!moved && Math.hypot(point.x - pointer.origin.x, point.y - pointer.origin.y) < 3) return;
-    setCamera211(scale, dx + point.x - previous.x, dy + point.y - previous.y);
+  if (event.button !== 0 || pointers211.size === 2) return;
+  if (!pointers211.size) {
+    const matrix = svg.getScreenCTM();
+    if (!matrix) return;
+    gestureTransform211 = matrix.inverse();
+    dragged211 = suppressTap211 = moved = false;
   }
-  moved = true;
-  if (!svg.hasPointerCapture(event.pointerId)) svg.setPointerCapture(event.pointerId);
+  const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(gestureTransform211);
+  pointers211.set(event.pointerId, point);
+  if (pointers211.size === 2) {
+    dragged211 = moved = true;
+    for (const id of pointers211.keys()) captureMapPointer211(id);
+  }
 });
-for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) svg.addEventListener(name, event => {
-  pointers211.delete(event.pointerId);
-  if (!pointers211.size) setTimeout(() => { if (!pointers211.size) moved = false; }, 150);
+
+svg.addEventListener('pointermove', event => {
+  const prior = pointers211.get(event.pointerId);
+  if (!prior) return;
+  const next = new DOMPoint(event.clientX, event.clientY).matrixTransform(gestureTransform211);
+  if (!dragged211 && Math.hypot(next.x - prior.x, next.y - prior.y) < 3) return;
+  dragged211 = moved = true;
+  captureMapPointer211(event.pointerId);
+  if (pointers211.size === 2) {
+    const other = [...pointers211].find(([id]) => id !== event.pointerId)[1];
+    const before = Math.hypot(prior.x - other.x, prior.y - other.y);
+    const after = Math.hypot(next.x - other.x, next.y - other.y);
+    if (before > .5 && after > .5) zoomAt21(after / before,
+      (other.x + prior.x) / 2, (other.y + prior.y) / 2,
+      (other.x + next.x) / 2, (other.y + next.y) / 2, false);
+  } else {
+    setCamera211(scale, dx + next.x - prior.x, dy + next.y - prior.y, false);
+  }
+  pointers211.set(event.pointerId, next);
 });
+
+function endMapContact211(event) {
+  if (!pointers211.delete(event.pointerId) || pointers211.size) return;
+  suppressTap211 = dragged211;
+  moved = false;
+  if (dragged211) {
+    saveView21();
+    transform();
+  }
+  dragged211 = false;
+}
+
+for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+  window.addEventListener(name, endMapContact211, true);
+}
+window.addEventListener('blur', () => {
+  for (const id of pointers211.keys()) endMapContact211({pointerId: id});
+});
+svg.addEventListener('click', event => {
+  if (!suppressTap211 || event.detail === 0) return;
+  suppressTap211 = false;
+  event.stopImmediatePropagation();
+  event.preventDefault();
+}, true);
+svg.addEventListener('contextmenu', event => event.preventDefault());
+svg.addEventListener('dragstart', event => event.preventDefault());
 svg.addEventListener('wheel', event => {
   event.preventDefault();
   const point = svgPoint211(event);
@@ -521,227 +573,3 @@ function seatInfo211(i) {
     '<p><a data-history-reference21 href="' + url + '" target="_blank" rel="noopener noreferrer">' + esc(title) +
     '</a></p><button onclick="selectRegion211(' + region + ')">定位模拟辖区</button>');
 }
-
-/* ===== V2.1.2 地图触摸控制修复 ===== */
-
-(function installMapTouch212() {
-  const surface = document.getElementById('svg');
-
-  if (!surface || surface.dataset.touch212) return;
-
-  surface.dataset.touch212 = 'true';
-  surface.style.touchAction = 'none';
-  surface.style.userSelect = 'none';
-  surface.style.webkitUserSelect = 'none';
-  surface.style.webkitTouchCallout = 'none';
-
-  const active = new Map();
-
-  let dragged = false;
-  let suppressUntil = 0;
-  let resetTimer = 0;
-
-  function point(event) {
-    return new DOMPoint(
-      event.clientX,
-      event.clientY
-    ).matrixTransform(
-      surface.getScreenCTM().inverse()
-    );
-  }
-
-  function consume(event) {
-    event.stopImmediatePropagation();
-
-    if (event.cancelable) {
-      event.preventDefault();
-    }
-  }
-
-  function markMoved() {
-    dragged = true;
-    moved = true;
-    suppressUntil = performance.now() + 350;
-  }
-
-  function down(event) {
-    if (event.button > 0) return;
-
-    event.stopImmediatePropagation();
-
-    clearTimeout(resetTimer);
-
-    if (active.size === 0) {
-      dragged = false;
-      moved = false;
-      suppressUntil = 0;
-    }
-
-    const p = point(event);
-
-    active.set(event.pointerId, {
-      point: p,
-      start: p,
-      target: event.target
-    });
-
-    if (active.size > 1) {
-      markMoved();
-
-      for (const id of active.keys()) {
-        try {
-          surface.setPointerCapture(id);
-        } catch (_) {}
-      }
-    }
-  }
-
-  function move(event) {
-    const current = active.get(event.pointerId);
-
-    if (!current) return;
-
-    consume(event);
-
-    const p = point(event);
-    const old = current.point;
-
-    if (active.size >= 2) {
-      const pair = [...active.values()].slice(0, 2);
-
-      if (!pair.includes(current)) {
-        current.point = p;
-        return;
-      }
-
-      const other = pair.find(v => v !== current).point;
-
-      const before = Math.hypot(
-        old.x - other.x,
-        old.y - other.y
-      );
-
-      const after = Math.hypot(
-        p.x - other.x,
-        p.y - other.y
-      );
-
-      if (before > 0.5 && after > 0.5) {
-        zoomAt21(
-          after / before,
-          (old.x + other.x) / 2,
-          (old.y + other.y) / 2,
-          (p.x + other.x) / 2,
-          (p.y + other.y) / 2
-        );
-      }
-
-      current.point = p;
-      markMoved();
-
-    } else {
-      const distance = Math.hypot(
-        p.x - current.start.x,
-        p.y - current.start.y
-      );
-
-      if (!dragged && distance < 2) return;
-
-      markMoved();
-
-      setCamera211(
-        scale,
-        dx + p.x - old.x,
-        dy + p.y - old.y
-      );
-
-      current.point = p;
-
-      try {
-        if (!surface.hasPointerCapture(event.pointerId)) {
-          surface.setPointerCapture(event.pointerId);
-        }
-      } catch (_) {}
-    }
-  }
-
-  function end(event) {
-    if (!active.has(event.pointerId)) return;
-
-    event.stopImmediatePropagation();
-
-    active.delete(event.pointerId);
-
-    if (dragged) {
-      markMoved();
-    }
-
-    for (const remaining of active.values()) {
-      remaining.start = remaining.point;
-    }
-
-    if (active.size === 0) {
-      if (dragged) {
-        saveView21();
-      }
-
-      clearTimeout(resetTimer);
-
-      resetTimer = setTimeout(function () {
-        if (active.size === 0) {
-          moved = false;
-          dragged = false;
-        }
-      }, 350);
-    }
-  }
-
-  surface.addEventListener(
-    'pointerdown', down,
-    {capture: true, passive: false}
-  );
-
-  surface.addEventListener(
-    'pointermove', move,
-    {capture: true, passive: false}
-  );
-
-  window.addEventListener(
-    'pointerup', end,
-    {capture: true}
-  );
-
-  window.addEventListener(
-    'pointercancel', end,
-    {capture: true}
-  );
-
-  surface.addEventListener(
-    'lostpointercapture', end,
-    {capture: true}
-  );
-
-  surface.addEventListener('click', function (event) {
-    if (dragged || performance.now() < suppressUntil) {
-      consume(event);
-    }
-  }, true);
-
-  surface.addEventListener('contextmenu', function (event) {
-    event.preventDefault();
-  });
-
-  surface.addEventListener('dragstart', function (event) {
-    event.preventDefault();
-  });
-
-  window.addEventListener('blur', function () {
-    active.clear();
-    dragged = false;
-    moved = false;
-  });
-
-})();
-
-/* ===== V2.1.2 地图触摸修复结束 ===== */
-

@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [development/v2.1.2, main]
+    branches: [development/v2.2, main]
   workflow_dispatch:
     inputs:
       publish:
@@ -48,6 +48,7 @@ jobs:
           HISTSIM_CHROMIUM=$(command -v google-chrome)
           python tests/check_web.py
           python tests/check_atlas_211.py
+          python tests/check_v22.py
       - id: readiness
         run: |
           ready=$(jq -r '.releaseReady // false' version.json)
@@ -85,6 +86,12 @@ jobs:
             android/app/src/main/java/com/historical/simulator/{ResourceManifest,ResourceStore,UpdateHttp}.java \
             tests/ResourceStoreCheck.java
           java -cp "$RUNNER_TEMP/resource-store-check" com.historical.simulator.ResourceStoreCheck
+      - name: Verify APK network transport and digest
+        run: |
+          javac -d "$RUNNER_TEMP/apk-transfer-check" \
+            android/app/src/main/java/com/historical/simulator/{ApkTransfer,UpdateHttp}.java \
+            tests/ApkTransferCheck.java
+          java -cp "$RUNNER_TEMP/apk-transfer-check" com.historical.simulator.ApkTransferCheck
       - run: gradle -p android lintDebug testDebugUnitTest assembleDebug --stacktrace
       - name: Build verified V2.1 baseline with the runner debug key
         run: |
@@ -121,12 +128,12 @@ jobs:
           PYTHONPATH=. python3 tests/make_resource_fixtures.py debug-pair/app-debug.apk debug-pair/resource-fixtures
       - uses: actions/upload-artifact@v4
         with:
-          name: V2.1.1-resource-build
+          name: V2.2-resource-build
           path: resource-build/
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
-          name: 历史模拟器(V2.1.1)-debug
+          name: 历史模拟器(V2.2)-debug
           path: debug-pair/
           if-no-files-found: error
 
@@ -138,7 +145,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: 历史模拟器(V2.1.1)-debug
+          name: 历史模拟器(V2.2)-debug
           path: candidate
       - name: Enable emulator acceleration
         run: |
@@ -174,7 +181,7 @@ jobs:
 
   signed-apk:
     name: Build and verify APK with original signing certificate
-    if: needs.test-web.outputs.release-ready == 'true' && github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/development/v2.1.2')
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/development/v2.2' || (github.ref == 'refs/heads/main' && needs.test-web.outputs.release-ready == 'true'))
     needs: [test-web, debug-apk, debug-smoke]
     runs-on: ubuntu-24.04
     steps:
@@ -250,26 +257,26 @@ jobs:
           python .github/scripts/verify_apk.py release/historical-simulator.apk "$ANDROID_HOME/build-tools/35.0.0/aapt" --metadata
       - uses: actions/upload-artifact@v4
         with:
-          name: 历史模拟器(V2.1.1)
+          name: 历史模拟器(V2.2)
           path: release/
           if-no-files-found: error
 
   signed-upgrade:
-    name: Test signed V2.1 upgrade and native WebView
+    name: Test signed V2.1.2 upgrade and native WebView
     needs: signed-apk
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: 历史模拟器(V2.1.1)
+          name: 历史模拟器(V2.2)
           path: release
-      - name: Verify the public V2.1 APK
+      - name: Verify the public V2.1.2 APK
         run: |
           curl --fail --silent --show-error --location --retry 3 --max-time 120 \
-            https://github.com/zzh66612345-cmyk/historical-simulator1/releases/download/v2.1/historical-simulator.apk \
-            --output release/v2.1.apk
-          printf '%s  %s\n' 9776710c30b62f9462c1b01d3bcb0a6391a81422ccfd5b489f487b6f8ede062f release/v2.1.apk | sha256sum --check
+            https://github.com/zzh66612345-cmyk/historical-simulator1/releases/download/v2.1.2/historical-simulator.apk \
+            --output release/v2.1.2.apk
+          printf '%s  %s\n' 710ba1cdf1568e08a1e3730e9e80452a63a75c598e2c75c36068a13403c7f370 release/v2.1.2.apk | sha256sum --check
       - name: Enable emulator acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -283,7 +290,7 @@ jobs:
           profile: pixel_2
           emulator-options: -no-window -no-snapshot -noaudio -no-boot-anim -camera-back none -gpu off -feature -Vulkan
           disable-animations: true
-          script: python3 tests/check_android.py release/v2.1.apk release/historical-simulator.apk
+          script: HISTSIM_BASELINE_VERSION_CODE=23 python3 tests/check_android.py release/v2.1.2.apk release/historical-simulator.apk
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
@@ -293,8 +300,8 @@ jobs:
 
   publish:
     name: Publish the verified APK
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish && !inputs.publish_resources))
-    needs: [signed-apk, signed-upgrade]
+    if: needs.test-web.outputs.release-ready == 'true' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish && !inputs.publish_resources))
+    needs: [test-web, signed-apk, signed-upgrade]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -302,7 +309,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: 历史模拟器(V2.1.1)
+          name: 历史模拟器(V2.2)
           path: release
       - name: Publish APK and update metadata together
         env:
@@ -311,8 +318,8 @@ jobs:
 
   publish-resources:
     name: Publish a signed incremental resource update
-    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.publish_resources && !inputs.publish
-    needs: [signed-apk, signed-upgrade]
+    if: needs.test-web.outputs.release-ready == 'true' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.publish_resources && !inputs.publish
+    needs: [test-web, signed-apk, signed-upgrade]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -322,7 +329,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/download-artifact@v4
         with:
-          name: 历史模拟器(V2.1.1)
+          name: 历史模拟器(V2.2)
           path: release
       - name: Publish resources for the already installed shell
         env:
