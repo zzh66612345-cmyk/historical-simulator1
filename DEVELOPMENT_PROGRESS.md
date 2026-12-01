@@ -3,7 +3,7 @@
 ## V2.2.1 地图触控修复
 
 - 基线为正式 V2.2 `e8cb6b5c5485e364c339b636be1042303a51745c`。通过触屏浏览器输入复现旧版 SVG 子节点失去捕获后，单指移动仅更新第一帧。修复后同样的输入连续更新十帧，并能从全图档位移动。
-- 安卓验收流水线用 `adb shell input touchscreen swipe` 与 `tap` 操作，读取实际渲染的 SVG 变换和选区；同时检查 Android WebView 两点缩放。原证书候选覆盖已发布的 V2.2 安装包。正式发布等实机验收。
+- 安卓 WebView 提供原生触点，网页保留 DOM 触控。安卓验收用系统滑动、点按和两点手势，读取实际渲染的 SVG 变换和选区。原证书候选覆盖已发布的 V2.2 安装包。正式发布等实机验收。
 
 基线 `fe0c51aa03c5a74998e69440202c8b98e3250420`，GitHub 正式标签 `v2.1.2`。基线安卓 [Actions](https://github.com/zzh66612345-cmyk/historical-simulator1/actions/runs/46704568874) 成功，APK SHA-256 `710ba1cdf1568e08a1e3730e9e80452a63a75c598e2c75c36068a13403c7f370`。
 

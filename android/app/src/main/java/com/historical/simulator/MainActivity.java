@@ -8,6 +8,8 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.DisplayCutout;
+import android.view.InputDevice;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
@@ -84,6 +86,8 @@ public final class MainActivity extends Activity {
     private boolean fullscreen = true;
     private boolean exitRequested;
     private String appliedSafeArea;
+    private String pendingMapMove;
+    private final Runnable mapTouchFrame = this::flushMapMove;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -91,6 +95,10 @@ public final class MainActivity extends Activity {
         resources = new ResourceUpdater(this);
         updater = new ApkUpdater(this);
         web = new WebView(this);
+        web.setOnTouchListener((view, event) -> {
+            forwardMapTouch(event);
+            return false;
+        });
         web.setBackgroundColor(0xff181310);
         web.setOnApplyWindowInsetsListener((view, insets) -> {
             syncSafeArea(insets);
@@ -185,6 +193,40 @@ public final class MainActivity extends Activity {
                     OnBackInvokedDispatcher.PRIORITY_DEFAULT, backCallback);
         }
         if (state != null) updater.restorePending(state.getInt("pendingUpdate", 0), state.getBoolean("pendingResume"));
+    }
+
+    private void forwardMapTouch(MotionEvent event) {
+        if (readingLegacy || rendererGone || !event.isFromSource(InputDevice.SOURCE_TOUCHSCREEN)
+                || web.getWidth() == 0 || web.getHeight() == 0) return;
+        int action = event.getActionMasked();
+        if (action != MotionEvent.ACTION_DOWN && action != MotionEvent.ACTION_UP
+                && action != MotionEvent.ACTION_POINTER_DOWN && action != MotionEvent.ACTION_POINTER_UP
+                && action != MotionEvent.ACTION_MOVE && action != MotionEvent.ACTION_CANCEL) return;
+        StringBuilder call = new StringBuilder("window.receiveNativeMapTouch&&window.receiveNativeMapTouch(");
+        call.append(action).append(',').append(event.getPointerId(event.getActionIndex())).append(',')
+                .append(event.getEventTime()).append(',')
+                .append(web.getWidth()).append(',').append(web.getHeight()).append(",[");
+        for (int i = 0; i < event.getPointerCount(); i++) {
+            if (i > 0) call.append(',');
+            call.append('[').append(event.getPointerId(i)).append(',').append(event.getX(i))
+                    .append(',').append(event.getY(i)).append(']');
+        }
+        call.append("])");
+        if (action == MotionEvent.ACTION_MOVE) {
+            if (pendingMapMove == null) web.postOnAnimation(mapTouchFrame);
+            pendingMapMove = call.toString();
+        } else {
+            web.removeCallbacks(mapTouchFrame);
+            flushMapMove();
+            web.evaluateJavascript(call.toString(), null);
+        }
+    }
+
+    private void flushMapMove() {
+        if (pendingMapMove == null) return;
+        String move = pendingMapMove;
+        pendingMapMove = null;
+        if (!rendererGone && !isDestroyed()) web.evaluateJavascript(move, null);
     }
 
     private WebResourceResponse localResource(String path) {
@@ -356,6 +398,8 @@ public final class MainActivity extends Activity {
         courtModel.close();
         if (picker != null) picker.onReceiveValue(null);
         if (!rendererGone) {
+            web.removeCallbacks(mapTouchFrame);
+            pendingMapMove = null;
             web.removeJavascriptInterface("NativeGame");
             setContentView(new View(this));
             web.destroy();
@@ -364,6 +408,9 @@ public final class MainActivity extends Activity {
     }
 
     public final class Bridge {
+        @JavascriptInterface
+        public boolean supportsNativeMapTouch() { return true; }
+
         @JavascriptInterface
         public void requestCourtModel(String id, String address, String body, String token) {
             if (id == null || !id.matches("[0-9]{1,15}")) return;

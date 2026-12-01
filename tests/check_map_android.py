@@ -36,7 +36,7 @@ def webview(adb, package):
         adb("forward", "--remove", "tcp:" + port)
 
 
-def check_map_gestures(adb, tap, package):
+def check_map_gestures(adb, tap, package, pinch_jar):
     with webview(adb, package) as socket:
         command_id = 0
 
@@ -55,6 +55,18 @@ def check_map_gestures(adb, tap, package):
             assert "exceptionDetails" not in reply, reply
             return reply["result"]["value"]
 
+        assert evaluate("""(() => {
+          const original = window.receiveNativeMapTouch;
+          if (typeof original !== 'function') return false;
+          window.lastMapInputs = [];
+          window.receiveNativeMapTouch = (...args) => {
+            lastMapInputs.push([args[0], args[5]]);
+            if (lastMapInputs.length > 8) lastMapInputs.shift();
+            return original(...args);
+          };
+          return true;
+        })()"""), "The native map touch bridge was not loaded"
+
         def state():
             return evaluate("""(() => {
               const rendered = document.getElementById('world').getScreenCTM();
@@ -68,7 +80,8 @@ def check_map_gestures(adb, tap, package):
                 if predicate(value):
                     return value
                 sleep(.15)
-            raise AssertionError(message + ": " + repr(value))
+            inputs = evaluate("lastMapInputs")
+            raise AssertionError(f"{message}: {value}. Most recent native actions: {inputs}")
 
         png = subprocess.check_output(["adb", "exec-out", "screencap", "-p"], timeout=20)
         assert png[:8] == b"\x89PNG\r\n\x1a\n"
@@ -137,16 +150,18 @@ def check_map_gestures(adb, tap, package):
         assert all(isclose(before[key], after[key], abs_tol=.2) for key in ("x", "y", "zoom")), (before, after)
         print(f"PASS: Android touchscreen tap selected region {region} without camera movement", flush=True)
 
-        # Send a two-contact input sequence through the running Android WebView.
         x, y, _ = hit(False)
         before = state()
-        for kind, distance in [("touchStart", 22), ("touchMove", 37), ("touchMove", 47), ("touchEnd", None)]:
-            fingers = [] if distance is None else [
-                {"x": x - distance, "y": y, "id": 1}, {"x": x + distance, "y": y, "id": 2}]
-            command("Input.dispatchTouchEvent", type=kind, touchPoints=fingers)
+        destination = "/data/local/tmp/historical-map-input.jar"
+        adb("push", pinch_jar, destination)
+        try:
+            adb("shell", "CLASSPATH=" + destination, "app_process", "/system/bin", "AndroidPinchInput",
+                *physical(x, y), str(round(22 * ratio_x)), str(round(47 * ratio_x)))
+        finally:
+            adb("shell", "rm", "-f", destination)
         after = wait_for(lambda value: value["zoom"] > before["zoom"] * 1.65,
-                         "Two contacts did not change the rendered Android WebView SVG scale")
+                         "Android multi-touch did not change the rendered SVG scale")
         assert before["region"] == after["region"], (before, after)
-        print(f"PASS: two Android WebView contacts changed rendered SVG scale "
+        print(f"PASS: Android touchscreen pinch changed rendered SVG scale "
               f"{before['zoom']:.3f} -> {after['zoom']:.3f} without selecting a district", flush=True)
         tap("定位长安")

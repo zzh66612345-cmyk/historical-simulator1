@@ -496,16 +496,17 @@ let suppressMapClick211 = false;
 const mapTapSlop211 = 5;
 const mapTapDuration211 = 550;
 const mapTouchOptions211 = {capture: true, passive: false};
+const nativeMap211 = typeof window.NativeGame?.supportsNativeMapTouch === 'function';
+const nativeMapContacts211 = new Set();
 
 function mapContact211(contact, id) {
   return {id, x: contact.clientX, y: contact.clientY};
 }
 
-function beginMapGesture211(points, target = null) {
+function beginMapGesture211(points, target = null, start = performance.now()) {
   const position = positionRect211();
   if (!position) return;
-  mapGesture211 = {points, target, position, bounds: mapViewport211(position),
-    start: performance.now(), dragged: points.length > 1};
+  mapGesture211 = {points, target, position, bounds: mapViewport211(position), start, dragged: points.length > 1};
   moved = mapGesture211.dragged;
   suppressMapClick211 = false;
 }
@@ -566,9 +567,54 @@ function mapTapTarget211(element) {
   return target && svg.contains(target) ? target : null;
 }
 
-// Touch Events on the HTML surface keep Android WebView's native panning out of the
-// gesture. A child SVG path's implicit pointer capture cannot terminate this stream.
+function endMapTouch211(end, time = performance.now()) {
+  const {target, start, dragged, points: [first]} = finishMapGesture211();
+  if (dragged || !target || !first || !end || time - start > mapTapDuration211) return;
+  if (Math.hypot(end.x - first.x, end.y - first.y) >= mapTapSlop211) return;
+  if (mapTapTarget211(document.elementFromPoint(end.x, end.y)) !== target) return;
+  target.dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true,
+    clientX: end.x, clientY: end.y, detail: 1}));
+}
+
+// Android forwards MotionEvents before Chromium can take over part of a gesture.
+// Hit-test the initial contact in the DOM to leave sidebars and dialogs interactive.
+if (nativeMap211) window.receiveNativeMapTouch = (action, id, time, width, height, rawPoints) => {
+  const down = action === 0;
+  const joined = action === 5;
+  const lifted = action === 1 || action === 6;
+  if (action === 3 || down) {
+    nativeMapContacts211.clear();
+    if (mousePointer211 === null) finishMapGesture211();
+    if (!down) return;
+  }
+  if (mousePointer211 !== null) return;
+  const points = rawPoints.map(([id, x, y]) => ({id, x: x * innerWidth / width, y: y * innerHeight / height}));
+  const changed = points.find(point => point.id === id);
+  if ((down || joined) && changed) {
+    const element = document.elementFromPoint(changed.x, changed.y);
+    if (!mapSurface211.contains(element) || joined && !mapGesture211) return;
+    nativeMapContacts211.add(id);
+    if (!mapGesture211) beginMapGesture211([changed], mapTapTarget211(element), time);
+  }
+  if (!mapGesture211) return;
+  const contacts = () => points.filter(point => nativeMapContacts211.has(point.id))
+    .sort((a, b) => a.id - b.id).slice(0, 2);
+  const active = contacts();
+  if (active.length) updateMapGesture211(active);
+  if (lifted && nativeMapContacts211.delete(id)) {
+    const remaining = contacts();
+    if (remaining.length) updateMapGesture211(remaining);
+    else endMapTouch211(changed, time);
+  }
+};
+
+// Browsers get one touch stream on the HTML surface. Disable their synthesized
+// clicks on the map, which would otherwise compete with the short-tap action.
 mapSurface211.addEventListener('touchstart', event => {
+  if (nativeMap211) {
+    event.preventDefault();
+    return;
+  }
   const points = mapTouches211(event);
   if (!points.length || mousePointer211 !== null) return;
   event.preventDefault();
@@ -577,31 +623,27 @@ mapSurface211.addEventListener('touchstart', event => {
 }, mapTouchOptions211);
 
 mapSurface211.addEventListener('touchmove', event => {
-  if (!mapGesture211 || mousePointer211 !== null) return;
+  if (nativeMap211 || !mapGesture211 || mousePointer211 !== null) return;
   event.preventDefault();
   const points = mapTouches211(event);
   if (points.length) updateMapGesture211(points);
 }, mapTouchOptions211);
 
 mapSurface211.addEventListener('touchend', event => {
-  if (!mapGesture211 || mousePointer211 !== null) return;
+  if (nativeMap211 || !mapGesture211 || mousePointer211 !== null) return;
   event.preventDefault();
   const points = mapTouches211(event);
   if (points.length) {
     updateMapGesture211(points);
     return;
   }
-  const {target, start, dragged, points: [first]} = finishMapGesture211();
-  if (dragged || !target || !first || performance.now() - start > mapTapDuration211) return;
-  const end = Array.from(event.changedTouches).find(touch => touch.identifier === first.id);
-  if (!end || Math.hypot(end.clientX - first.x, end.clientY - first.y) >= mapTapSlop211) return;
-  if (mapTapTarget211(document.elementFromPoint(end.clientX, end.clientY)) !== target) return;
-  target.dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true,
-    clientX: end.clientX, clientY: end.clientY, detail: 1}));
+  const id = mapGesture211.points[0].id;
+  const end = Array.from(event.changedTouches).find(touch => touch.identifier === id);
+  endMapTouch211(end && mapContact211(end, id));
 }, mapTouchOptions211);
 
 mapSurface211.addEventListener('touchcancel', () => {
-  if (mousePointer211 === null) finishMapGesture211();
+  if (!nativeMap211 && mousePointer211 === null) finishMapGesture211();
 }, mapTouchOptions211);
 
 mapSurface211.addEventListener('pointerdown', event => {
@@ -631,13 +673,16 @@ mapSurface211.addEventListener('lostpointercapture', event => {
 
 function resetMapGesture211() {
   mousePointer211 = null;
+  nativeMapContacts211.clear();
   finishMapGesture211();
 }
 window.addEventListener('blur', resetMapGesture211);
 window.addEventListener('resize', resetMapGesture211);
 
 mapSurface211.addEventListener('click', event => {
-  if (!suppressMapClick211 || event.detail === 0) return;
+  const nativeTap = nativeMap211 && event.isTrusted
+    && (event.pointerType === 'touch' || event.sourceCapabilities?.firesTouchEvents);
+  if ((!suppressMapClick211 && !nativeTap) || event.detail === 0) return;
   suppressMapClick211 = false;
   event.stopImmediatePropagation();
   event.preventDefault();

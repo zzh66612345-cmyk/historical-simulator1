@@ -120,10 +120,10 @@ else:
     tap("大唐 · 开放")
     tap("登基")
 control("存档")
-if os.getenv("HISTSIM_ANDROID_MAP_GESTURES"):
+if os.getenv("HISTSIM_ANDROID_MAP_INPUT"):
     from check_map_android import check_map_gestures
     try:
-        check_map_gestures(adb, tap, PACKAGE)
+        check_map_gestures(adb, tap, PACKAGE, os.environ["HISTSIM_ANDROID_MAP_INPUT"])
     except Exception:
         print(subprocess.getoutput("adb logcat -d -t 160 AndroidRuntime:E chromium:E ActivityManager:W '*:S'"), flush=True)
         with Path("android-test-failure.png").open("wb") as screenshot:
