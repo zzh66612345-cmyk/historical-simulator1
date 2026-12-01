@@ -169,7 +169,7 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_2
-          emulator-options: -no-window -no-snapshot -noaudio -no-boot-anim -camera-back none -gpu off -feature -Vulkan
+          emulator-options: -no-window -no-snapshot -noaudio -no-boot-anim -camera-back none -gpu swiftshader -feature -Vulkan
           disable-animations: true
           script: HISTSIM_ANDROID_MAP_INPUT=candidate/map-input.jar HISTSIM_ANDROID_SCREENSHOT=android-atlas-landscape.png python3 tests/check_android.py candidate/v21-debug.apk candidate/app-debug.apk candidate/resource-fixtures
       - uses: actions/upload-artifact@v4

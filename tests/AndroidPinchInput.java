@@ -40,8 +40,9 @@ public final class AndroidPinchInput {
         MotionEvent event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, count, properties, coords,
                 0, 0, 1, 1, 0, 0, InputDevice.SOURCE_TOUCHSCREEN, 0);
         try {
-            // WAIT_FOR_FINISH is the same injection mode as the Android input shell command.
-            if (!Boolean.TRUE.equals(inject.invoke(manager, event, 2))) {
+            // Confirm that Android accepted each event without waiting for the renderer to paint it.
+            final int waitForResult = 1;
+            if (!Boolean.TRUE.equals(inject.invoke(manager, event, waitForResult))) {
                 throw new IllegalStateException("Android rejected gesture action " + action);
             }
         } finally {
