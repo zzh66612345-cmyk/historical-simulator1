@@ -290,7 +290,7 @@ public final class MainActivity extends Activity {
         int safeLeft = 0, safeTop = 0, safeRight = 0, safeBottom = 0;
         if (fullscreen && insets != null) {
             if (Build.VERSION.SDK_INT >= 30) {
-                Insets stableBars = insets.getInsetsIgnoringVisibility(WindowInsets.Type.systemBars());
+                Insets stableBars = insets.getInsets(WindowInsets.Type.systemBars());
                 safeLeft = stableBars.left;
                 safeTop = stableBars.top;
                 safeRight = stableBars.right;
