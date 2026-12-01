@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '2.1.1';
+const APP_VERSION = '2.1.2';
 const SETTINGS_KEY = 'historySimSettings20';
 const WEB_SITE = 'https://zzh66612345-cmyk.github.io/historical-simulator1/';
 const APK_RELEASE = 'https://github.com/zzh66612345-cmyk/historical-simulator1/releases/latest';
@@ -158,7 +158,7 @@ const sections = [
   ['AI设置', '<label><input type="checkbox" data-pref="advisor"> 显示军师入口</label><p>离线军师根据本局的灾情、军需、财政及外交数据给出建议。</p><button data-action="advisor">查看本局建议</button>' + courtSettings21],
   ['存档管理', '<div class="setting-actions"><button data-action="backup">创建本地备份</button><button data-action="restore">恢复本地备份</button><button data-action="restore-checkpoint">恢复月前自动存档</button><button data-action="export">导出当前存档</button><button data-action="export-backup">导出本地备份</button><button data-action="import">导入存档</button></div><p class="muted">支持旧版本导出的 JSON。新开局或导入前会保留此前的存档。</p>'],
   ['游戏更新', '<label><input type="checkbox" data-pref="autoUpdate"> 启动后自动检测更新</label><div class="setting-actions"><button data-action="check">检测更新</button>' + (nativeGame?.checkUpdate ? '' : '<button data-action="apply">应用网页更新</button><button data-action="install">安装到桌面</button><a href="' + APK_RELEASE + '" target="_blank" rel="noopener noreferrer">获取安卓 APK</a>') + '</div><p id="update-status" class="muted"></p>'],
-  ['关于游戏', '<p>历史模拟器(V2.1.1)</p><p>大唐 · 黑金版</p><p>以 626 年大唐为开局的历史模拟游戏，地图及推演包含近似与架空内容。</p>']
+  ['关于游戏', '<p>历史模拟器(V2.1.2)</p><p>大唐 · 黑金版</p><p>以 626 年大唐为开局的历史模拟游戏，地图及推演包含近似与架空内容。</p>']
 ];
 
 const actions = {
