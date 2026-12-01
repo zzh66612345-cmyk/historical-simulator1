@@ -111,7 +111,7 @@ if len(apks) == 2:
     assert "Success" in adb("install", "-r", str(apks[1]))
 else:
     assert "Success" in adb("install", str(apks[0]))
-assert "versionCode=22" in adb("shell", "dumpsys", "package", PACKAGE)
+assert "versionCode=23" in adb("shell", "dumpsys", "package", PACKAGE)
 launch()
 if len(apks) == 2:
     tap("继续游戏")
