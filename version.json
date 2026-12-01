@@ -3,5 +3,5 @@
   "versionCode": 24,
   "name": "历史模拟器(V2.2)",
   "notes": "改进地图触控和 APK 更新，加入离线历史推演、政区沿革、账户账簿、宫殿朝会及成果驱动的政务项目。",
-  "releaseReady": false
+  "releaseReady": true
 }
