@@ -89,9 +89,9 @@ def ocean_palette(physical):
     depth = gaussian_filter(values.astype(np.float32), sigma=11) / 255
     rng = np.random.default_rng(626)
     fine = rng.standard_normal((HEIGHT, WIDTH), dtype=np.float32)
-    light = gaussian_filter(fine, sigma=3.8) * 18 + fine * .83
+    light = gaussian_filter(fine, sigma=3.8) * 20 + fine * .91
     return [np.clip(start - depth * span + light, 0, 255)
-            for start, span in [(33, 23), (97, 58), (112, 60)]]
+            for start, span in [(32, 21), (91, 57), (113, 54)]]
 
 
 def build(relief, physical, destination):
@@ -104,12 +104,16 @@ def build(relief, physical, destination):
     land = mask(land_file) & ~water
     rivers = mask(shape_path(physical, "ne_10m_rivers_lake_centerlines"), line=True) & land
     luminance = pixels[0].astype(np.float32) * .30 + pixels[1] * .59 + pixels[2] * .11
-    detail = (luminance - gaussian_filter(luminance, sigma=6)) * 1.16
+    # Amplify ridge and valley contrast already present in the source relief at two scales.
+    local = gaussian_filter(luminance, sigma=3.0)
+    slopes = gaussian_filter(luminance, sigma=13.0)
+    detail = (luminance - local) * 1.50 + (local - slopes) * .94
+    tone = 148 + (luminance - 180) * .94
     color = np.empty((HEIGHT, WIDTH, 3), dtype=np.uint8)
     palette = ocean_palette(physical)
-    for i, (temperature, river) in enumerate(zip((9, 3, -6), (43, 118, 138))):
+    for i, (temperature, river) in enumerate(zip((13, 7, -1), (40, 111, 139))):
         channel = pixels[i].astype(np.float32)
-        dry = np.clip((channel - luminance) * 1.05 + luminance * .90 + temperature + detail, 0, 255)
+        dry = np.clip((channel - luminance) * 1.15 + tone + temperature + detail, 0, 255)
         # Use real freshwater features. Partially blending retained relief beneath the river ink.
         dry[rivers] = dry[rivers] * .37 + river * .63
         palette[i][water] = (38, 98, 112)[i]

@@ -53,7 +53,13 @@ $('mini-frontier211').setAttribute('d', tangPath211);
 const mapArt211 = `<defs>
  <clipPath id="physical-land211"><path d="${AsiaRelief211.coast}" clip-rule="evenodd"/></clipPath>
  <clipPath id="tang-land211"><path d="${tangPath211}"/></clipPath>
- <mask id="outside-tang211" maskUnits="userSpaceOnUse" x="0" y="0" width="950" height="530"><rect width="950" height="530" fill="white"/><path d="${tangPath211}" fill="black"/></mask>
+ <clipPath id="outside-tang211"><path d="M0,0H950V530H0Z ${tangPath211}" clip-rule="evenodd"/></clipPath>
+ <linearGradient id="banner-silk211" x2=".86" y2=".5" gradientUnits="objectBoundingBox">
+  <stop offset="0" stop-color="#b7553a"/><stop offset=".52" stop-color="#8b2926"/><stop offset="1" stop-color="#5d231c"/>
+ </linearGradient>
+ <linearGradient id="banner-plaque211" x2="0" y2="1" gradientUnits="objectBoundingBox">
+  <stop offset="0" stop-color="#493520"/><stop offset=".56" stop-color="#2b2117"/><stop offset="1" stop-color="#241c13"/>
+ </linearGradient>
  <pattern id="disaster-ink211" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(39)"><rect width="6" height="6" fill="#bc3d22" opacity=".4"/><path d="M0 0V6" stroke="#76221b" stroke-width="1.12"/></pattern>
  <symbol id="capital-pin211" viewBox="0 0 36 33">
   <path d="M1 29Q18 25 35 29L33 32H3Z" fill="#72442a" stroke="#432719"/>
@@ -106,12 +112,18 @@ function armyFigures211() {
     const march = route?.legs.length
       ? '<polyline class="march211" points="' + [route.legs[0].from, ...route.legs.map(leg => leg.to)]
         .map(id => sitePoints211[id].join(',')).join(' ') + '"/>' : '';
-    return march + '<g class="army211" data-x="' + x + '" data-y="' + y + '" role="button" aria-label="' +
-      esc(unit.name + ' ' + fmt(unit.size) + '人') + '" onclick="army(' + i + ')"><g class="army-badge211' +
-      (i === selectedArmy ? ' selected211' : '') + '"><rect x="8" y="-17" width="40" height="14" rx="2"/>' +
-      '<path d="M-3 4V-23" stroke="#4e3520" stroke-width="1.6"/><path d="M-4 -23H13L10 -15L14 -8H-4Z" class="banner211"/>' +
-      '<text x="3.8" y="-12.6" class="army-dynasty211">唐</text><text x="29" y="-7.1" text-anchor="middle" class="army-count211">' +
-      fmt(unit.size) + '</text></g></g>';
+    const troops = fmt(unit.size);
+    const plaqueWidth = Math.max(40, troops.length * 5.8 + 8);
+    return march + '<g class="army211" data-x="' + x + '" data-y="' + y + '" data-width="' + plaqueWidth +
+      '" role="button" aria-label="' + esc(unit.name + ' ' + troops + '人') + '" onclick="army(' + i +
+      ')"><g class="army-badge211' + (i === selectedArmy ? ' selected211' : '') +
+      '"><rect x="8" y="-17" width="' + plaqueWidth + '" height="14" rx="2"/>' +
+      '<path d="M-6 4Q-3 2 0 4L1 6H-7Z" class="banner-base211"/><path d="M-3 4V-24" class="banner-pole211"/>' +
+      '<path d="M-3 -23.7Q5 -24.9 14 -23.4L11.6 -16.9L14.1 -11Q5 -12.6 -3 -10.4Z" class="banner211"/>' +
+      '<path d="M-1 -23.2Q5 -24.1 12 -22.9M-2 -11.6Q4 -13 11.7 -11.9" class="banner-seam211"/>' +
+      '<circle cx="-3" cy="-25.3" r="1.55" class="banner-finial211"/>' +
+      '<text x="4.2" y="-14" class="army-dynasty211">唐</text><text x="' + (8 + plaqueWidth / 2) +
+      '" y="-7.2" text-anchor="middle" class="army-count211">' + troops + '</text></g></g>';
   }).join('');
 }
 
@@ -148,12 +160,15 @@ function overlay211(key, markup) {
 draw = function () {
   if (!S?.sim21) return;
   const foreignFills = [];
+  const enclaves = [];
   const foreignLabels = [];
   for (const [i, spec] of realms211) {
     if (!S.foreign[i]) continue;
-    foreignFills.push('<path class="foreign-realm211" style="--realm-fill:' + spec.fill +
-      '" d="' + spec.path + '" onclick="nation(' + i + ')"' + (i === 7 ? '' : ' mask="url(#outside-tang211)"') + '/>');
-    foreignLabels.push(mapLabel211(S.foreign[i].name, spec.point, 'realm-name211', 87 - i * .42, i >= 12 ? 2.1 : 1.05));
+    const major = [0, 1, 2, 3, 8].includes(i);
+    (i === 7 ? enclaves : foreignFills).push('<path class="foreign-realm211" style="--realm-fill:' + spec.fill +
+      '" d="' + spec.path + '" onclick="nation(' + i + ')"/>');
+    foreignLabels.push(mapLabel211(S.foreign[i].name, spec.point, 'realm-name211' + (major ? ' major-realm211' : ''),
+      major ? 91 - i * .35 : 84 - i * .3, i >= 12 ? 2.05 : 1.05));
   }
   for (let i = 0; i < S.foreign.length; i++) {
     if (!realms211.has(i) && atlas.points[i + S.regions.length]) foreignLabels.push(
@@ -187,7 +202,8 @@ draw = function () {
 
   $('atlas-overlays211').innerHTML = overlay211('realms',
     '<g clip-path="url(#physical-land211)"><path class="tang-realm211" d="' + tangPath211 + '"/>' +
-    foreignFills.join('') + occupation.join('') + '</g>' +
+    '<g clip-path="url(#outside-tang211)">' + foreignFills.join('') + '</g>' + enclaves.join('') +
+    occupation.join('') + '</g>' +
     mapLabel211('大唐', projectPair211(Frontiers211.tangLabel), 'tang-name211', 100, .75) + foreignLabels.join('')) +
     overlay211('districts', '<g clip-path="url(#physical-land211)">' + districts.join('') + '</g>') +
     overlay211('resources', resourceFigures211()) +
@@ -262,39 +278,47 @@ function arrangeMapLabels211(position) {
   const {matrix, rect} = position;
   const factor = matrix.a * scale;
   const actual = (x, y) => [(x * scale + dx) * matrix.a + matrix.e, (y * scale + dy) * matrix.d + matrix.f];
-  const occupied = [];
+  const occupied = [$('court-menu211'), $('map-rail211')].map(rail => rail.getBoundingClientRect())
+    .filter(bounds => bounds.width && bounds.height)
+    .map(bounds => [bounds.left - 4, bounds.top, bounds.right + 4, bounds.bottom]);
   for (const armyPin of $('atlas-overlays211').querySelectorAll('.army211')) {
     if (!layerState211.armies) break;
-    const {x, y} = armyPin.dataset;
+    const {x, y, width} = armyPin.dataset;
     const origin = actual(Number(x), Number(y));
     const small = rect.width < 1000;
     const size = (small ? .87 : 1) / factor;
     const lonOff = (4 + (Number(x) % 2) * 2) / factor;
     const latOff = (4 + (Number(y) % 3) * 2) / factor;
     armyPin.setAttribute('transform', 'translate(' + (Number(x) + lonOff) + ' ' + (Number(y) - latOff) + ') scale(' + size + ')');
-    occupied.push([origin[0] - 5, origin[1] - 25, origin[0] + 48, origin[1] + 5]);
+    occupied.push([origin[0] - 4, origin[1] - 24, origin[0] + Number(width) + 10, origin[1] + 4]);
   }
   const compact = rect.width < 1000;
   for (const {node, point, priority, minScale, layer, icon} of labelIndex211) {
     if (layer && !layerState211[layer]) continue;
     const [x, y] = actual(...point);
-    const nation = priority >= 80 && priority !== 96;
     const big = priority === 100;
-    const font = big ? (compact ? 35 : 55) : nation ? (compact ? 20 : 31) : priority === 96 ? (compact ? 14 : 19)
-      : priority > 62 ? (compact ? 11.5 : 13.5) : priority >= 45 ? (compact ? 9.8 : 11.5) : 10;
-    const width = node.textContent.length * font * (big ? 1.28 : 1.05);
+    const nation = node.classList.contains('realm-name211');
+    const major = node.classList.contains('major-realm211');
+    const font = big ? (compact ? 36 : 57) : major ? (compact ? 24 : 36) : nation ? (compact ? 19 : 24)
+      : priority === 96 ? (compact ? 14 : 19) : priority > 62 ? (compact ? 11.5 : 13.5)
+      : priority >= 45 ? (compact ? 9.8 : 11.5) : 10;
+    const width = node.textContent.length * font * (big ? 1.28 : nation ? 1.13 : 1.03);
     const isPoint = icon?.classList.contains('poi-mark211');
     const marker = Number(node.dataset.icon || 0) * (compact ? .85 : 1);
-    const offsets = isPoint ? (priority === 96 ? [22, -24, 32] : [13, -11, 21])
-      : big ? [0, -25, 25, -38, 37] : [0, 14, -14];
+    const verticalOffsets = isPoint ? (priority === 96 ? [22, -24, 32] : [13, -11, 21]) : [0, 14, -14];
+    const offsets = big ? [[0, 0], [0, -25], [0, 25], [22, -28], [-22, -28], [39, -38], [-36, 37], [0, -56]]
+      : nation ? [[0, 0], [0, -17], [-24, 0], [-44, -9], [22, 12], [0, 20]]
+      : verticalOffsets.map(offset => [0, offset]);
+    const threshold = !compact && minScale === 3.32 ? 3.0 : minScale;
     let offsetChoice = null;
-    if (scale >= minScale && x > rect.left + 9 && x < rect.right - 9 &&
+    if (scale >= threshold && x > rect.left + 9 && x < rect.right - 9 &&
       y > rect.top - 9 && y < rect.bottom + 9) {
-      for (const offset of offsets) {
-        const box = [x - width / 2 - 2, y + offset - font * .82, x + width / 2 + 2, y + offset + 4];
-        if (box[1] < rect.top || box[3] > rect.bottom || occupied.some(item =>
-          box[0] < item[2] && box[2] > item[0] && box[1] < item[3] && box[3] > item[1])) continue;
-        offsetChoice = offset;
+      for (const [horizontal, vertical] of offsets) {
+        const box = [x + horizontal - width / 2 - 2, y + vertical - font * .82,
+          x + horizontal + width / 2 + 2, y + vertical + 4];
+        if (box[0] < rect.left || box[1] < rect.top || box[2] > rect.right || box[3] > rect.bottom ||
+          occupied.some(item => box[0] < item[2] && box[2] > item[0] && box[1] < item[3] && box[3] > item[1])) continue;
+        offsetChoice = [horizontal, vertical];
         occupied.push(box);
         break;
       }
@@ -302,7 +326,8 @@ function arrangeMapLabels211(position) {
     node.style.visibility = offsetChoice === null ? 'hidden' : 'visible';
     node.style.fontSize = font / factor + 'px';
     node.style.strokeWidth = (big ? .9 : 1.7) / factor + 'px';
-    node.setAttribute('dy', (offsetChoice ?? 0) / factor);
+    node.setAttribute('dx', (offsetChoice?.[0] ?? 0) / factor);
+    node.setAttribute('dy', (offsetChoice?.[1] ?? 0) / factor);
     if (isPoint) {
       const showPoint = offsetChoice !== null || priority === 96;
       icon.style.visibility = showPoint ? 'visible' : 'hidden';

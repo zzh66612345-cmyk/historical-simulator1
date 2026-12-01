@@ -9,7 +9,8 @@
   --gold-wire: #9c7e4f;
   --gold-highlight: #ebcf94;
   --gold-dark: #4a3924;
-  --plate: linear-gradient(148deg,#3b2c1b 0%,#221b14 21%,#191410 64%,#2a2016 100%);
+  --plate: radial-gradient(ellipse at 14% -20%,#90623c23,transparent 64%),
+    linear-gradient(148deg,#3e2f21 0%,#251e16 21%,#191510 65%,#2b2116 100%);
   --atlas-serif: "Noto Serif CJK SC", "Songti SC", "Noto Serif SC", serif;
 }
 
@@ -38,8 +39,8 @@
   z-index: 6;
   gap: 0;
   background: var(--plate);
-  border-color: #ba9b65;
-  box-shadow: inset 0 0 0 2px #17120ec9, inset 0 0 0 3px #7f6440a3, 0 2px 8px #0e0c0bd0;
+  border-color: #c2a470;
+  box-shadow: inset 0 0 0 2px #17120ec9, inset 0 0 0 3px #917149b3, 0 2px 8px #0e0c0bd0;
   scrollbar-width: none;
   overflow: visible;
 }
@@ -128,10 +129,10 @@
 }
 .hud-icon211 path {
   stroke: currentColor;
-  stroke-width: 1.48;
+  stroke-width: 1.6;
   stroke-linecap: round;
   stroke-linejoin: round;
-  fill: #d3aa5e37;
+  fill: #d3aa5e4a;
 }
 .hud-actions211 { display: flex; align-self: stretch; }
 #game .hud-actions211 button {
@@ -191,22 +192,23 @@
   stroke-opacity: .28;
   fill: #2a1a13;
 }
-#svg .tang-name211 { letter-spacing: .26em; }
+#svg .realm-name211 { letter-spacing: .12em; }
+#svg .tang-name211 { letter-spacing: .25em; stroke-opacity: .4; }
 #svg .distant-name211 { opacity: .82; }
 #svg .capital211 .city-name211 { fill: #862f27; stroke: #f1d18a; }
 #svg .sea-name211 { fill: #c1e1d5; stroke: #163949; font-family: Atlas Calligraphy,var(--atlas-serif); }
 #svg .ridge-name211 { fill: #574d35; stroke: #e0cdaa; }
 #svg .river-name211 { fill: #1d5370; stroke: #d5dfc8; }
 .tang-realm211, .foreign-realm211, .occupied211 {
-  stroke: #483c28;
-  stroke-width: .64;
-  stroke-dasharray: 2 1.05;
+  stroke: #3d3829;
+  stroke-width: .87;
+  stroke-dasharray: 2.7 1.24;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
   fill-rule: evenodd;
 }
-.tang-realm211 { fill: #efc259; fill-opacity: .48; stroke: #694520; pointer-events: none; }
-.foreign-realm211 { fill: var(--realm-fill); fill-opacity: .56; cursor: pointer; }
+.tang-realm211 { fill: #ebbd50; fill-opacity: .54; stroke: #594022; pointer-events: none; }
+.foreign-realm211 { fill: var(--realm-fill); fill-opacity: .61; cursor: pointer; }
 .occupied211 { fill: var(--realm-fill); fill-opacity: .86; pointer-events: none; }
 .foreign-realm211:hover { fill-opacity: .71; }
 .district211 { fill: transparent; cursor: pointer; stroke: #482f20; stroke-width: .56;
@@ -215,11 +217,15 @@
 .disaster211 { fill: url(#disaster-ink211); stroke: #a73d28; stroke-width: .7; cursor: pointer; }
 .landmark211, .army211, .resource211 { cursor: pointer; }
 .poi-mark211 { filter: drop-shadow(0 .32px .34px #21130787); }
-.army-badge211 rect { fill: #37291cf5; stroke: #a78a5b; stroke-width: .75; }
-.army-badge211 .banner211 { fill: #8d2824; stroke: #e1af68; stroke-width: .73; }
+.army-badge211 rect { fill: url(#banner-plaque211); stroke: #c6a066; stroke-width: .85; }
+.army-badge211 .banner211 { fill: url(#banner-silk211); stroke: #e5b973; stroke-width: .62; }
+.banner-pole211 { stroke: #5f4228; stroke-width: 1.45; }
+.banner-base211 { fill: #7e6746; stroke: #4c3824; stroke-width: .6; }
+.banner-seam211 { fill: none; stroke: #f2cb85; stroke-opacity: .66; stroke-width: .53; }
+.banner-finial211 { fill: #ebbc6b; stroke: #624522; stroke-width: .6; }
 .army-badge211.selected211 .banner211 { fill: #bd4028; }
 .army-badge211 text { font: 600 9px/1 Georgia,var(--atlas-serif); fill: #fff1c9; pointer-events: none; stroke: none; }
-.army-badge211 .army-dynasty211 { font-family: Atlas Calligraphy,var(--atlas-serif); text-anchor: middle; fill: #fff4d0; font-size: 9px; }
+.army-badge211 .army-dynasty211 { font-family: Atlas Calligraphy,var(--atlas-serif); text-anchor: middle; fill: #fff4d0; font-size: 9.7px; }
 .march211 { fill: none; stroke: #8f342d; stroke-width: 1.3; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; pointer-events: none; }
 .resource211 circle { fill: #3c5738; stroke: #f9d992; stroke-width: .48; }
 .resource211 text { text-anchor: middle; font: 600 3.7px/1 var(--atlas-serif); fill: #fff3d5; pointer-events: none; }

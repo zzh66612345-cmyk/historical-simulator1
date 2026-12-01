@@ -62,7 +62,10 @@ def control(text, tap=False):
                         if not immersive_intro:
                             return
                         break
-        except (subprocess.CalledProcessError, ElementTree.ParseError):
+        except subprocess.CalledProcessError as error:
+            if subprocess.run(["adb", "get-state"], capture_output=True, timeout=8).returncode:
+                raise AssertionError(f"Android emulator disconnected while waiting for: {text}") from error
+        except ElementTree.ParseError:
             pass
         sleep(1)
     print("Last accessibility hierarchy:", visible, flush=True)
@@ -116,7 +119,7 @@ control("存档")
 tap("推进时间")
 control("国家消息中心")
 tap("批准处置")
-control("奏报")
+control("待御裁 0 件")
 tap("×")
 control("存档")
 tap("帮助")

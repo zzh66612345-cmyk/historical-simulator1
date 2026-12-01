@@ -122,6 +122,7 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_2
+          emulator-options: -no-window -no-snapshot -noaudio -no-boot-anim -camera-back none -gpu swiftshader -feature -Vulkan
           disable-animations: true
           script: HISTSIM_ANDROID_SCREENSHOT=android-atlas-landscape.png python3 tests/check_android.py candidate/v21-debug.apk candidate/app-debug.apk
       - uses: actions/upload-artifact@v4
@@ -221,6 +222,7 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_2
+          emulator-options: -no-window -no-snapshot -noaudio -no-boot-anim -camera-back none -gpu swiftshader -feature -Vulkan
           disable-animations: true
           script: python3 tests/check_android.py release/v2.1.apk release/historical-simulator.apk
       - uses: actions/upload-artifact@v4

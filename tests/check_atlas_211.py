@@ -40,6 +40,11 @@ def desktop(browser, url):
     expect(page.locator("#game > footer")).to_be_in_viewport(ratio=1)
     assert page.locator("#game #map").bounding_box()["height"] >= 570
     capture(page, "atlas-desktop")
+    button(page, "亚洲全图").click()
+    expect(page.locator("#relief-tiles211 image")).to_have_count(0)
+    capture(page, "atlas-asia-overview")
+    button(page, "定位长安").click()
+    page.wait_for_function("tileNodes211.size >= 8")
     button(page, "官员").click()
     expect(page.locator("#panel h2")).to_have_text("官员名册")
     expect(page.locator("#panel .portrait-real211").first).to_be_visible()
@@ -129,6 +134,12 @@ def oneplus(browser, url):
     expect(button(page, "推进时间")).to_be_in_viewport(ratio=1)
     assert page.locator("#court-menu211").bounding_box()["x"] >= 22
     assert page.locator("#map-rail211").bounding_box()["width"] < 170
+    expect(page.locator(".tang-name211")).to_be_visible()
+    assert page.evaluate("""() => [...document.querySelectorAll('.army-count211')].every(text => {
+        const rect = text.parentElement.querySelector('rect').getBoundingClientRect();
+        const label = text.getBoundingClientRect();
+        return label.left >= rect.left && label.right <= rect.right && label.height >= 8;
+    })""")
     capture(page, "atlas-oneplus13-landscape")
 
     button(page, "收起朝政栏").tap()

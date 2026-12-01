@@ -12,7 +12,7 @@
 | Natural Earth 1:10m Rivers + Lake Centerlines | 5.0.0，河流。 |
 | Natural Earth 1:10m Bathymetry | 4.1.0，深海与大陆架色阶。 |
 
-Natural Earth 的栅格和矢量为公有领域。加工包括裁切、阴影与色彩调整、按海深重新配色、真实河湖描绘和裁瓦。 [使用条款](https://www.naturalearthdata.com/about/terms-of-use/) · [地形下载](https://naturalearth.s3.amazonaws.com/10m_raster/NE1_HR_LC_SR_W_DR.zip) · [物理地理资料目录](https://www.naturalearthdata.com/downloads/10m-physical-vectors/)
+Natural Earth 的栅格和矢量为公有领域。加工包括裁切、增强原始山脊与沟谷在两种尺度上的阴影、按实测海深调整蓝色色阶、绘制河湖和裁瓦。 [使用条款](https://www.naturalearthdata.com/about/terms-of-use/) · [地形下载](https://naturalearth.s3.amazonaws.com/10m_raster/NE1_HR_LC_SR_W_DR.zip) · [物理地理资料目录](https://www.naturalearthdata.com/downloads/10m-physical-vectors/)
 
 制图脚本 `tools/build_atlas_211.py` 使用 GDAL、NumPy、SciPy 和 Pillow。将原始 TIFF 与对应地理配准文件解压到同一目录。把下列四组矢量解压到另一个目录，再将 TIFF 和矢量目录作为脚本参数。
 
@@ -28,7 +28,7 @@ Natural Earth 的栅格和矢量为公有领域。加工包括裁切、阴影与
 
 - 开局依 626 年 9 月 4 日的武德九年场景。使用雍州、长安、梁师都等开局名称。界面效果图的京兆府、贞观十道和南诏属于其他时期。保留武德时期已有的州名、州治、关隘及同期周边势力。
 - `historical-626.js` 保存原有道路图、本局十二个模拟辖区和既有考订。`frontiers-211.js` 增加州治经纬度、史料卷次和对应的模拟辖区。点位采用今地推定。州治名称沿革及具体日期有待逐条考订，详情内提示。新增城镇作为历史节点进入地图，其人口与财政沿用所关联的模拟辖区。
-- 疆域用公元 626 年势力范围的推定曲线和实际海岸掩模表达。十二个模拟治理区边界为游戏近似。远处势力用名称标示。战争占领、灾情、军队行军和边区变化从本局状态绘制，和地形图独立。引擎可通过辖区的 `boundary211` 经纬度坐标覆盖初始行政边界。
+- 疆域用公元 626 年势力范围的推定曲线和实际海岸掩模表达。河西、河套、阴山至燕山一线的唐与东突厥共用接边地理点。十二个模拟治理区边界为游戏近似。远处势力用名称标示。战争占领、灾情、军队行军和边区变化从本局状态绘制，和地形图独立。引擎可通过辖区的 `boundary211` 经纬度坐标覆盖初始行政边界。
 
 [《资治通鉴》卷 191](https://zh.wikisource.org/wiki/資治通鑑_(胡三省音注)/卷191) · [《旧唐书》卷 38](https://skqs.dazhishi.com/show_gryomjqoya.html) · [《旧唐书》卷 39](https://zh.wikisource.org/wiki/舊唐書/卷39) · [《旧唐书》卷 40](https://zh.wikisource.org/wiki/舊唐書/卷40) · [中研院州县沿革考订](https://www11.ihp.sinica.edu.tw/storage/w2_file/4343LCJmDNz.pdf#page=3)
 
