@@ -96,7 +96,7 @@ adb("shell", "wm", "size", "720x1600")
 adb("shell", "wm", "density", "280")
 adb("shell", "settings", "put", "secure", "immersive_mode_confirmations", "confirmed")
 adb("shell", "cmd", "connectivity", "airplane-mode", "enable")
-apks = [Path(arg) for arg in sys.argv[1:]]
+apks = [Path(arg) for arg in sys.argv[1:3]]
 assert len(apks) in (1, 2)
 if len(apks) == 2:
     assert "Success" in adb("install", str(apks[0]))
@@ -150,3 +150,7 @@ if screenshot:
 if len(apks) == 2:
     print("PASS: V2.1 saves survived an in-place Android APK upgrade.")
 print("PASS: Android WebView ran a national event, native exit saved and resumed the game.")
+
+if len(sys.argv) == 4:
+    from check_resource_android import hot_update_check
+    hot_update_check(Path(sys.argv[3]), adb, tap, control, PACKAGE, ACTIVITY)

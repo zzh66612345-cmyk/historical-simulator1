@@ -260,6 +260,7 @@ function renderUpdateStatus() {
 
 function scheduleUpdate() {
   clearTimeout(updateTimer);
+  if (nativeGame?.resourceBoot && location.protocol === 'file:') return;
   if (preferences.autoUpdate) updateTimer = setTimeout(() => checkUpdate(false), 3000);
 }
 

@@ -1,6 +1,6 @@
-const CACHE = 'history-sim-2.1.1-atlas-3';
+const CACHE = 'history-sim-2.1.1-resources';
 const ROOT = new URL('./', self.location.href).href;
-const FILES = ['index.html', 'interface.css', 'interface.js', 'save-system.js',
+const FILES = ['index.html', 'interface.css', 'interface.js', 'save-system.js', 'resource-update.js',
   'manifest.webmanifest', 'icon.svg', 'tang-palace.svg', 'changan-626.webp',
   'historical-626.js', 'simulation-21.js', 'map-21.js', 'governance-21.js', 'controls-21.js',
   'court-ai-21.js', 'court-dialog-21.js', 'frontiers-211.js', 'atlas-ui-211.js', 'atlas-ui-211.css',

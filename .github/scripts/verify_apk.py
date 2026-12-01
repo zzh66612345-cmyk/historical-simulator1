@@ -25,7 +25,7 @@ assert package and package.groups() == (
 assert f"application-label:'{version['name']}'" in badging, "APK display name is inconsistent"
 
 with ZipFile(args.apk) as apk:
-    core_assets = ("index.html", "interface.css", "interface.js", "save-system.js", "icon.svg",
+    core_assets = ("index.html", "interface.css", "interface.js", "save-system.js", "resource-update.js", "icon.svg",
                    "tang-palace.svg", "changan-626.webp", "manifest.webmanifest", "sw.js", "version.json",
                   "historical-626.js", "simulation-21.js", "map-21.js", "governance-21.js", "controls-21.js",
                   "court-ai-21.js", "court-dialog-21.js", "frontiers-211.js", "atlas-ui-211.js", "atlas-ui-211.css")
@@ -43,6 +43,7 @@ if args.metadata:
         "versionName": version["version"],
         "url": f"https://github.com/{repository}/releases/download/{tag}/{args.apk.name}",
         "sha256": checksum,
+        "sizeBytes": args.apk.stat().st_size,
         "notes": version["notes"],
     }
     args.apk.with_name("apk-version.json").write_text(

@@ -22,11 +22,11 @@ if status=$(gh release view "$tag" --json isDraft,targetCommitish --jq '[.isDraf
     exit 0
   fi
   test "$target" = "$GITHUB_SHA"
-  gh release upload "$tag" "$apk#$title.apk" "$metadata" --clobber
+  gh release upload "$tag" "$apk#$title.apk" "$metadata" release/resource-update.txt --clobber
 else
-  gh release create "$tag" "$apk#$title.apk" "$metadata" --draft --target "$GITHUB_SHA" --title "$title" --notes "$notes"
+  gh release create "$tag" "$apk#$title.apk" "$metadata" release/resource-update.txt --draft --target "$GITHUB_SHA" --title "$title" --notes "$notes"
 fi
 
 assets=$(gh release view "$tag" --json assets --jq '.assets | map(.name) | sort | join(" ")')
-test "$assets" = 'apk-version.json historical-simulator.apk'
+test "$assets" = 'apk-version.json historical-simulator.apk resource-update.txt'
 gh release edit "$tag" --draft=false --latest

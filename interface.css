@@ -293,3 +293,13 @@ button:not(:disabled):hover { border-color: #d7ae66; }
 .court-draft21 { border: 1px solid var(--gold-edge); padding: .6rem; margin-block-end: .75rem; }
 .court-draft21 h4 { margin-block: 0 .4rem; }
 #settings-content input:is([type="url"], [id="court-model21"], [type="password"]) { max-width: 100%; }
+
+#resource-update211 { width: min(470px, 92vw); }
+#resource-update211 p { white-space: pre-wrap; overflow-wrap: anywhere; }
+#resource-progress211 { width: 100%; accent-color: #d5ac66; }
+#resource-update211 [data-download] {
+  color: #2a180c;
+  background: linear-gradient(#e9c682, #bd914b);
+  font-weight: 700;
+}
+#resource-update211 [hidden] { display: none; }

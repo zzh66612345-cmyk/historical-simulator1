@@ -11,6 +11,10 @@ on:
         description: Publish from main after all checks pass
         type: boolean
         default: false
+      publish_resources:
+        description: Publish only resources to the existing release with a compatible Android shell
+        type: boolean
+        default: false
 
 concurrency:
   group: android-${{ github.workflow }}-${{ github.ref }}
@@ -75,6 +79,12 @@ jobs:
             android/app/src/main/java/com/historical/simulator/CourtModelClient.java \
             tests/CourtModelClientCheck.java
           java -cp "$RUNNER_TEMP/court-model-check" com.historical.simulator.CourtModelClientCheck
+      - name: Verify resource signing, HTTP resume and rollback
+        run: |
+          javac -d "$RUNNER_TEMP/resource-store-check" \
+            android/app/src/main/java/com/historical/simulator/{ResourceManifest,ResourceStore,UpdateHttp}.java \
+            tests/ResourceStoreCheck.java
+          java -cp "$RUNNER_TEMP/resource-store-check" com.historical.simulator.ResourceStoreCheck
       - run: gradle -p android lintDebug testDebugUnitTest assembleDebug --stacktrace
       - name: Build verified V2.1 baseline with the runner debug key
         run: |
@@ -95,6 +105,19 @@ jobs:
           mkdir -p debug-pair
           cp "$baseline" debug-pair/v21-debug.apk
           cp "$apk" debug-pair/app-debug.apk
+      - name: Build resource inventory and emulator fixtures
+        run: |
+          python3 tools/package_resource_update.py --apk debug-pair/app-debug.apk --baseline debug-pair/v21-debug.apk \
+            --output resource-build --commit "$GITHUB_SHA" --revision "$GITHUB_RUN_NUMBER"
+          KEYSTORE_PATH="${ANDROID_USER_HOME:-$HOME/.android}/debug.keystore" KEYSTORE_PASSWORD=android KEY_ALIAS=androiddebugkey KEY_PASSWORD=android \
+            java .github/scripts/SignResourceUpdate.java resource-build/resource-update.payload resource-build/resource-update.txt
+          rm resource-build/resource-update.payload
+          PYTHONPATH=. python3 tests/make_resource_fixtures.py debug-pair/app-debug.apk debug-pair/resource-fixtures
+      - uses: actions/upload-artifact@v4
+        with:
+          name: V2.1.1-resource-build
+          path: resource-build/
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: 历史模拟器(V2.1.1)-debug
@@ -124,7 +147,7 @@ jobs:
           profile: pixel_2
           emulator-options: -no-window -no-snapshot -noaudio -no-boot-anim -camera-back none -gpu swiftshader -feature -Vulkan
           disable-animations: true
-          script: HISTSIM_ANDROID_SCREENSHOT=android-atlas-landscape.png python3 tests/check_android.py candidate/v21-debug.apk candidate/app-debug.apk
+          script: HISTSIM_ANDROID_SCREENSHOT=android-atlas-landscape.png python3 tests/check_android.py candidate/v21-debug.apk candidate/app-debug.apk candidate/resource-fixtures
       - uses: actions/upload-artifact@v4
         with:
           name: android-atlas-landscape
@@ -160,6 +183,21 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Read previous public resource inventory
+        run: |
+          status=$(curl --silent --show-error --location --retry 2 --max-time 90 \
+            --output "$RUNNER_TEMP/prior-resource.txt" --write-out '%{http_code}' \
+            "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/resource-update.txt")
+          if [ "$status" = 404 ]; then
+            rm -f "$RUNNER_TEMP/prior-resource.txt"
+            curl --fail --silent --show-error --location --retry 2 --max-time 90 \
+              "https://github.com/$GITHUB_REPOSITORY/releases/download/v2.1/historical-simulator.apk" \
+              --output "$RUNNER_TEMP/prior-resource.apk"
+            printf '%s  %s\n' 9776710c30b62f9462c1b01d3bcb0a6391a81422ccfd5b489f487b6f8ede062f \
+              "$RUNNER_TEMP/prior-resource.apk" | sha256sum --check
+          else
+            test "$status" = 200
+          fi
       - name: Sign using the existing release key
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
@@ -186,6 +224,15 @@ jobs:
             exit "$check_status"
           fi
           gradle -p android assembleRelease --stacktrace --no-daemon
+          if [ -f "$RUNNER_TEMP/prior-resource.txt" ]; then
+            baseline=(--baseline-manifest "$RUNNER_TEMP/prior-resource.txt")
+          else
+            baseline=(--baseline "$RUNNER_TEMP/prior-resource.apk")
+          fi
+          python3 tools/package_resource_update.py --apk android/app/build/outputs/apk/release/app-release.apk \
+            "${baseline[@]}" --output release --commit "$GITHUB_SHA" --revision "$GITHUB_RUN_NUMBER"
+          java .github/scripts/SignResourceUpdate.java release/resource-update.payload release/resource-update.txt
+          rm release/resource-update.payload
       - name: Verify signed APK and create update metadata
         run: |
           set -eu
@@ -240,7 +287,7 @@ jobs:
 
   publish:
     name: Publish the verified APK
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish))
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish && !inputs.publish_resources))
     needs: [signed-apk, signed-upgrade]
     runs-on: ubuntu-24.04
     permissions:
@@ -255,3 +302,23 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash .github/scripts/publish_release.sh
+
+  publish-resources:
+    name: Publish a signed incremental resource update
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.publish_resources && !inputs.publish
+    needs: [signed-apk, signed-upgrade]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: 历史模拟器(V2.1.1)
+          path: release
+      - name: Publish resources for the already installed shell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/publish_resources.sh

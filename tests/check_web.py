@@ -36,7 +36,7 @@ def test_syntax():
     inline = html.split("<script>", 1)[1].split("</script>", 1)[0]
     subprocess.run(["node", "--check", "-"], input=inline, text=True, check=True)
     for path in ("interface.js", "save-system.js", "sw.js", "historical-626.js", "simulation-21.js", "controls-21.js", "map-21.js", "governance-21.js",
-                 "court-ai-21.js", "court-dialog-21.js", "frontiers-211.js", "atlas-ui-211.js",
+                 "court-ai-21.js", "court-dialog-21.js", "resource-update.js", "frontiers-211.js", "atlas-ui-211.js",
                  "assets/atlas-211/data.js"):
         subprocess.run(["node", "--check", str(ROOT / path)], check=True)
     version = json.loads((ROOT / "version.json").read_text())
@@ -280,7 +280,9 @@ def test_native_interface(browser, url):
           requestExit: () => calls.push(['exit']),
           exportSave: (name, json) => calls.push(['export', name, JSON.parse(json).schema]),
           openHistoryReference: address => calls.push(['history', address]),
-          requestCourtModel: (id, endpoint, body, token) => calls.push(['court', id, endpoint, JSON.parse(body), token])
+          requestCourtModel: (id, endpoint, body, token) => calls.push(['court', id, endpoint, JSON.parse(body), token]),
+          downloadResources: snapshot => calls.push(['resource-download', JSON.parse(snapshot)]),
+          downloadApk: snapshot => calls.push(['apk-download', JSON.parse(snapshot)])
         };""")
     page.goto(url + "/index.html")
     assert page.evaluate("calls[0]") == ["fullscreen", True]
@@ -321,8 +323,35 @@ def test_native_interface(browser, url):
     button(page.locator(".court-draft21"), "审核并颁布这项政令").click()
     button(page.get_by_role("dialog", name="确认操作"), "取消").click()
     assert page.evaluate("S.cash") == cash
+
+    def update(info):
+        page.evaluate("info => window.receiveResourceUpdate(JSON.stringify(info))", info)
+
+    update({"stage": "offer", "kind": "resource", "bytes": 1745, "resumed": 512, "files": 2, "notes": "地图更新说明"})
+    dialog = page.get_by_role("dialog", name="游戏资源更新")
+    expect(dialog).to_contain_text("地图更新说明")
+    expect(dialog).to_contain_text("待下载 1,233 字节")
+    button(dialog, "保存并下载").click()
+    requested = page.evaluate("calls.at(-1)")
+    assert requested[0] == "resource-download" and requested[1]["resume"]
+    assert json.loads(requested[1]["storage"]["historySimV1"])["cash"] == cash
+    update({"stage": "progress", "kind": "resource", "bytes": 1745, "done": 1024, "speed": 512})
+    expect(dialog).to_contain_text("1,024 字节")
+    expect(dialog).to_contain_text("512 字节/秒")
+    expect(dialog).to_contain_text("剩余时间 2 秒")
+    update({"stage": "countdown", "kind": "resource"})
+    expect(dialog).to_contain_text("3 秒后重新加载")
+    update({"stage": "rollback", "kind": "resource", "message": "已恢复上一稳定资源"})
+    button(dialog, "关闭").click()
+
+    update({"stage": "offer", "kind": "apk", "bytes": 5000, "notes": "安卓原生组件升级"})
+    apk = page.get_by_role("dialog", name="安卓组件更新")
+    expect(apk).to_contain_text("需下载完整 APK · 5,000 字节")
+    button(apk, "保存并下载").click()
+    assert page.evaluate("calls.at(-1)[0]") == "apk-download"
+
     context.close()
-    print("PASS: WebView interface with a test bridge, including model payload, safe rendering and draft cancellation")
+    print("PASS: WebView interface, model approval, hot-update size and progress, countdown, and APK routing")
 
 
 def test_offline(browser, url):

@@ -40,3 +40,5 @@ python3 -m http.server 8000 --bind 127.0.0.1
 实际模型回归可执行 `HISTSIM_MODEL_ENDPOINT=http://127.0.0.1:8112 HISTSIM_MODEL_NAME=court-model python3 tests/check_court_live.py`。测试网页端口由系统分配，须将该来源加入本地模型的允许列表，或者在仅用于测试的隔离环境内采用默认跨域配置。测试验证存档国库问答、凉州赈济草案及确认后真实执行。
 
 [llama.cpp](https://github.com/ggml-org/llama.cpp) · [Qwen3-1.7B GGUF](https://huggingface.co/ggml-org/Qwen3-1.7B-GGUF)
+
+[安卓资源更新与验收说明](docs/resource-updates.md)

@@ -14,30 +14,43 @@ import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
+import android.webkit.MimeTypeMap;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
+import android.webkit.WebSettings;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
 
 import org.json.JSONObject;
+import org.json.JSONTokener;
 
 import java.io.ByteArrayInputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.InputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 
 public final class MainActivity extends Activity {
     private static final String ASSETS = "file:///android_asset/";
+    private static final String GAME_ORIGIN = "https://appassets.androidplatform.net/";
+    private static final String STORAGE = "game-resource-storage";
+    private static final String LEGACY_STORAGE = "JSON.stringify(Object.fromEntries("
+            + "['historySimV1','historySimBackup18','historySimRecovery21','historySimSettings20','historySimCourtModel21']"
+            + ".flatMap(key => localStorage.getItem(key) === null ? [] : [[key,localStorage.getItem(key)]])))";
     private static final Set<String> GAME_FILES = new HashSet<>(Arrays.asList(
-            "index.html", "interface.css", "interface.js", "save-system.js",
+            "index.html", "interface.css", "interface.js", "save-system.js", "resource-update.js",
             "icon.svg", "tang-palace.svg", "changan-626.webp", "manifest.webmanifest", "sw.js", "version.json",
             "historical-626.js", "simulation-21.js", "map-21.js", "governance-21.js", "controls-21.js",
             "court-ai-21.js", "court-dialog-21.js", "frontiers-211.js", "atlas-ui-211.js", "atlas-ui-211.css",
@@ -59,6 +72,9 @@ public final class MainActivity extends Activity {
 
     private WebView web;
     private ApkUpdater updater;
+    private ResourceUpdater resources;
+    private boolean readingLegacy;
+    private boolean rendererGone;
     private final CourtModelClient courtModel = new CourtModelClient();
     private ValueCallback<Uri[]> picker;
     private byte[] pendingExport;
@@ -71,6 +87,7 @@ public final class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        resources = new ResourceUpdater(this);
         updater = new ApkUpdater(this);
         web = new WebView(this);
         web.setBackgroundColor(0xff181310);
@@ -82,12 +99,25 @@ public final class MainActivity extends Activity {
         web.getSettings().setDomStorageEnabled(true);
         web.getSettings().setAllowFileAccess(false);
         web.getSettings().setAllowContentAccess(true);
-        web.getSettings().setBlockNetworkLoads(true);
+        // All HTTP(S) requests go through the local-origin interceptor below.
+        web.getSettings().setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         web.addJavascriptInterface(new Bridge(), "NativeGame");
         web.setWebViewClient(new WebViewClient() {
             @Override
             public void onPageFinished(WebView view, String url) {
-                if ((ASSETS + "index.html").equals(url)) {
+                if (readingLegacy && (ASSETS + "index.html").equals(url)) {
+                    readingLegacy = false;
+                    web.evaluateJavascript(LEGACY_STORAGE, encoded -> {
+                        if (isDestroyed() || isFinishing()) return;
+                        try {
+                            Object value = new JSONTokener(encoded).nextValue();
+                            resources.initialize(value instanceof String ? (String) value : null);
+                        } catch (Exception error) {
+                            resources.initialize(null);
+                        }
+                    });
+                }
+                if ((GAME_ORIGIN + "index.html").equals(url)) {
                     appliedSafeArea = null;
                     syncSafeArea(view.getRootWindowInsets());
                 }
@@ -105,11 +135,21 @@ public final class MainActivity extends Activity {
                     // The court roster renders its portraits as inline SVG images.
                     return null;
                 }
-                if (url.startsWith(ASSETS) && isGameAsset(url.substring(ASSETS.length()))) {
-                    return null;
+                if (url.startsWith(GAME_ORIGIN) && "GET".equals(request.getMethod())) {
+                    return localResource(url.substring(GAME_ORIGIN.length()));
                 }
-                return new WebResourceResponse("text/plain", "UTF-8",
-                        new ByteArrayInputStream(new byte[0]));
+                if (url.startsWith(ASSETS) && isGameAsset(url.substring(ASSETS.length()))) return null;
+                return blockedResource();
+            }
+
+            @Override
+            public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                if (!resources.hasTrial()) return false;
+                rendererGone = true;
+                setContentView(new View(MainActivity.this));
+                web.destroy();
+                recreate();
+                return true;
             }
         });
         web.setWebChromeClient(new WebChromeClient() {
@@ -130,15 +170,86 @@ public final class MainActivity extends Activity {
             }
         });
         setContentView(web);
-        // Preserve the file origin used by older installed APKs for their localStorage.
-        web.loadUrl(ASSETS + "index.html");
+        readingLegacy = !getSharedPreferences(STORAGE, MODE_PRIVATE).getBoolean("migrated", false);
+        if (readingLegacy) web.loadUrl(ASSETS + "index.html");
+        else resources.initialize(null);
         applyFullscreen();
         if (Build.VERSION.SDK_INT >= 33) {
             backCallback = this::confirmExit;
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
                     OnBackInvokedDispatcher.PRIORITY_DEFAULT, backCallback);
         }
-        if (state != null) updater.restorePending(state.getInt("pendingUpdate", 0));
+        if (state != null) updater.restorePending(state.getInt("pendingUpdate", 0), state.getBoolean("pendingResume"));
+    }
+
+    private WebResourceResponse localResource(String path) {
+        ResourceStore.View selected = resources.view();
+        try {
+            InputStream body;
+            if (selected == null || selected.revision == 0) {
+                if (!isGameAsset(path)) return blockedResource();
+                body = getAssets().open(path);
+            } else {
+                File file = selected.files.get(path);
+                if (file != null) body = new FileInputStream(file);
+                else if (selected.bundled.contains(path)) body = getAssets().open(path);
+                else return blockedResource();
+            }
+            String suffix = path.substring(path.lastIndexOf('.') + 1);
+            String mime = "js".equals(suffix) ? "application/javascript" : "webmanifest".equals(suffix)
+                    ? "application/manifest+json" : MimeTypeMap.getSingleton().getMimeTypeFromExtension(suffix);
+            if (mime == null) mime = "application/octet-stream";
+            Map<String, String> headers = new java.util.HashMap<>();
+            headers.put("Cache-Control", "no-store");
+            headers.put("X-Content-Type-Options", "nosniff");
+            headers.put("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline'; "
+                    + "style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; "
+                    + "object-src 'none'; frame-src 'none'; base-uri 'none'");
+            return new WebResourceResponse(mime, "UTF-8", 200, "OK", headers, body);
+        } catch (IOException error) {
+            return blockedResource();
+        }
+    }
+
+    private static WebResourceResponse blockedResource() {
+        return new WebResourceResponse("text/plain", "UTF-8", 404, "Not Found",
+                java.util.Collections.emptyMap(), new ByteArrayInputStream(new byte[0]));
+    }
+
+    void openGameResources() {
+        web.loadUrl(GAME_ORIGIN + "index.html");
+    }
+
+    void sendUpdate(JSONObject event) {
+        if (!rendererGone && !isDestroyed() && !isFinishing()) {
+            web.evaluateJavascript("window.receiveResourceUpdate && window.receiveResourceUpdate("
+                    + JSONObject.quote(event.toString()) + ")", null);
+        }
+    }
+
+    void markResourcesMigrated() {
+        getSharedPreferences(STORAGE, MODE_PRIVATE).edit().putBoolean("migrated", true).apply();
+    }
+
+    void rememberApkResume(int version, boolean resume) {
+        getSharedPreferences(STORAGE, MODE_PRIVATE).edit().putInt("apk-version", version)
+                .putBoolean("apk-resume", resume).apply();
+    }
+
+    boolean resumeAfterApk(int installed) {
+        android.content.SharedPreferences saved = getSharedPreferences(STORAGE, MODE_PRIVATE);
+        int expected = saved.getInt("apk-version", 0);
+        return expected > 0 && expected <= installed && saved.getBoolean("apk-resume", false);
+    }
+
+    void acknowledgeApkBoot(int installed) {
+        android.content.SharedPreferences saved = getSharedPreferences(STORAGE, MODE_PRIVATE);
+        int expected = saved.getInt("apk-version", 0);
+        if (expected > 0 && expected <= installed) saved.edit().remove("apk-version").remove("apk-resume").apply();
+    }
+
+    void checkResources(boolean manual) {
+        resources.check(manual);
     }
 
     private void applyFullscreen() {
@@ -217,7 +328,7 @@ public final class MainActivity extends Activity {
 
     @Override
     protected void onPause() {
-        if (!exitRequested) {
+        if (!exitRequested && !rendererGone) {
             web.evaluateJavascript("typeof activeGame === 'function' && preferences.autoSave && persistGame()", null);
         }
         super.onPause();
@@ -226,6 +337,7 @@ public final class MainActivity extends Activity {
     @Override
     protected void onSaveInstanceState(Bundle state) {
         state.putInt("pendingUpdate", updater.pendingVersion());
+        state.putBoolean("pendingResume", updater.pendingResume());
         super.onSaveInstanceState(state);
     }
 
@@ -235,11 +347,14 @@ public final class MainActivity extends Activity {
             getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(backCallback);
         }
         updater.close();
+        resources.close();
         courtModel.close();
         if (picker != null) picker.onReceiveValue(null);
-        web.removeJavascriptInterface("NativeGame");
-        setContentView(new View(this));
-        web.destroy();
+        if (!rendererGone) {
+            web.removeJavascriptInterface("NativeGame");
+            setContentView(new View(this));
+            web.destroy();
+        }
         super.onDestroy();
     }
 
@@ -282,7 +397,40 @@ public final class MainActivity extends Activity {
 
         @JavascriptInterface
         public void checkUpdate(boolean manual) {
-            runOnUiThread(() -> updater.check(manual));
+            runOnUiThread(() -> {
+                if (resources.locked()) return;
+                if (!resources.usingFixture()) updater.check(manual);
+                else if (manual) resources.check(true);
+            });
+        }
+
+        @JavascriptInterface
+        public String resourceBoot() { return resources.bootData(); }
+
+        @JavascriptInterface
+        public void resourceReady(String token) {
+            runOnUiThread(() -> resources.ready(token));
+        }
+
+        @JavascriptInterface
+        public void resourceBootFailed(String token) {
+            runOnUiThread(() -> resources.reject(token));
+        }
+
+        @JavascriptInterface
+        public void downloadResources(String snapshot) {
+            runOnUiThread(() -> resources.download(snapshot));
+        }
+
+        @JavascriptInterface
+        public void downloadApk(String snapshot) {
+            runOnUiThread(() -> resources.backupApk(snapshot, () -> {
+                try {
+                    updater.accept(new JSONObject(snapshot).optBoolean("resume"));
+                } catch (org.json.JSONException error) {
+                    notifyUser("存档备份格式无效。");
+                }
+            }));
         }
 
         @JavascriptInterface
@@ -321,7 +469,7 @@ public final class MainActivity extends Activity {
     }
 
     private void confirmExit() {
-        if (exitRequested || exitDialog != null) return;
+        if (exitRequested || exitDialog != null || resources.switching()) return;
         web.evaluateJavascript("typeof activeGame === 'function' && activeGame()", value -> {
             if (isFinishing() || isDestroyed() || exitDialog != null) return;
             boolean active = "true".equals(value);

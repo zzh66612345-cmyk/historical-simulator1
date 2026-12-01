@@ -1,7 +1,5 @@
 package com.historical.simulator;
 
-import android.app.AlertDialog;
-import android.app.ProgressDialog;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
@@ -46,8 +44,8 @@ final class ApkUpdater {
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private volatile boolean closed;
     private boolean busy;
-    private ProgressDialog progress;
-    private AlertDialog offer;
+    private Release offer;
+    private boolean resumeAfterInstall;
     private int pendingVersion;
 
     ApkUpdater(MainActivity activity) {
@@ -56,49 +54,65 @@ final class ApkUpdater {
     }
 
     void check(boolean manual) {
-        if (closed || busy || offer != null) {
-            if (manual && busy) activity.notifyUser("更新操作正在进行。");
-            return;
-        }
+        if (closed || busy) return;
         if (manual && pendingVersion > 0 && pendingFile().isFile()) {
             askToInstall();
             return;
         }
+        if (offer != null) {
+            if (manual) showOffer(offer);
+            return;
+        }
         busy = true;
-        if (manual) activity.notifyUser("正在检测更新…");
+        if (manual) event("checking", "正在检测安卓组件…");
         worker.execute(() -> {
             try {
                 Release release = readRelease();
                 if (release.versionCode <= installedVersion()) {
                     onUi(() -> {
                         busy = false;
-                        if (manual) activity.notifyUser("已是最新版本。");
+                        activity.checkResources(manual);
                     });
                     return;
                 }
+                if (release.size <= 0) {
+                    HttpURLConnection headers = open(release.url);
+                    try {
+                        release.size = headers.getContentLengthLong();
+                    } finally {
+                        headers.disconnect();
+                    }
+                }
+                if (release.size <= 0 || release.size > MAX_APK_BYTES) throw new IOException("APK 大小无效");
                 onUi(() -> {
                     busy = false;
+                    offer = release;
                     if (activity.hasWindowFocus() || manual) showOffer(release);
-                    else activity.notifyUser("发现新版，请在游戏更新中查看。");
                 });
             } catch (Exception error) {
                 onUi(() -> {
                     busy = false;
-                    if (manual) activity.notifyUser("检测更新失败，请稍后重试。");
+                    activity.checkResources(manual);
                 });
             }
         });
     }
 
     private void showOffer(Release release) {
-        offer = new AlertDialog.Builder(activity)
-                .setTitle("发现新版本 " + release.versionName)
-                .setMessage(release.notes)
-                .setNegativeButton("稍后", null)
-                .setPositiveButton("下载并安装", (dialog, which) -> download(release))
-                .create();
-        offer.setOnDismissListener(dialog -> offer = null);
-        offer.show();
+        activity.sendUpdate(ResourceUpdater.json("stage", "offer", "kind", "apk", "notes", release.notes,
+                "bytes", release.size, "version", release.versionName));
+    }
+
+    void accept(boolean resume) {
+        if (closed || busy || offer == null) return;
+        Release selected = offer;
+        offer = null;
+        resumeAfterInstall = resume;
+        download(selected);
+    }
+
+    private void event(String stage, String message) {
+        activity.sendUpdate(ResourceUpdater.json("stage", stage, "kind", "apk", "message", message));
     }
 
     private Release readRelease() throws Exception {
@@ -119,7 +133,7 @@ final class ApkUpdater {
             int versionCode = data.getInt("versionCode");
             String versionName = data.getString("versionName");
             if (versionCode <= 0 || !versionName.matches("[0-9]+(\\.[0-9]+){1,3}")) throw new IOException();
-            return new Release(versionCode, versionName, data.optString("notes"), uri, checksum);
+            return new Release(versionCode, versionName, data.optString("notes"), uri, checksum, data.optLong("sizeBytes"));
         } finally {
             connection.disconnect();
         }
@@ -166,13 +180,8 @@ final class ApkUpdater {
     private void download(Release release) {
         if (closed || busy) return;
         busy = true;
-        progress = new ProgressDialog(activity);
-        progress.setTitle("正在下载更新");
-        progress.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);
-        progress.setIndeterminate(true);
-        progress.setMax(100);
-        progress.setCancelable(false);
-        progress.show();
+        activity.sendUpdate(ResourceUpdater.json("stage", "progress", "kind", "apk",
+                "bytes", release.size, "done", 0, "speed", 0));
         worker.execute(() -> {
             File partial = new File(directory, "download.part.apk");
             try {
@@ -188,15 +197,16 @@ final class ApkUpdater {
                 if (stale != null) for (File file : stale) file.delete();
                 onUi(() -> {
                     pendingVersion = release.versionCode;
-                    endDownload();
+                    busy = false;
+                    event("installer", "APK 校验通过。请在 Android 安装器完成确认，安装后选择“打开”继续游戏。");
                     askToInstall();
                 });
             } catch (Exception error) {
                 partial.delete();
                 boolean invalidArchive = "APK 包名、版本或签名与已安装应用不匹配。".equals(error.getMessage());
                 onUi(() -> {
-                    endDownload();
-                    activity.notifyUser(invalidArchive ? error.getMessage() : "下载或校验失败，请重试。");
+                    busy = false;
+                    event("error", invalidArchive ? error.getMessage() : "APK 下载或校验失败，请重试。");
                 });
             }
         });
@@ -205,34 +215,31 @@ final class ApkUpdater {
     private void receiveApk(Release release, File partial) throws Exception {
         MessageDigest digest = MessageDigest.getInstance("SHA-256");
         HttpURLConnection connection = open(release.url);
-        long deadline = SystemClock.elapsedRealtime() + MAX_DOWNLOAD_TIME;
+        long start = SystemClock.elapsedRealtime();
+        long deadline = start + MAX_DOWNLOAD_TIME;
         try {
             long size = connection.getContentLengthLong();
-            if (size == 0 || size > MAX_APK_BYTES) throw new IOException();
+            if (size >= 0 && size != release.size) throw new IOException();
             try (InputStream input = connection.getInputStream(); FileOutputStream output = new FileOutputStream(partial)) {
                 byte[] buffer = new byte[32768];
                 long total = 0;
-                int previous = -1;
+                long lastReport = start;
                 int count;
                 while ((count = input.read(buffer)) != -1) {
                     total += count;
-                    if (closed || total > MAX_APK_BYTES || SystemClock.elapsedRealtime() > deadline) throw new IOException();
+                    if (closed || total > release.size || SystemClock.elapsedRealtime() > deadline) throw new IOException();
                     output.write(buffer, 0, count);
                     digest.update(buffer, 0, count);
-                    if (size > 0) {
-                        int percentage = (int) Math.min(100, 100 * total / size);
-                        if (percentage != previous) {
-                            previous = percentage;
-                            onUi(() -> {
-                                if (progress != null) {
-                                    progress.setIndeterminate(false);
-                                    progress.setProgress(percentage);
-                                }
-                            });
-                        }
+                    long now = SystemClock.elapsedRealtime();
+                    if (now - lastReport >= 220) {
+                        long done = total;
+                        long speed = done * 1000 / Math.max(1, now - start);
+                        lastReport = now;
+                        onUi(() -> activity.sendUpdate(ResourceUpdater.json("stage", "progress", "kind", "apk",
+                                "bytes", release.size, "done", done, "speed", speed)));
                     }
                 }
-                if (size >= 0 && total != size) throw new IOException();
+                if (total != release.size) throw new IOException();
             }
         } finally {
             connection.disconnect();
@@ -291,6 +298,7 @@ final class ApkUpdater {
             Intent installer = new Intent(Intent.ACTION_VIEW)
                     .setDataAndType(uri, "application/vnd.android.package-archive")
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            activity.rememberApkResume(pendingVersion, resumeAfterInstall);
             activity.startActivity(installer);
         } catch (RuntimeException error) {
             activity.notifyUser("无法打开系统安装器，可返回游戏更新重试。");
@@ -307,8 +315,11 @@ final class ApkUpdater {
         return pendingVersion;
     }
 
-    void restorePending(int version) {
+    boolean pendingResume() { return resumeAfterInstall; }
+
+    void restorePending(int version, boolean resume) {
         if (version <= 0) return;
+        resumeAfterInstall = resume;
         File file = new File(directory, "update-" + version + ".apk");
         busy = true;
         worker.execute(() -> {
@@ -330,12 +341,6 @@ final class ApkUpdater {
         return new File(directory, "update-" + pendingVersion + ".apk");
     }
 
-    private void endDownload() {
-        if (progress != null) progress.dismiss();
-        progress = null;
-        busy = false;
-    }
-
     private void onUi(Runnable action) {
         activity.runOnUiThread(() -> {
             if (!closed && !activity.isFinishing() && !activity.isDestroyed()) action.run();
@@ -345,8 +350,6 @@ final class ApkUpdater {
     void close() {
         closed = true;
         worker.shutdownNow();
-        if (offer != null) offer.dismiss();
-        if (progress != null) progress.dismiss();
     }
 
     private static final class Release {
@@ -355,13 +358,15 @@ final class ApkUpdater {
         final String notes;
         final URI url;
         final String sha256;
+        long size;
 
-        Release(int versionCode, String versionName, String notes, URI url, String sha256) {
+        Release(int versionCode, String versionName, String notes, URI url, String sha256, long size) {
             this.versionCode = versionCode;
             this.versionName = versionName;
             this.notes = notes;
             this.url = url;
             this.sha256 = sha256;
+            this.size = size;
         }
     }
 }
