@@ -3,5 +3,5 @@
   "versionCode": 25,
   "name": "历史模拟器(V2.2.1)",
   "notes": "修复安卓地图单指拖动中断及全图视角无法移动，分离双指缩放和行政区短按。",
-  "releaseReady": false
+  "releaseReady": true
 }
