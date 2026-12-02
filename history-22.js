@@ -3,6 +3,7 @@
 // 监察区划依据《旧唐书》卷三十八。当前经营州采用对应关系，其余州治在地图上标注。
 const TangHistory22 = (() => {
   const H = typeof module !== 'undefined' ? require('./historical-626.js') : TangHistory;
+  const Scenarios = typeof module !== 'undefined' ? require('./scenarios-23.js') : TangScenarios23;
   const World = typeof module !== 'undefined' ? require('./world-23.js') : TangWorld23;
   const ten = ['关内', '河南', '河东', '河北', '山南', '陇右', '淮南', '江南', '剑南', '岭南'];
   const fifteen = ['京畿', '都畿', '关内', '河南', '河东', '河北', '山南东', '山南西', '陇右', '淮南',
@@ -11,18 +12,21 @@ const TangHistory22 = (() => {
     [5, 8], [0, 0], [2, 4], [3, 5], [1, 1], [1, 3],
     [8, 13], [4, 6], [6, 9], [7, 11], [9, 14], [9, 14]
   ];
-  const sources = {...H.sources, kaiyuan: ['《旧唐书》卷三十八·地理一，开元二十一年十五道',
+  const sources = {...H.sources, wugong: Scenarios.sources.wugong, kaiyuan: ['《旧唐书》卷三十八·地理一，开元二十一年十五道',
     'https://zh.wikisource.org/wiki/舊唐書/卷38'],
     xueyantuo: ['《唐会要》卷九十六与《新唐书》卷二一七下，薛延陀',
       'https://zh.wikisource.org/wiki/唐會要/卷096']};
   const records = [...H.eras, {
+    id: 'ji-reform', date: '0627-06-01', title: '稷州归并议', source: 'wugong', gate: 'ji-exists',
+    detail: '贞观元年见废稷州之记载，模拟日期取年中。准许则撤州，已录武功、好畤、盩厔三县划归雍州。'
+  }, {
     id: 'xueyantuo', date: '0628-12-01', title: '薛延陀建牙与册命之议', faction: 8,
     source: 'xueyantuo', detail: '夷男与突厥的依附关系逐渐发生变化。史籍对册命的年份有异，本局按东突厥衰势和部族实力判断。', gate: 'steppe-break'
   }, {id: 'fifteen', date: '0733-01-01', title: '十五道采访使之议',
     source: 'kaiyuan', detail: '开元二十一年分十五道。游戏以公历岁首开议，若原十道失效或地方不稳则延后。'}];
   const windows = {
     wei: [-3, 30], circuits: [-60, 720], shuofang: [-150, 360], northern: [-30, 90], xueyantuo: [-90, 900],
-    steppe: [-60, 730], tuyuhun: [-90, 365], gao: [-90, 365], fifteen: [-90, 900]
+    'ji-reform': [0, 480], steppe: [-60, 730], tuyuhun: [-90, 365], gao: [-90, 365], fifteen: [-90, 900]
   };
   const day = 86400000;
   const plus = (date, n) => new Date(Date.parse(date + 'T12:00Z') + n * day).toISOString().slice(0, 10);
@@ -52,6 +56,9 @@ const TangHistory22 = (() => {
     const history = state.history22;
     history.statuses[id] = {status: approve ? '本局批准' : '本局改案或取消', date: state.date};
     if (!approve) return;
+    if (id === 'ji-reform' && state.world23?.districts.ji) {
+      World.apply(state, {type: 'merge-district', target: 'ji', destination: 'yong'});
+    }
     if (id === 'circuits') history.system = 10;
     if (id === 'fifteen') history.system = 15;
     if (id === 'shuofang') {
@@ -80,7 +87,10 @@ const TangHistory22 = (() => {
     const threshold = before ? -68 : -35;
     let applies = !before;
     let cancel = false;
-    if (event.gate === 'hostile') {
+    if (event.gate === 'ji-exists') {
+      applies = Boolean(state.world23?.districts.ji && state.world23.districts.yong);
+      cancel = !applies;
+    } else if (event.gate === 'hostile') {
       applies = faction.relation < threshold;
       cancel = !before && faction.relation >= 0;
     } else if (event.gate === 'competing') {

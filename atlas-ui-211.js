@@ -79,8 +79,15 @@ function totals211() {
 function formatHudDate211() {
   const [year, month, day] = S.date.split('-').map(Number);
   const reign = year - 626;
-  $('era211').textContent = reign < 1 ? '武德九年'
-    : S.ruler === '李世民' && reign <= 23 ? '贞观' + (reign === 1 ? '元' : reign) + '年' : '推演纪年';
+  const digits = '〇一二三四五六七八九';
+  $('era211').textContent = '推演纪年';
+  if (reign < 1) $('era211').textContent = '武德九年';
+  else if (S.ruler === '李世民' && reign <= 23) {
+    const tens = Math.floor(reign / 10);
+    const prefix = tens === 0 ? '' : tens === 1 ? '十' : digits[tens] + '十';
+    const ones = reign % 10 ? digits[reign % 10] : '';
+    $('era211').textContent = '贞观' + (reign === 1 ? '元' : prefix + ones) + '年';
+  }
   $('date').textContent = year + '年' + month + '月' + day + '日';
   $('date').dataset.iso = S.date;
 }

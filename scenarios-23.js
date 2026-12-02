@@ -2,8 +2,12 @@
 
 const TangScenarios23 = (() => {
   const H = typeof module !== 'undefined' ? require('./historical-626.js') : TangHistory;
-  const dataVersion = 'tang-sources-2026-12-02.1';
+  const dataVersion = 'tang-sources-2026-12-02.2';
+  const readableVersions = new Set(['tang-sources-2026-12-02.1', dataVersion]);
   const sources = {
+    wugong: ['正德《武功县志》卷一，武德稷州及贞观归雍州', 'https://zh.wikisource.org/wiki/武功縣志_(四庫全書本)/卷1'],
+    changanPlaces: ['宋敏求《长安志》卷十七，栎阳条', 'https://zh.wikisource.org/zh-hans/長安志_(四庫全書本)/卷17'],
+    qianzhou: ['陕西地方志《乾县志》，好畤县沿革', 'https://dfz.shaanxi.gov.cn/zslm/fzzlk/xbsxsxz/xbsxz/xys_16200/201405/P020240923608886808323.pdf#page=65'],
     founding: ['《资治通鉴》卷一八五，唐纪一', 'https://zh.wikisource.org/wiki/資治通鑑/卷185'],
     reign: ['《资治通鉴》卷一九四，贞观九至十四年', 'https://zh.wikisource.org/wiki/資治通鑑/卷194'],
     courts: ['《旧唐书》卷六十六，房玄龄、杜如晦等传', 'https://zh.wikisource.org/wiki/舊唐書/卷66'],
@@ -130,7 +134,7 @@ const TangScenarios23 = (() => {
     const data = state.scenario;
     const scenario = get(data.id);
     return Boolean(scenario && state.date >= scenario.date &&
-      data.dataVersion === dataVersion &&
+      readableVersions.has(data.dataVersion) &&
       (data.migratedFrom == null || (data.id === defaultId && data.migratedFrom === 'v2.2.1')));
   }
 
@@ -161,12 +165,58 @@ const TangScenarios23 = (() => {
     const ids = new Set(selected.map(row => row[0]));
     return selected.map(([key, name, level, lon, lat, source, polity, parent]) => ({
       key, name, level, lon, lat, source, polity, parent: ids.has(parent) ? parent : null,
-      confidence: ['hainan', 'taiwan', 'qiongshan'].includes(key) ? '待考或推定' : '治所约定位'
+      confidence: ['hainan', 'taiwan', 'qiongshan'].includes(key) ? '待考或推定' : '治所约定位',
+      note: key === 'qiongshan' ? '按《旧唐书》崖州条取贞观十三年岁末琼州并入崖州。其他记载对设州、设县及归并时间有异。' : null
     }));
   }
 
+  // A documented jurisdiction does not acquire a geographic point until its seat can be located.
+  // undefined means absent in that opening snapshot; null means a recorded unit without a confirmed parent.
+  function divisions(id) {
+    const {year} = get(id);
+    const earlier = year === 626;
+    const rows = [
+      ['ji', '稷州', '州', 'wugong', null, undefined, '武德年间置州。贞观元年撤州，部分县归雍州。'],
+      ['wugong', '武功县', '县', 'wugong', 'ji', 'yong', '武德属稷州，贞观元年归雍州。'],
+      ['haozhi', '好畤县', '县', 'qianzhou', 'ji', 'yong', '武德复置后入稷州，贞观元年复属雍州。'],
+      ['zhouzhi', '盩厔县', '县', 'geography', 'ji', 'yong', '武德属稷州，贞观元年归雍州。'],
+      ['lantian', '蓝田县', '县', 'geography', 'yong', 'yong', '贞观元年并宁人、玉山二县入蓝田。'],
+      ['weinan', '渭南县', '县', 'geography', 'yong', 'yong', '武德五年从华州复归雍州。'],
+      ['huxian', '鄠县', '县', 'geography', 'yong', 'yong', '沿用旧县名。此处记录当时的行政辖属。'],
+      ['gaoling', '高陵县', '县', 'geography', 'yong', 'yong', '贞观元年并鹿苑县入高陵。'],
+      ['luyuan', '鹿苑县', '县', 'geography', 'yong', undefined, '唐初析高陵置县，贞观元年省入高陵。'],
+      ['ningren', '宁人县', '县', 'geography', 'yong', undefined, '唐初从蓝田析出，曾名白鹿，贞观元年省。'],
+      ['yushan', '玉山县', '县', 'geography', 'yong', undefined, '武德年间析蓝田置县，贞观元年省。'],
+      ['liyang', '栎阳县', '县', 'changanPlaces', 'yong', 'yong', '唐初改原万年县为栎阳。旧治考定仍待复核。'],
+      ['hainan-pingchang', earlier ? '平昌县' : '文昌县', '县', 'hainan', 'ya', 'ya', '贞观元年改平昌为文昌。'],
+      ['hainan-chengmai', '澄迈县', '县', 'hainan', 'ya', 'ya', '武德年间已见于崖州属县。'],
+      ['hainan-shecheng', '舍城县', '县', 'tables', 'ya', 'ya', '亦作合城，记为崖州治。两期旧治均待进一步定位。'],
+      ['hainan-yancheng', earlier ? '颜罗县' : '颜城县', '县', 'tables', 'ya', 'ya',
+        '采用崖州条的贞观元年更名说。颜罗、颜卢与校勘本存在异文。'],
+      ['hainan-linji', '临机县', '县', 'tables', 'ya', 'ya', '开局两期均属崖州，其间曾改隶琼州。'],
+      ['hainan-linchuan', '临川县', '县', 'hainan', 'zhen', 'zhen', '临振郡旧县，唐振州所领。'],
+      ['hainan-changhua', '昌化县', '县', 'hainan', 'dan', 'dan', '见于武德五年儋州领县。'],
+      ['hainan-ganen', '感恩县', '县', 'hainan', 'dan', 'dan', '见于武德五年儋州领县。'],
+      ['hainan-fuluo', '富罗县', '县', 'hainan', 'dan', 'dan', '见于武德五年儋州领县。'],
+      ['hainan-wanan', '万安县', '县', 'tables', undefined, 'ya', '此处采用贞观十三年废琼州归崖州的记法。其早期沿革仍待对勘。']
+    ];
+    return rows.flatMap(([key, name, level, source, first, later, note]) => {
+      const parent = earlier ? first : later;
+      if (parent === undefined) return [];
+      const area = earlier ? null : key.startsWith('hainan-') ? '岭南道' : '关内道';
+      return [{key, name, level, source, parent, area, note}];
+    });
+  }
+
+  function areaOf(id, key) {
+    if (get(id).year !== 639) return null;
+    if (['yong', 'changan', 'wannian', 'xia'].includes(key)) return '关内道';
+    if (['hainan', 'ya', 'dan', 'zhen', 'qiongshan', 'yilun', 'ningyuan'].includes(key)) return '岭南道';
+    return null;
+  }
+
   return Object.freeze({get, scenarios, defaultId, dataVersion, sources: Object.freeze({...H.sources, ...sources}),
-    opening, finalizeOpening, valid, seats});
+    opening, finalizeOpening, valid, seats, divisions, areaOf});
 })();
 
 if (typeof module !== 'undefined') module.exports = TangScenarios23;

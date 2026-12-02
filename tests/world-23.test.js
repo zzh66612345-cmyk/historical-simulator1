@@ -78,3 +78,30 @@ test('occupation, cession and administration are independent and invalid reforms
   assert.equal(state.world23.seats.wannian.jurisdiction, 'yong');
   assert.ok(World.valid(JSON.parse(JSON.stringify(state.world23)), id));
 });
+
+test('new historical orders alter the recorded hierarchy only after approval', () => {
+  const History = require('../history-22.js');
+  const id = 'tang-626';
+  const initial = World.create(id);
+  const late = World.create('tang-639');
+  const event = History.records.find(row => row.id === 'ji-reform');
+  const state = {date: '0627-06-01', scenario: {id}, world23: initial, history22: {statuses: {}}, foreign: []};
+  assert.equal(initial.districts.wugong.parent, 'ji');
+  assert.equal(initial.districts['hainan-pingchang'].name, '平昌县');
+  assert.equal(initial.districts.yong.area, null);
+  assert.equal(late.districts.ji, undefined);
+  assert.equal(late.districts.luyuan, undefined);
+  assert.equal(late.districts.wugong.parent, 'yong');
+  assert.equal(late.districts.yong.area, '关内道');
+  assert.equal(late.districts.yong.parent, null);
+  assert.equal(late.districts['hainan-pingchang'].name, '文昌县');
+  assert.equal(History.evaluate(state, event), '按期呈报');
+  History.action(state, event.id, false);
+  assert.equal(state.world23.districts.wugong.parent, 'ji');
+  assert.equal(History.evaluate(state, event), null);
+  History.action(state, event.id, true);
+  assert.equal(state.world23.districts.ji, undefined);
+  assert.equal(state.world23.districts.wugong.parent, 'yong');
+  assert.equal(state.world23.log.at(-1).type, 'merge-district');
+  assert.ok(World.valid(state.world23, id));
+});

@@ -53,26 +53,37 @@ function historicalMarks23() {
   }).join('');
 }
 
+function atlasRecordButton23(id, name) {
+  return '<button data-site23="' + esc(id) + '" onclick="openSeat23(this.dataset.site23)">' + esc(name) + '</button>';
+}
+
 function openSeat23(id) {
-  if (!Object.hasOwn(S.world23.seats, id)) return;
   const {seats, nations, districts} = S.world23;
+  if (!Object.hasOwn(seats, id) && !Object.hasOwn(districts, id)) return;
   const seat = seats[id];
-  const district = districts[seat.jurisdiction];
-  const label = districts[id]?.name ?? seat.name;
-  const parent = district && districts[district.parent]?.name;
-  const source = TangScenarios23.sources[seat.source];
+  const district = districts[seat?.jurisdiction ?? id];
+  const label = districts[id]?.name ?? seat?.name;
+  const parentId = district?.parent;
+  const source = TangScenarios23.sources[seat?.source ?? district?.source];
   const owner = key => nations[key]?.name ?? '未定';
   const note = id === 'taiwan' ? '此处使用现代地理名称定位，开局无据可划为唐直属领土。地方政治归属尚未复原。'
-    : '治所点位按现代经纬度约定位。可核实的隶属关系随存档记录。';
-  const locate = '<button data-site23="' + esc(id) + '" onclick="locateSeat23(this.dataset.site23)">定位治所</button>';
-  const parentButton = district?.parent && seats[district.parent] && district.parent !== id
-    ? '<button data-site23="' + esc(district.parent) + '" onclick="openSeat23(this.dataset.site23)">查看上级治所</button>' : '';
+    : district?.note ?? '已录治所采用现代经纬度约定位。各项归属按本局地图资料显示。';
+  const locate = seat ? '<button data-site23="' + esc(id)
+    + '" onclick="locateSeat23(this.dataset.site23)">定位治所</button>' : '';
+  const children = Object.entries(districts).filter(([, row]) => row.parent === id);
+  const hierarchy = '<div class="atlas-seats23">' + (parentId ? atlasRecordButton23(parentId, '查上级 · ' + districts[parentId].name) : '')
+    + (children.length ? '<h3>已录下辖 (' + children.length + ')</h3>' : '')
+    + children.map(([key, row]) => atlasRecordButton23(key, row.name)).join('') + '</div>';
+  const holder = seat ? [
+    ['政治归属', esc(owner(seat.sovereign))], ['军事控制', esc(owner(seat.military))]
+  ] : [];
+  const seatLocation = seat ? seat.lat.toFixed(2) + '°N，' + seat.lon.toFixed(2) + '°E' : '未核定，暂不标图';
   panel(label, table([
-    ['分类', esc(seat.level)], ['州县隶属', esc(parent ?? district?.name ?? '无已核实上级')],
-    ['政治归属', esc(owner(seat.sovereign))], ['军事控制', esc(owner(seat.military))],
-    ['行政管理', esc(owner(district?.administrator))], ['定位可信度', esc(seat.confidence)],
-    ['治所坐标', seat.lat.toFixed(2) + '°N，' + seat.lon.toFixed(2) + '°E']
-  ]) + '<p class="muted">' + note + '</p>' + locate + parentButton + (source
+    ['分类', esc(seat?.level ?? district.level)], ['记载上级', esc(districts[parentId]?.name ?? '未录')],
+    ...(district?.area ? [['开局十道框架', esc(district.area)]] : []), ...holder,
+    ['行政管理', esc(owner(district?.administrator))], ['定位可信度', esc(seat?.confidence ?? district.confidence)],
+    ['治所坐标', seatLocation]
+  ]) + '<p class="muted">' + esc(note) + '</p>' + locate + hierarchy + (source
     ? '<p><a data-history-reference21 href="' + source[1] + '" target="_blank" rel="noopener noreferrer">'
       + esc(source[0]) + '</a></p>' : ''));
 }
@@ -84,11 +95,22 @@ function locateSeat23(id) {
   center211(...projectPair211([seat.lon, seat.lat]), seat.level === '县' ? 9 : 5);
 }
 
+function filterHistoricalAtlas23() {
+  const search = $('atlas-search23').value.trim();
+  for (const button of $('atlas-catalog23').querySelectorAll('button')) {
+    button.hidden = !button.textContent.includes(search);
+  }
+}
+
 function historyAtlasIndex23() {
   const scenario = TangScenarios23.get(S.scenario.id);
+  const {seats, districts} = S.world23;
+  const located = Object.entries(seats).map(([id, seat]) => atlasRecordButton23(id, districts[id]?.name ?? seat.name));
+  const unlocated = Object.entries(districts).filter(([id]) => !Object.hasOwn(seats, id))
+    .map(([id, row]) => atlasRecordButton23(id, row.name));
   panel('剧本地图资料', '<p>' + esc(scenario.name + ' · ' + S.scenario.dataVersion) + '</p><p class="muted">'
-    + esc(scenario.note) + ' 已收录治所与地理记名可查，未经核实的精细边界仍待补证。</p>'
-    + '<div class="atlas-seats23">' + Object.entries(S.world23.seats).map(([id, seat]) =>
-      '<button data-site23="' + esc(id) + '" onclick="openSeat23(this.dataset.site23)">'
-        + esc(S.world23.districts[id]?.name ?? seat.name) + '</button>').join('') + '</div>');
+    + esc(scenario.note) + ' 治所、县界与州县隶属分别核对。</p>'
+    + '<label class="atlas-search23">筛选地名 <input id="atlas-search23" oninput="filterHistoricalAtlas23()"></label>'
+    + '<div id="atlas-catalog23" class="atlas-seats23"><h3>地图治所 (' + located.length + ')</h3>' + located.join('')
+    + (unlocated.length ? '<h3>已录行政建制 (' + unlocated.length + ')</h3>' + unlocated.join('') : '') + '</div>');
 }

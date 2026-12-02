@@ -72,7 +72,7 @@ public final class MainActivity extends Activity {
     private static final Set<String> HISTORY_HOSTS = new HashSet<>(Arrays.asList(
             "zh.wikisource.org", "skqs.dazhishi.com", "www11.ihp.sinica.edu.tw",
             "jtyst.shaanxi.gov.cn", "tohoku-gakuin.repo.nii.ac.jp",
-            "lsx.jnu.edu.cn", "www.iranicaonline.org", "www.britannica.com"));
+            "lsx.jnu.edu.cn", "www.iranicaonline.org", "www.britannica.com", "dfz.shaanxi.gov.cn"));
     private static final int IMPORT_SAVE = 2;
     private static final int INSTALL_PERMISSION = 3;
     private static final int EXPORT_SAVE = 4;

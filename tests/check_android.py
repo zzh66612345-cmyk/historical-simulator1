@@ -166,3 +166,22 @@ print("PASS: Android WebView ran a national event, native exit saved and resumed
 if len(sys.argv) == 4:
     from check_resource_android import hot_update_check
     hot_update_check(Path(sys.argv[3]), adb, tap, control, PACKAGE, ACTIVITY)
+
+late_screenshot = os.getenv("HISTSIM_ANDROID_LATE_SCREENSHOT")
+if late_screenshot:
+    tap("帮助")
+    tap("菜单")
+    tap("确认")
+    tap("确认")
+    tap("开始游戏")
+    tap("大唐 · 开放")
+    tap("626年 · 武德九年")
+    tap("639年 · 贞观十三年")
+    tap("登基")
+    control("贞观十三年")
+    control("639年12月31日")
+    if test_map_input:
+        check_map_gestures(adb, PACKAGE, test_map_input)
+    with Path(late_screenshot).open("wb") as png:
+        subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=png, check=True)
+    print("PASS: opened the independent 639 scenario in the offline Android WebView.")

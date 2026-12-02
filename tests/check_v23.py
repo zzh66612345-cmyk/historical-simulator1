@@ -43,6 +43,37 @@ def run(browser, url):
     page.wait_for_function('navigator.serviceWorker.controller !== null')
     screenshots = Path(os.environ['HISTSIM_V23_SCREENSHOTS']) if os.getenv('HISTSIM_V23_SCREENSHOTS') else None
     shots(page, screenshots, 'tang-626')
+    page.locator('#map-coverage23').click()
+    page.locator('#atlas-search23').fill('好畤')
+    expect(page.locator('#atlas-catalog23 button:visible')).to_have_count(1)
+    button(page.locator('#panel'), '好畤县').click()
+    expect(page.locator('#panel')).to_contain_text('稷州')
+    expect(page.locator('#panel')).to_contain_text('未核定，暂不标图')
+    expect(button(page.locator('#panel'), '定位治所')).to_have_count(0)
+    button(page.locator('#panel'), '查上级 · 稷州').click()
+    expect(page.locator('#panel')).to_contain_text('已录下辖 (3)')
+    button(page, '×').click()
+    assert page.evaluate('''() => {
+      const previous = structuredClone(S);
+      previous.scenario.dataVersion = 'tang-sources-2026-12-02.1';
+      const {districts, seats} = previous.world23;
+      for (const key of Object.keys(districts)) if (!seats[key]) delete districts[key];
+      return Object.keys(readSave(JSON.stringify(previous)).world23.districts).length === 8;
+    }''')
+    assert page.evaluate("""() => {
+      const trial = structuredClone(S);
+      trial.date = '0627-05-31';
+      trial.events.forEach(event => { event.done = true; });
+      for (const rule of TangHistory22.records) {
+        if (rule.id !== 'ji-reform') trial.history22.statuses[rule.id] = {status: '测试已裁'};
+      }
+      govt.advance(trial, 'day');
+      const index = trial.events.findIndex(event => event.decision === 'ji-reform');
+      if (index < 0 || trial.world23.districts.wugong.parent !== 'ji') return false;
+      if (!govt.resolve(trial, index, true)) return false;
+      return trial.world23.districts.wugong.parent === 'yong' &&
+        S.world23.districts.wugong.parent === 'ji';
+    }""")
     # Recreate the untouched pre-V2.3 format and load it through the ordinary continue button.
     old = page.evaluate("""() => {
       const copy = structuredClone(S);
@@ -75,6 +106,7 @@ def run(browser, url):
     page.reload()
     start(page, 'tang-639')
     expect(page.locator('#date')).to_have_attribute('data-iso', '0639-12-31')
+    expect(page.locator('#era211')).to_have_text('贞观十三年')
     assert page.evaluate("""() => S.history22.system === 10 &&
         S.history22.statuses.circuits.status === '开局前已发生或已过时' &&
         S.foreign[7].active === false && S.people.find(p => p.name === '杜如晦').alive === false &&
@@ -82,6 +114,10 @@ def run(browser, url):
     assert page.evaluate("localStorage.getItem('historySimV1.tang-626')") == earlier
     assert page.evaluate("localStorage.getItem('historySimV1')") == old
 
+    page.locator('#map-coverage23').click()
+    button(page.locator('#panel'), '好畤县').click()
+    expect(page.locator('#panel')).to_contain_text('雍州')
+    expect(page.locator('#panel')).to_contain_text('关内道')
     page.locator('#map-coverage23').click()
     button(page.locator('#panel'), '琼山').click()
     expect(page.locator('#panel')).to_contain_text('崖州')

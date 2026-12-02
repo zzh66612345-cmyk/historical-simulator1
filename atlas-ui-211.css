@@ -891,3 +891,8 @@ and (max-height: 490px) {
 .atlas-seats23 { display: flex; flex-wrap: wrap; gap: .35rem; }
 
 .label211[onclick] { pointer-events: auto; cursor: pointer; }
+
+.atlas-seats23 h3 { width: 100%; margin-block: .4rem .2rem; }
+.atlas-search23 { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem; margin-block: .5rem; }
+.atlas-search23 input { width: min(100%, 14rem); }
+.atlas-seats23 [hidden] { display: none; }
