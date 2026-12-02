@@ -148,6 +148,7 @@ jobs:
     name: Test Android debug upgrade on emulator
     needs: [test-web, debug-apk]
     runs-on: ubuntu-24.04
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -164,12 +165,14 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
+        timeout-minutes: 14
         with:
           api-level: 35
           target: google_apis
           arch: x86_64
           profile: pixel_2
-          emulator-options: -no-window -no-snapshot -noaudio -no-boot-anim -camera-back none -gpu swiftshader -feature -Vulkan
+          emulator-boot-timeout: 180
+          emulator-options: -no-window -no-snapshot -noaudio -no-boot-anim -camera-back none -gpu off -feature -Vulkan
           disable-animations: true
           script: HISTSIM_ANDROID_MAP_INPUT=candidate/map-input.jar HISTSIM_ANDROID_SCREENSHOT=android-atlas-landscape.png python3 tests/check_android.py candidate/v21-debug.apk candidate/app-debug.apk candidate/resource-fixtures
       - uses: actions/upload-artifact@v4

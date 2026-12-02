@@ -92,9 +92,10 @@ def launch():
 # Launch both versions offline so a published update dialog cannot interrupt a test.
 adb("shell", "input", "keyevent", "KEYCODE_WAKEUP")
 adb("shell", "wm", "dismiss-keyguard")
-# Match the target handset aspect and logical viewport while limiting emulator framebuffer memory.
-adb("shell", "wm", "size", "720x1600")
-adb("shell", "wm", "density", "280")
+# Keep identical logical dimensions at lower pixel density for the software-rendered gesture test.
+test_map_input = os.getenv("HISTSIM_ANDROID_MAP_INPUT")
+adb("shell", "wm", "size", "540x1200" if test_map_input else "720x1600")
+adb("shell", "wm", "density", "210" if test_map_input else "280")
 adb("shell", "settings", "put", "secure", "immersive_mode_confirmations", "confirmed")
 adb("shell", "cmd", "connectivity", "airplane-mode", "enable")
 apks = [Path(arg) for arg in sys.argv[1:3]]
@@ -120,12 +121,13 @@ else:
     tap("大唐 · 开放")
     tap("登基")
 control("存档")
-if os.getenv("HISTSIM_ANDROID_MAP_INPUT"):
+if test_map_input:
     from check_map_android import check_map_gestures
     try:
-        check_map_gestures(adb, tap, PACKAGE, os.environ["HISTSIM_ANDROID_MAP_INPUT"])
+        check_map_gestures(adb, PACKAGE, test_map_input)
     except Exception:
-        print(subprocess.getoutput("adb logcat -d -t 160 AndroidRuntime:E chromium:E ActivityManager:W '*:S'"), flush=True)
+        subprocess.run(["adb", "logcat", "-d", "-t", "160", "AndroidRuntime:E", "chromium:E", "ActivityManager:W", "*:S"],
+                       timeout=12, check=False)
         with Path("android-test-failure.png").open("wb") as screenshot:
             subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=screenshot, timeout=10)
         raise

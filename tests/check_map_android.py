@@ -36,7 +36,7 @@ def webview(adb, package):
         adb("forward", "--remove", "tcp:" + port)
 
 
-def check_map_gestures(adb, tap, package, pinch_jar):
+def check_map_gestures(adb, package, pinch_jar):
     with webview(adb, package) as socket:
         command_id = 0
 
@@ -114,6 +114,20 @@ def check_map_gestures(adb, tap, package, pinch_jar):
         def physical(x, y):
             return str(round(x * ratio_x)), str(round(y * ratio_y))
 
+        def tap_control(label):
+            point = evaluate("""(() => {
+              const label = """ + json.dumps(label) + """;
+              for (const button of document.querySelectorAll('#map button')) {
+                if (button.getAttribute('aria-label') !== label && button.textContent.trim() !== label) continue;
+                const rect = button.getBoundingClientRect();
+                const x = (rect.left + rect.right) / 2, y = (rect.top + rect.bottom) / 2;
+                if (button.contains(document.elementFromPoint(x, y))) return [x, y];
+              }
+              return null;
+            })()""")
+            assert point, f"Map control {label} is obscured"
+            adb("shell", "input", "touchscreen", "tap", *physical(*point))
+
         def swipe(start, delta, minimum):
             x, y = start[:2]
             mx, my = delta
@@ -129,7 +143,7 @@ def check_map_gestures(adb, tap, package, pinch_jar):
             print(f"PASS: Android touchscreen swipe {delta} moved rendered SVG "
                   f"({before['x']:.1f}, {before['y']:.1f}) -> ({after['x']:.1f}, {after['y']:.1f})", flush=True)
 
-        tap("定位长安")
+        tap_control("定位长安")
         wait_for_view(lambda scale: scale > 2, "Initial map did not center")
         point = hit(True)
         assert point, "Could not find an exposed administrative area"
@@ -138,13 +152,13 @@ def check_map_gestures(adb, tap, package, pinch_jar):
         assert point
         swipe(point, (-72, -55), (56, 44))
 
-        tap("亚洲全图")
+        tap_control("亚洲全图")
         wait_for_view(lambda scale: scale == 1, "Asia overview did not open")
         point = hit(False)
         assert point
         swipe(point, (40, 28), (28, 19))
 
-        tap("定位长安")
+        tap_control("定位长安")
         wait_for_view(lambda scale: scale > 2, "Map did not return to Chang'an")
         point = hit(True)
         assert point, "Could not find an unselected administrative area"
@@ -169,4 +183,4 @@ def check_map_gestures(adb, tap, package, pinch_jar):
         assert before["region"] == after["region"], (before, after)
         print(f"PASS: Android touchscreen pinch changed rendered SVG scale "
               f"{before['zoom']:.3f} -> {after['zoom']:.3f} without selecting a district", flush=True)
-        tap("定位长安")
+        tap_control("定位长安")
