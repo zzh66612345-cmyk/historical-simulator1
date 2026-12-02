@@ -351,7 +351,8 @@ const TangSimulation = (() => {
     if (!isRecord(input) || !ORDER_TYPES.has(input.type)) return '请选择可依法执行的政务。';
     const value = input.value;
     const region = scope(state, input.region);
-    const foreign = Number.isInteger(input.faction) && state.foreign[input.faction];
+    const candidate = Number.isInteger(input.faction) && state.foreign[input.faction];
+    const foreign = candidate && candidate.active !== false ? candidate : null;
     const person = Number.isInteger(input.person) && state.people[input.person];
     const cost = {
       relief: 3000, training: 4500, registry: 1200, treaty: 800,
@@ -685,6 +686,7 @@ const TangSimulation = (() => {
     const sim = state.sim21;
     for (let i = 0; i < state.foreign.length; i++) {
       const nation = state.foreign[i], realm = nation.realm21;
+      if (nation.active === false) continue;
       const volatility = random(sim) - 0.5;
       const tax = Math.max(0, Math.round(nation.population * (0.0005 + realm.stability / 400000)));
       realm.trade = Math.round(tax * (0.23 + realm.council / 300));
@@ -717,7 +719,7 @@ const TangSimulation = (() => {
       const index = Math.floor(random(sim) * Math.max(1, group.length - 1));
       const a = group[index], b = group[index + 1];
       const left = state.foreign[a], right = state.foreign[b];
-      if (!left || !right || sim.wars.some(war => (war.a === a && war.b === b) || (war.b === a && war.a === b))) continue;
+      if (!left || !right || left.active === false || right.active === false || sim.wars.some(war => (war.a === a && war.b === b) || (war.b === a && war.a === b))) continue;
       const balance = (left.realm21.stability + right.realm21.stability) / 2;
       const affinity = bounded(finite(left.realm21.relations[b], 3) + (balance - 53) / 12
         - Math.abs(left.power - right.power) / 24, -100, 100);
@@ -733,6 +735,7 @@ const TangSimulation = (() => {
     }
     sim.wars = sim.wars.filter(war => {
       const left = state.foreign[war.a], right = state.foreign[war.b];
+      if (left.active === false || right.active === false) return false;
       war.months = natural(war.months) + 1;
       const leftCost = Math.max(1, Math.round(right.army * 0.018));
       const rightCost = Math.max(1, Math.round(left.army * 0.018));
@@ -745,6 +748,7 @@ const TangSimulation = (() => {
     for (const nation of state.foreign) nation.cash = nation.realm21.treasury;
     for (const index of state.wars) {
       const nation = state.foreign[index];
+      if (nation.active === false) continue;
       const border = state.regions[index === 3 ? 3 : index === 2 ? 6 : 0];
       const at = state.regions.indexOf(border);
       const defend = state.armies.filter(army => army.at === at && army.to === null)

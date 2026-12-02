@@ -1,0 +1,191 @@
+'use strict';
+
+const TangWorld23 = (() => {
+  const Scenarios = typeof module !== 'undefined' ? require('./scenarios-23.js') : TangScenarios23;
+  const geography = typeof module !== 'undefined' ? require('./assets/atlas-23/geography.js') : AsiaGeography23;
+  const idPattern = /^[a-z][a-z0-9-]{0,47}$/;
+  const own = (rows, id) => typeof id === 'string' && idPattern.test(id) && Object.hasOwn(rows, id);
+  const validTitle = name => typeof name === 'string' && name.trim().length > 0 && name.length <= 80;
+  const areaLevels = new Set(['都督府', '道', '州', '县']);
+  const tiers = [[1, '亚洲'], [2, '国家'], [4.5, '地方'], [8, '县城']];
+
+  function level(scale) {
+    return (tiers.findLast(([threshold]) => scale >= threshold) ?? tiers[0])[1];
+  }
+
+  function path(rings, project, closed = true) {
+    return rings.map(ring => ring.map((point, i) =>
+      (i ? 'L' : 'M') + project(point).map(value => value.toFixed(2)).join(',')).join('') + (closed ? 'Z' : '')).join('');
+  }
+
+  // Adjacent units must share an entire edge, not just meet at a corner or overlap in a bounding box.
+  function topology(units) {
+    const edges = new Map();
+    const neighbors = Object.create(null);
+    for (const [id, rings] of units) {
+      if (Object.hasOwn(neighbors, id)) throw new Error('地理单元编号重复');
+      neighbors[id] = new Set();
+      for (const ring of rings) {
+        if (ring.length < 4 || String(ring[0]) !== String(ring.at(-1))) throw new Error('地理环未闭合');
+        for (let i = 1; i < ring.length; i++) {
+          const from = ring[i - 1].join(','), to = ring[i].join(',');
+          if (from === to) continue;
+          const reverse = from > to;
+          const key = reverse ? to + '|' + from : from + '|' + to;
+          const entry = edges.get(key);
+          if (!entry) edges.set(key, [{id, reverse}]);
+          else if (entry.length > 1 || entry[0].id === id || entry[0].reverse === reverse) {
+            throw new Error('边界拓扑重叠');
+          } else {
+            entry.push({id, reverse});
+            neighbors[id].add(entry[0].id);
+            neighbors[entry[0].id].add(id);
+          }
+        }
+      }
+    }
+    return {edges, neighbors};
+  }
+
+  function contains(point, rings) {
+    const [x, y] = point;
+    let inside = false;
+    for (const ring of rings) {
+      for (let i = 1; i < ring.length; i++) {
+        const [a, b] = ring[i - 1], [c, d] = ring[i];
+        if ((b > y) !== (d > y) && x < (c - a) * (y - b) / (d - b) + a) inside = !inside;
+      }
+    }
+    return inside;
+  }
+
+  let landBounds;
+  function landAt(lon, lat) {
+    landBounds ??= geography.land.map(([id, rings]) => {
+      const bounds = [180, 90, -180, -90];
+      for (const [x, y] of rings[0]) {
+        bounds[0] = Math.min(bounds[0], x);
+        bounds[1] = Math.min(bounds[1], y);
+        bounds[2] = Math.max(bounds[2], x);
+        bounds[3] = Math.max(bounds[3], y);
+      }
+      return {id, rings, bounds};
+    });
+    return landBounds.find(({bounds: [west, south, east, north], rings}) =>
+      lon >= west && lon <= east && lat >= south && lat <= north && contains([lon, lat], rings))?.id ?? null;
+  }
+
+  function create(scenarioId) {
+    const nations = {tang: {name: '大唐', active: true, capital: 'yong'}};
+    const districts = {};
+    const seats = {};
+    const historical = Scenarios.seats(scenarioId);
+    for (const row of historical) {
+      const coordinates = {lon: row.lon, lat: row.lat, geographyId: landAt(row.lon, row.lat)};
+      const detail = {...coordinates, name: row.name, parent: row.parent, source: row.source, confidence: row.confidence};
+      const owner = {'大唐': 'tang', '梁师都': 'liang', '高昌': 'gao', '高句丽': 'goguryeo',
+        '百济': 'baekje', '新罗': 'silla'}[row.polity] ?? null;
+      if (owner && !own(nations, owner)) nations[owner] = {name: row.polity, active: true, capital: row.key};
+      if (areaLevels.has(row.level)) districts[row.key] = {...detail, level: row.level, administrator: owner};
+      seats[row.key] = {...detail, level: row.level, jurisdiction: districts[row.key] ? row.key : row.parent,
+        sovereign: owner, military: owner};
+    }
+    return {schema: 1, scenarioId, nations, districts, seats, log: []};
+  }
+
+  function valid(world, scenarioId) {
+    const record = value => value && typeof value === 'object' && !Array.isArray(value);
+    if (!record(world) || world.schema !== 1 || world.scenarioId !== scenarioId
+        || ![world.nations, world.districts, world.seats].every(record)
+        || !Array.isArray(world.log) || world.log.length > 512) return false;
+    const {nations, districts, seats} = world;
+    const active = id => id === null || own(nations, id) && nations[id].active;
+    for (const [id, nation] of Object.entries(nations)) {
+      if (!idPattern.test(id) || !record(nation) || !validTitle(nation.name) || typeof nation.active !== 'boolean'
+          || nation.capital !== null && !own(seats, nation.capital)) return false;
+    }
+    for (const [id, district] of Object.entries(districts)) {
+      if (!idPattern.test(id) || !record(district) || !validTitle(district.name) || !areaLevels.has(district.level)
+          || !active(district.administrator)) return false;
+      const seen = new Set([id]);
+      let parent = district.parent;
+      while (parent !== null) {
+        if (!own(districts, parent) || seen.has(parent) || !record(districts[parent])) return false;
+        seen.add(parent);
+        parent = districts[parent].parent;
+      }
+    }
+    for (const [id, seat] of Object.entries(seats)) {
+      if (!idPattern.test(id) || !record(seat) || !validTitle(seat.name) ||
+          !Number.isFinite(seat.lon) || !Number.isFinite(seat.lat) || Math.abs(seat.lon) > 180 || Math.abs(seat.lat) > 90
+          || !active(seat.sovereign) || !active(seat.military)
+          || seat.jurisdiction !== null && !own(districts, seat.jurisdiction)) return false;
+    }
+    return world.log.every(row => record(row) && typeof row.date === 'string' && typeof row.type === 'string'
+      && typeof row.target === 'string');
+  }
+
+  function init(state) {
+    if (state.scenario == null) state.scenario = {id: Scenarios.defaultId, dataVersion: Scenarios.dataVersion, migratedFrom: 'v2.2.1'};
+    state.world23 ??= create(state.scenario.id);
+    return state.world23;
+  }
+
+  function apply(state, order) {
+    const current = init(state);
+    if (!order || typeof order.type !== 'string') return false;
+    const draft = JSON.parse(JSON.stringify(current));
+    const {nations, districts, seats} = draft;
+    const {type, target, nation, name, parent, destination} = order;
+    const active = id => own(nations, id) && nations[id].active;
+    if (type === 'occupation' || type === 'cession' || type === 'return') {
+      if (!own(seats, target) || !active(nation)) return false;
+      const seat = seats[target];
+      if (type === 'occupation') seat.military = nation;
+      else if (type === 'return') seat.military = seat.sovereign;
+      else seat.sovereign = nation;
+    } else if (type === 'create-country') {
+      if (typeof target !== 'string' || !idPattern.test(target) || own(nations, target) || !validTitle(name)) return false;
+      nations[target] = {name, active: true, capital: null};
+    } else if (type === 'merge-country' || type === 'abolish-country') {
+      if (!active(target) || (type === 'merge-country' && (!active(destination) || target === destination))) return false;
+      const successor = type === 'merge-country' ? destination : null;
+      for (const seat of Object.values(seats)) {
+        if (seat.sovereign === target) seat.sovereign = successor;
+        if (seat.military === target) seat.military = successor;
+      }
+      for (const district of Object.values(districts)) {
+        if (district.administrator === target) district.administrator = successor;
+      }
+      nations[target].active = false;
+    } else if (type === 'create-district') {
+      if (typeof target !== 'string' || !idPattern.test(target) || own(districts, target)
+          || !validTitle(name) || !active(nation) || !areaLevels.has(order.level)) return false;
+      districts[target] = {name, level: order.level, parent: parent ?? null, administrator: nation,
+        source: null, confidence: '本局推演'};
+    } else if (type === 'reassign-seat') {
+      if (!own(seats, target) || !own(districts, destination)) return false;
+      seats[target].jurisdiction = destination;
+    } else {
+      if (!own(districts, target)) return false;
+      const district = districts[target];
+      if (type === 'rename-district' && validTitle(name)) district.name = name;
+      else if (type === 'reattach-district') district.parent = parent ?? null;
+      else if (type === 'appoint-administration' && active(nation)) district.administrator = nation;
+      else if (type === 'merge-district' && own(districts, destination) && target !== destination) {
+        for (const row of Object.values(districts)) if (row.parent === target) row.parent = destination;
+        for (const seat of Object.values(seats)) if (seat.jurisdiction === target) seat.jurisdiction = destination;
+        delete districts[target];
+      } else return false;
+    }
+    draft.log.push({date: state.date, type, target});
+    if (draft.log.length > 512) draft.log.shift();
+    if (!valid(draft, state.scenario.id)) return false;
+    state.world23 = draft;
+    return true;
+  }
+
+  return Object.freeze({geography, level, path, topology, landAt, create, valid, init, apply});
+})();
+
+if (typeof module !== 'undefined') module.exports = TangWorld23;

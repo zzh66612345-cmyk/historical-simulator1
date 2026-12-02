@@ -8,6 +8,7 @@ const upgradeLegacy = upgrade;
 upgrade = function () {
   upgradeLegacy();
   govt.initialize(S);
+  TangWorld23.init(S);
   for (const official of S.people) {
     if (!official.office21.ranked) {
       official.office21.grade = Math.max(1, officialRanks.find(([pattern]) => pattern.test(official.job))?.[1] ?? 9);
@@ -110,7 +111,7 @@ function regionOptions21() {
   return S.regions.map((region, i) => '<option value="' + i + '">' + esc(region.name + ' · ' + region.city) + '</option>').join('');
 }
 function factionOptions21() {
-  return S.foreign.map((nation, i) => '<option value="' + i + '">' + esc(nation.name) + '</option>').join('');
+  return S.foreign.map((nation, i) => nation.active === false ? '' : '<option value="' + i + '">' + esc(nation.name) + '</option>').join('');
 }
 
 function audience21(i) {
@@ -287,7 +288,7 @@ region = function (i) {
 
 const originalNation21 = nation;
 nation = function (i) {
-  if (moved) return;
+  if (moved || !S.foreign[i] || S.foreign[i].active === false) return;
   originalNation21(i);
   const state = S.foreign[i];
   const local = state.realm21;

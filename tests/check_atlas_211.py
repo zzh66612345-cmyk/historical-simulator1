@@ -62,7 +62,7 @@ def desktop(browser, url):
         expect(marker).to_have_css("display", "none" if baseline else "inline")
         field.set_checked(baseline)
         assert page.evaluate("(id) => S.sim21.view.layers[id]", layer) == baseline
-    expect(page.locator("#layers211 input")).to_have_count(5)
+    expect(page.locator("#layers211 input")).to_have_count(7)
 
     # Use controlled game-state fixtures to cover rare changes in occupation, disaster and marching.
     page.evaluate("""() => {
@@ -161,7 +161,7 @@ def oneplus(browser, url):
     cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
     page.wait_for_function("(before) => scale > before", arg=old_scale)
     page.get_by_role("checkbox", name="受灾范围").check()
-    page.wait_for_function("""() => JSON.parse(localStorage.historySimV1)?.sim21?.view?.layers?.disaster""")
+    page.wait_for_function("""() => JSON.parse(localStorage['historySimV1.tang-626'])?.sim21?.view?.layers?.disaster""")
     new_camera = page.evaluate("({scale, dx, dy})")
     page.reload()
     button(page, "继续游戏").tap()

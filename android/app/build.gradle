@@ -12,8 +12,8 @@ android {
         applicationId 'com.historical.simulator'
         minSdk 26
         targetSdk 34
-        versionCode 25
-        versionName '2.2.1'
+        versionCode 26
+        versionName '2.3'
     }
 
     sourceSets {
@@ -47,6 +47,7 @@ def syncSimulatorAssets = tasks.register('syncSimulatorAssets', Sync) {
                 'historical-626.js', 'simulation-21.js', 'map-21.js', 'governance-21.js', 'controls-21.js',
                 'court-ai-21.js', 'court-dialog-21.js', 'frontiers-211.js', 'atlas-ui-211.js', 'atlas-ui-211.css',
                 'state-22.js', 'history-22.js', 'works-22.js', 'court-22.js', 'interface-22.js',
+                'scenarios-23.js', 'world-23.js', 'atlas-23.js', 'assets/atlas-23/geography.js',
                 'assets/atlas-211/*', 'assets/court-211/*', 'assets/fonts/*'
     }
     into layout.buildDirectory.dir('generated/simulatorAssets')

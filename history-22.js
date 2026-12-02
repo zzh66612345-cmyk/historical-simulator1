@@ -3,6 +3,7 @@
 // 监察区划依据《旧唐书》卷三十八。当前经营州采用对应关系，其余州治在地图上标注。
 const TangHistory22 = (() => {
   const H = typeof module !== 'undefined' ? require('./historical-626.js') : TangHistory;
+  const World = typeof module !== 'undefined' ? require('./world-23.js') : TangWorld23;
   const ten = ['关内', '河南', '河东', '河北', '山南', '陇右', '淮南', '江南', '剑南', '岭南'];
   const fifteen = ['京畿', '都畿', '关内', '河南', '河东', '河北', '山南东', '山南西', '陇右', '淮南',
     '江南东', '江南西', '黔中', '剑南', '岭南'];
@@ -53,7 +54,16 @@ const TangHistory22 = (() => {
     if (!approve) return;
     if (id === 'circuits') history.system = 10;
     if (id === 'fifteen') history.system = 15;
-    if (id === 'shuofang') history.frontiers[7] = '唐';
+    if (id === 'shuofang') {
+      history.frontiers[7] = '唐';
+      if (state.world23?.nations.liang?.active && World.apply(state, {
+        type: 'merge-country', target: 'liang', destination: 'tang'
+      })) {
+        state.foreign[7].active = false;
+        state.wars = state.wars.filter(index => index !== 7);
+        state.sim21.treaties = state.sim21.treaties.filter(treaty => treaty.faction !== 7);
+      }
+    }
     if (id === 'xueyantuo') history.frontiers[8] = '自立';
     if (id === 'steppe' && (state.foreign[0].power < 65 || state.foreign[0].relation >= 0)) history.frontiers[0] = '羁縻';
   }

@@ -238,8 +238,8 @@ function tasks211() {
 
 function help211() {
   panel('游戏帮助', '<p>拖动或双指缩放地图。点击城池查看地方数据。点小地图移动视野。</p>' +
-    '<p>朝廷奏报可中断时间推进。地图的河海据公开地理数据制作，武德九年势力和州界为近似复原。</p>' +
-    '<div class="actions21"><button onclick="showSources21()">史料</button><button onclick="fullScreen()">全屏</button>' +
+    '<p>朝廷奏报可中断时间推进。自然地理采用公开矢量数据。两个剧本的治所来源、已核隶属与待考疆界可在「剧本地图资料」查阅。</p>' +
+    '<div class="actions21"><button onclick="showSources21()">史料</button><button onclick="historyAtlasIndex23()">剧本地图资料</button><button onclick="fullScreen()">全屏</button>' +
     '<button onclick="warPanel()">战事</button><button onclick="history()">史册</button>' +
     (preferences.advisor ? '<button onclick="showAdvisor()">军师</button>' : '') +
     '<button onclick="leaveGame()">菜单</button><button onclick="quit()">退出</button></div>');
