@@ -399,12 +399,11 @@ transform = function () {
     const position = gesture?.position ?? positionRect211();
     if (!position) return;
     world211.setAttribute('transform', 'translate(' + dx + ' ' + dy + ') scale(' + scale + ')');
+    if (gesture) return;
     const visible = visibleRect211(position);
     syncMinimap211(visible);
-    if (!gesture) {
-      syncTiles211(visible);
-      arrangeMapLabels211(position);
-    }
+    syncTiles211(visible);
+    arrangeMapLabels211(position);
   });
 };
 
