@@ -175,7 +175,7 @@ if late_screenshot:
     tap("确认")
     tap("开始游戏")
     tap("大唐 · 开放")
-    tap("626年 · 武德九年")
+    tap("选择历史年份")
     tap("639年 · 贞观十三年")
     tap("登基")
     control("贞观十三年")

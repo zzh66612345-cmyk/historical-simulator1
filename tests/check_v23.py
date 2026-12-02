@@ -10,6 +10,7 @@ from check_web import button, choose, server
 
 def start(page, scenario):
     button(page, '开始游戏').click()
+    expect(button(page, '选择历史年份')).to_be_visible()
     choose(page, '[data-select="scenario-year23"]',
            {'tang-626': '626年 · 武德九年', 'tang-639': '639年 · 贞观十三年'}[scenario])
     button(page, '登基').click()
