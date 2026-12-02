@@ -43,7 +43,8 @@ function updateGeography23() {
 
 function historicalMarks23() {
   const sites = Object.entries(S.world23.seats);
-  return sites.filter(([key]) => key !== 'yong').map(([id, seat]) => {
+  const existingMarks = new Set(TangHistory.places.map((_, index) => TangScenarios23.seatForPlace(index)));
+  return sites.filter(([key]) => !existingMarks.has(key)).map(([id, seat]) => {
     const label = S.world23.districts[id]?.name ?? seat.name;
     const county = seat.level === '县';
     const country = ['国都', '割据政权治所'].includes(seat.level);
@@ -60,6 +61,11 @@ function historicalMarks23() {
 
 function atlasRecordButton23(id, name) {
   return '<button data-site23="' + esc(id) + '" onclick="openSeat23(this.dataset.site23)">' + esc(name) + '</button>';
+}
+
+function historicalDivisionLink23(place) {
+  const id = TangScenarios23.seatForPlace(place);
+  return id && Object.hasOwn(S.world23.districts, id) ? atlasRecordButton23(id, '查州县名录') : '';
 }
 
 function openSeat23(id) {

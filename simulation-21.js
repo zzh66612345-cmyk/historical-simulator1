@@ -854,7 +854,8 @@ const TangSimulation = (() => {
       sim.royal -= sim.levyArrears;
       sim.levyArrears = 0;
     }
-    if (History.records.some(entry => entry.id === event.decision)) History.action(state, event.decision, approve);
+    if (History.records.some(entry => entry.id === event.decision)
+        && !History.action(state, event.decision, approve)) return false;
     event.done = true;
     A.end(state, accounting, event.title);
     archive(state, '裁决', event.title, approve ? '批准议案。' : '交有司另议或改用备御方案。');

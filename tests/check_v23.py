@@ -59,11 +59,37 @@ def run(browser, url):
     button(page, '×').click()
     assert page.evaluate('''() => {
       const previous = structuredClone(S);
-      previous.scenario.dataVersion = 'tang-sources-2026-12-02.1';
+      previous.scenario.dataVersion = 'tang-sources-2026-12-02.2';
       const {districts, seats} = previous.world23;
+      const newSources = new Set(['youzhou', 'bingzhou', 'luozhou', 'puzhou']);
+      for (const [key, row] of Object.entries(districts)) if (newSources.has(row.source)) delete districts[key];
+      for (const [key, row] of Object.entries(seats)) if (newSources.has(row.source)) delete seats[key];
+      const loaded = readSave(JSON.stringify(previous));
+      TangWorld23.init(loaded);
+      if (Object.keys(loaded.world23.districts).length !== 29 || loaded.world23.districts.you) return false;
       for (const key of Object.keys(districts)) if (!seats[key]) delete districts[key];
+      previous.scenario.dataVersion = 'tang-sources-2026-12-02.1';
       return Object.keys(readSave(JSON.stringify(previous)).world23.districts).length === 8;
     }''')
+    page.evaluate('region(3)')
+    button(page.locator('#panel'), '查州县名录').click()
+    expect(page.locator('#panel h2')).to_have_text('幽州')
+    expect(button(page.locator('#panel'), '潞县')).to_have_count(0)
+    button(page, '×').click()
+    assert page.evaluate("""() => {
+      const alternate = structuredClone(S);
+      alternate.date = '0627-06-30';
+      alternate.events.forEach(event => { event.done = true; });
+      for (const rule of TangHistory22.records) {
+        if (rule.id !== 'you-reform') alternate.history22.statuses[rule.id] = {status: '测试已裁'};
+      }
+      govt.advance(alternate, 'day');
+      const index = alternate.events.findIndex(event => event.decision === 'you-reform');
+      if (index < 0 || !govt.resolve(alternate, index, true)) return false;
+      const after = readSave(JSON.stringify(alternate)).world23;
+      return after.districts['lu-you'].parent === 'you' && !after.districts.beiyi &&
+        S.world23.districts['lu-you'].parent === 'xuan-you';
+    }""")
     assert page.evaluate("""() => {
       const trial = structuredClone(S);
       trial.date = '0627-05-31';
@@ -112,6 +138,14 @@ def run(browser, url):
     expect(page.locator('#date')).to_have_attribute('data-iso', '0639-12-31')
     expect(page.locator('#era211')).to_have_text('贞观十三年')
     expect(page.locator('#map-caption23')).to_contain_text('639年剧本')
+    page.evaluate('region(3)')
+    button(page.locator('#panel'), '查州县名录').click()
+    expect(page.locator('#panel')).to_contain_text('河北道')
+    button(page.locator('#panel'), '潞县').click()
+    expect(button(page.locator('#panel'), '查上级 · 幽州')).to_be_visible()
+    if screenshots:
+        page.screenshot(path=str(screenshots / 'tang-639-lu-county.png'), animations='disabled')
+    button(page, '×').click()
     assert page.evaluate("""() => S.history22.system === 10 &&
         S.history22.statuses.circuits.status === '开局前已发生或已过时' &&
         S.foreign[7].active === false && S.people.find(p => p.name === '杜如晦').alive === false &&

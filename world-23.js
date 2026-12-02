@@ -134,11 +134,9 @@ const TangWorld23 = (() => {
     return state.world23;
   }
 
-  function apply(state, order) {
-    const current = init(state);
+  function applyOrder(world, order) {
     if (!order || typeof order.type !== 'string') return false;
-    const draft = JSON.parse(JSON.stringify(current));
-    const {nations, districts, seats} = draft;
+    const {nations, districts, seats} = world;
     const {type, target, nation, name, parent, destination} = order;
     const active = id => own(nations, id) && nations[id].active;
     if (type === 'occupation' || type === 'cession' || type === 'return') {
@@ -165,7 +163,7 @@ const TangWorld23 = (() => {
       if (typeof target !== 'string' || !idPattern.test(target) || own(districts, target)
           || !validTitle(name) || !active(nation) || !areaLevels.has(order.level)) return false;
       districts[target] = {name, level: order.level, parent: parent ?? null, administrator: nation,
-        source: null, confidence: '本局推演'};
+        source: Object.hasOwn(Scenarios.sources, order.source) ? order.source : null, confidence: '本局推演'};
     } else if (type === 'reassign-seat') {
       if (!own(seats, target) || !own(districts, destination)) return false;
       seats[target].jurisdiction = destination;
@@ -175,20 +173,47 @@ const TangWorld23 = (() => {
       if (type === 'rename-district' && validTitle(name)) district.name = name;
       else if (type === 'reattach-district') district.parent = parent ?? null;
       else if (type === 'appoint-administration' && active(nation)) district.administrator = nation;
-      else if (type === 'merge-district' && own(districts, destination) && target !== destination) {
+      else if (type === 'abolish-district') {
+        if (Object.values(districts).some(row => row.parent === target)
+            || Object.values(seats).some(seat => seat.jurisdiction === target)) return false;
+        delete districts[target];
+      } else if (type === 'merge-district' && own(districts, destination) && target !== destination) {
         for (const row of Object.values(districts)) if (row.parent === target) row.parent = destination;
         for (const seat of Object.values(seats)) if (seat.jurisdiction === target) seat.jurisdiction = destination;
         delete districts[target];
       } else return false;
     }
-    draft.log.push({date: state.date, type, target});
-    if (draft.log.length > 512) draft.log.shift();
-    if (!valid(draft, state.scenario.id)) return false;
+    return true;
+  }
+
+  function draftReform(world, date, orders) {
+    if (!world || !Array.isArray(orders) || orders.length === 0) return null;
+    const draft = JSON.parse(JSON.stringify(world));
+    for (const order of orders) {
+      if (!applyOrder(draft, order)) return null;
+      draft.log.push({date, type: order.type, target: order.target});
+    }
+    draft.log = draft.log.slice(-512);
+    return valid(draft, world.scenarioId) ? draft : null;
+  }
+
+  function applyBatch(state, orders) {
+    const draft = draftReform(state.world23, state.date, orders);
+    if (!draft) return false;
     state.world23 = draft;
     return true;
   }
 
-  return Object.freeze({geography, level, path, topology, landAt, create, valid, init, apply});
+  function apply(state, order) {
+    init(state);
+    return applyBatch(state, [order]);
+  }
+
+  function canApply(state, orders) {
+    return Boolean(draftReform(state.world23, state.date, orders));
+  }
+
+  return Object.freeze({geography, level, path, topology, landAt, create, valid, init, apply, applyBatch, canApply});
 })();
 
 if (typeof module !== 'undefined') module.exports = TangWorld23;

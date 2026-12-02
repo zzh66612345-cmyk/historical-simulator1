@@ -163,8 +163,13 @@ function selectRegion211(i) {
 }
 const detailRegion211 = region;
 region = function (i) {
-  if (!moved && selectedArmy === null && S.regions[i]) selectRegion211(i);
+  const showDistrict = !moved && selectedArmy === null && S.regions[i];
+  if (showDistrict) selectRegion211(i);
   detailRegion211(i);
+  if (showDistrict && !$('panel').hidden) {
+    const link = historicalDivisionLink23(i);
+    if (link) $('panel').insertAdjacentHTML('beforeend', '<div class="actions21">' + link + '</div>');
+  }
 };
 
 const gameRefresh211 = refresh;

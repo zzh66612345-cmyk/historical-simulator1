@@ -105,3 +105,85 @@ test('new historical orders alter the recorded hierarchy only after approval', (
   assert.equal(state.world23.log.at(-1).type, 'merge-district');
   assert.ok(World.valid(state.world23, id));
 });
+
+test('Hebei, Hedong and Henan rosters have date-specific names and county memberships', () => {
+  const early = World.create('tang-626');
+  const late = World.create('tang-639');
+  assert.equal(early.districts['gui-you'].name, '北燕州');
+  assert.equal(late.districts['gui-you'].name, '妫州');
+  assert.equal(early.districts['lu-you'].parent, 'xuan-you');
+  assert.equal(late.districts['lu-you'].parent, 'you');
+  assert.equal(late.districts['guan-you'].parent, 'you');
+  assert.equal(late.districts['wuzhong-xuan'], undefined);
+  assert.equal(early.districts['shiai-bing'].parent, 'shou-bing');
+  assert.equal(late.districts['shiai-bing'].parent, 'bing');
+  assert.equal(late.districts['sangquan-pu'].parent, 'pu');
+  assert.equal(early.districts['xinan-luo'].parent, 'gu-luo');
+  assert.equal(late.districts['xinan-luo'].parent, 'luo');
+  assert.equal(early.districts['yangcheng-luo'].parent, 'song-luo');
+  assert.equal(late.districts['yangcheng-luo'].parent, 'luo');
+  assert.equal(early.districts.you.area, null);
+  assert.equal(late.districts.you.area, '河北道');
+  assert.equal(late.districts['guiyi-you'].parent, 'you');
+  for (const key of ['bing', 'you', 'luo', 'pu']) assert.ok(late.seats[key].geographyId);
+  assert.equal(late.seats['liangxiang-you'], undefined);
+});
+
+test('Youzhou and Shouzhou decisions can diverge and restore a documented county', () => {
+  const History = require('../history-22.js');
+  const id = 'tang-626';
+  const state = {date: '0627-07-01', scenario: {id}, world23: World.create(id), history22: {statuses: {}}, foreign: []};
+  const record = key => History.records.find(row => row.id === key);
+  const commit = (key, approve) => History.action(state, key, approve);
+  const inspect = key => History.evaluate(state, record(key));
+
+  assert.equal(inspect('you-reform'), '按期呈报');
+  assert.equal(commit('you-reform', true), true);
+  for (const key of ['xuan-you', 'beiyi', 'linju-xuan', 'wuzhong-xuan', 'guiyi-you']) assert.equal(state.world23.districts[key], undefined);
+  for (const key of ['lu-you', 'yuyang-you', 'guan-you']) assert.equal(state.world23.districts[key].parent, 'you');
+  state.date = '0634-06-01';
+  assert.equal(inspect('shou-reform'), '按期呈报');
+  assert.equal(commit('shou-reform', false), true);
+  assert.equal(state.world23.districts['yu-bing'].parent, 'shou-bing');
+  assert.equal(inspect('shou-reform'), null);
+  state.date = '0634-07-01';
+  assert.equal(inspect('guiyi-restore'), '按期呈报');
+  assert.equal(commit('guiyi-restore', true), true);
+  assert.equal(state.world23.districts['guiyi-you'].parent, 'you');
+  assert.equal(state.world23.districts['guiyi-you'].source, 'youzhou');
+  assert.ok(World.valid(state.world23, id));
+
+  const alternative = {...state, history22: {statuses: {}}, world23: World.create(id)};
+  assert.equal(History.evaluate(alternative, record('guiyi-restore')), '本局分歧');
+  assert.equal(alternative.world23.districts['guiyi-you'].parent, 'beiyi');
+  assert.equal(History.action(alternative, 'shou-reform', true), true);
+  for (const key of ['shouyang-bing', 'yu-bing', 'leping-bing', 'shiai-bing']) {
+    assert.equal(alternative.world23.districts[key].parent, 'bing');
+  }
+});
+
+test('a change midway through a regional reform leaves the entire administration unchanged', () => {
+  const History = require('../history-22.js');
+  const id = 'tang-626';
+  const state = {date: '0627-07-01', scenario: {id}, world23: World.create(id), history22: {statuses: {}}, foreign: []};
+  const reform = History.records.find(row => row.id === 'you-reform');
+  assert.equal(History.evaluate(state, reform), '按期呈报');
+  // A decision that changes the third target while this proposal is open invalidates the batch.
+  assert.equal(World.apply(state, {type: 'abolish-district', target: 'guiyi-you'}), true);
+  const world = state.world23;
+  assert.equal(History.action(state, reform.id, true), false);
+  assert.equal(state.world23, world);
+  assert.equal(state.world23.districts['linju-xuan'].parent, 'xuan-you');
+  assert.equal(state.history22.statuses[reform.id], undefined);
+});
+
+test('historical administration proposals respect political divergence', () => {
+  const History = require('../history-22.js');
+  const id = 'tang-626';
+  const state = {date: '0627-07-01', scenario: {id}, world23: World.create(id), history22: {statuses: {}}, foreign: []};
+  const reform = History.records.find(row => row.id === 'you-reform');
+  assert.equal(World.apply(state, {type: 'appoint-administration', target: 'lu-you', nation: 'liang'}), true);
+  assert.equal(History.evaluate(state, reform), '本局分歧');
+  assert.equal(History.action(state, reform.id, true), false);
+  assert.equal(state.world23.districts['lu-you'].administrator, 'liang');
+});

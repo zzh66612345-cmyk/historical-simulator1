@@ -2,9 +2,13 @@
 
 const TangScenarios23 = (() => {
   const H = typeof module !== 'undefined' ? require('./historical-626.js') : TangHistory;
-  const dataVersion = 'tang-sources-2026-12-02.2';
-  const readableVersions = new Set(['tang-sources-2026-12-02.1', dataVersion]);
+  const dataVersion = 'tang-sources-2026-12-02.3';
+  const readableVersions = new Set(['tang-sources-2026-12-02.1', 'tang-sources-2026-12-02.2', dataVersion]);
   const sources = {
+    youzhou: ['《旧唐书》卷三十九，幽州、涿州、蓟州、檀州、妫州条', 'https://zh.wikisource.org/wiki/舊唐書/卷39#幽州'],
+    bingzhou: ['《旧唐书》卷三十九，北京太原府、代州及汾州条', 'https://zh.wikisource.org/wiki/舊唐書/卷39#北京'],
+    puzhou: ['《旧唐书》卷三十九，河中府条', 'https://zh.wikisource.org/wiki/舊唐書/卷39#河中府'],
+    luozhou: ['《旧唐书》卷三十八，东都河南府条', 'https://zh.wikisource.org/wiki/舊唐書/卷38#河南府'],
     wugong: ['正德《武功县志》卷一，武德稷州及贞观归雍州', 'https://zh.wikisource.org/wiki/武功縣志_(四庫全書本)/卷1'],
     changanPlaces: ['宋敏求《长安志》卷十七，栎阳条', 'https://zh.wikisource.org/zh-hans/長安志_(四庫全書本)/卷17'],
     qianzhou: ['陕西地方志《乾县志》，好畤县沿革', 'https://dfz.shaanxi.gov.cn/zslm/fzzlk/xbsxsxz/xbsxz/xys_16200/201405/P020240923608886808323.pdf#page=65'],
@@ -34,8 +38,11 @@ const TangScenarios23 = (() => {
       note: '岁末为模拟起点。史料可核实统计年份，无法确认该统计对应的具体日期。十道为地理及监察框架。',
       circuits: 10, archives: [
         ['0627', '贞观改元及分十道', '按山川形势分十道，州县继续承担地方行政。', 'geography'],
+        ['0627', '幽州接收玄州、北义州部分旧县', '废玄州、北义州，潞、渔阳、固安转属幽州。已录被省县与旧州分别记载。', 'youzhou'],
         ['0628', '梁师都政权终结', '朔方归唐，相应旧政权从现存势力中移除。', 'northern'],
         ['0630', '颉利汗廷瓦解', '突厥部众此后有内附、分散与转投诸部等不同去向。', 'northern'],
+        ['0634', '受州四县并入并州', '撤受州，寿阳、盂、乐平、石艾入并州。', 'bingzhou'],
+        ['0634', '归义县恢复', '幽州复置归义县。', 'youzhou'],
         ['0635', '唐军征吐谷浑', '战后保留吐谷浑自身王统，朝贡及册命关系不等于唐州县。', 'reign'],
         ['0639', '结社率之变与思摩册命', '思摩受立为可汗，受立与部众渡河的时间应分别处理。', 'reign'],
         ['0639', '海南琼州并入崖州', '史载贞观十三年废琼州，其县属崖州。具体月日待考。', 'hainan']
@@ -159,16 +166,100 @@ const TangScenarios23 = (() => {
     ['silla', '金城', '国都', 129.22, 35.84, 'east', '新罗', null]
   ];
 
+  // Reuse the atlas' approximate prefectural seats. County boundaries and unlocated
+  // historic county centres remain separate from these reference points.
+  const regionalSites = [
+    ['bing', 2, 'bingzhou', '河东道', '治所沿用晋阳附近参考点。开元年间方改称太原府。'],
+    ['you', 3, 'youzhou', '河北道', '治蓟县，参考点为今北京西南部分旧城区。'],
+    ['luo', 4, 'luozhou', '河南道', '以洛阳附近为治所参考点。开局州名采用洛州。'],
+    ['pu', 16, 'puzhou', '河东道', '武德三年州治由桑泉移至河东县。参考点取蒲坂附近。']
+  ];
+  function seatForPlace(place) {
+    if (place === 1) return 'yong';
+    return regionalSites.find(([, index]) => index === place)?.[0];
+  }
+
   function seats(id) {
     const {year} = get(id);
     const selected = seatBase.filter(row => year >= (row[8] ?? 0) && year <= (row[9] ?? Infinity));
     const ids = new Set(selected.map(row => row[0]));
-    return selected.map(([key, name, level, lon, lat, source, polity, parent]) => ({
+    const dated = selected.map(([key, name, level, lon, lat, source, polity, parent]) => ({
       key, name, level, lon, lat, source, polity, parent: ids.has(parent) ? parent : null,
       confidence: ['hainan', 'taiwan', 'qiongshan'].includes(key) ? '待考或推定' : '治所约定位',
       note: key === 'qiongshan' ? '按《旧唐书》崖州条取贞观十三年岁末琼州并入崖州。其他记载对设州、设县及归并时间有异。' : null
     }));
+    return dated.concat(regionalSites.map(([key, index, source, , note]) => {
+      const {name, lon, lat} = H.places[index];
+      return {key, name, level: '州', lon, lat, source, polity: '大唐', parent: null, confidence: '治所约定位', note};
+    }));
   }
+
+  const recordedRegions = [
+    ['河北道', 'youzhou', [
+      ['xuan-you', '玄州', '州', null, undefined, '武德二年自潞县析置，贞观元年废。'],
+      ['beiyi', '北义州', '州', null, undefined, '武德年间置于归义，贞观元年撤州，固安转属幽州。'],
+      ['tan-you', '檀州', '州', null, null, '武德元年由安乐郡改置。'],
+      ['gui-you', year => year === 626 ? '北燕州' : '妫州', '州', null, null, '治怀戎。贞观八年更名妫州。'],
+      ['ji-you', '蓟县', '县', 'you', 'you', '幽州治所。'],
+      ['liangxiang-you', '良乡县', '县', 'you', 'you', '武德初已见于幽州属县。'],
+      ['changping-you', '昌平县', '县', 'you', 'you', '武德初已见于幽州属县。'],
+      ['yongnu-you', '雍奴县', '县', 'you', 'you', '武德初已见于幽州属县，天宝以前使用雍奴旧名。'],
+      ['fanyang-you', '范阳县', '县', 'you', 'you', '武德七年涿县改名范阳县。'],
+      ['lu-you', '潞县', '县', 'xuan-you', 'you', '武德二年属玄州，贞观元年归幽州。'],
+      ['yuyang-you', '渔阳县', '县', 'xuan-you', 'you', '武德二年属玄州，贞观元年归幽州。'],
+      ['linju-xuan', '临泃县', '县', 'xuan-you', undefined, '武德设县，贞观元年随撤玄州而省。'],
+      ['wuzhong-xuan', '无终县', '县', 'xuan-you', undefined, '武德自渔阳析置，贞观元年省入渔阳。'],
+      ['guan-you', '固安县', '县', 'beiyi', 'you', '武德属北义州，贞观元年州废后归幽州，并迁治。'],
+      ['guiyi-you', '归义县', '县', 'beiyi', 'you', '贞观元年与北义州同省，八年复置归幽州。'],
+      ['miyun-tan', '密云县', '县', 'tan-you', 'tan-you', '檀州治所。'],
+      ['yanle-tan', '燕乐县', '县', 'tan-you', 'tan-you', '原随安乐郡，唐初属檀州。'],
+      ['huairong-gui', '怀戎县', '县', 'gui-you', 'gui-you', '北燕州及改名后的妫州治所。']
+    ]],
+    ['河东道', 'bingzhou', [
+      ['shou-bing', '受州', '州', null, undefined, '武德三年置于盂县，六年移治寿阳。贞观八年废。'],
+      ['fen-bing', '汾州', '州', null, null, '文水在武德末归汾州，贞观初归并州。'],
+      ['dai-bing', '代州', '州', null, null, '武德元年以原雁门郡置代州。'],
+      ['jin-yang', '晋阳县', '县', 'bing', 'bing', '隋移治州城，并州所辖。'],
+      ['tai-yuan', '太原县', '县', 'bing', 'bing', '隋于晋阳故城附近置县，并州治所。'],
+      ['yuci-bing', '榆次县', '县', 'bing', 'bing', '武德初已见于并州属县。'],
+      ['taigu-bing', '太谷县', '县', 'bing', 'bing', '武德六年太州撤销后归并州。'],
+      ['qi-bing', '祁县', '县', 'bing', 'bing', '武德六年太州撤销后归并州。'],
+      ['yangqu-bing', '阳曲县', '县', 'bing', 'bing', '武德七年废阳直，改汾阳为阳曲。'],
+      ['jiao-bing', '交城县', '县', 'bing', 'bing', '隋析晋阳置，武德初见于并州。'],
+      ['qingyuan-bing', '清源县', '县', 'bing', 'bing', '隋于梗阳旧城置县，唐初地理志记为并州属县。'],
+      ['wenshui-bing', '文水县', '县', 'fen-bing', 'bing', '武德七年归汾州，贞观初再归并州。'],
+      ['shouyang-bing', '寿阳县', '县', 'shou-bing', 'bing', '武德六年迁受州治于此，贞观八年归并州。'],
+      ['yu-bing', '盂县', '县', 'shou-bing', 'bing', '武德三年置受州，贞观八年州废后归并州。'],
+      ['leping-bing', '乐平县', '县', 'shou-bing', 'bing', '武德六年由辽州转入受州，贞观八年再归并州。'],
+      ['shiai-bing', '石艾县', '县', 'shou-bing', 'bing', '武德六年属受州，贞观八年入并州。'],
+      ['yanmen-dai', '雁门县', '县', 'dai-bing', 'dai-bing', '代州置州时所领。'],
+      ['fanzhi-dai', '繁畤县', '县', 'dai-bing', 'dai-bing', '代州置州时所领。'],
+      ['guo-dai', '崞县', '县', 'dai-bing', 'dai-bing', '代州置州时所领。'],
+      ['wutai-dai', '五台县', '县', 'dai-bing', 'dai-bing', '代州置州时所领。']
+    ]],
+    ['河东道', 'puzhou', [
+      ['hedong-pu', '河东县', '县', 'pu', 'pu', '武德三年成为蒲州治所。'],
+      ['sangquan-pu', '桑泉县', '县', 'pu', 'pu', '蒲州旧治。天宝年间方改临晋。'],
+      ['yishi-pu', '猗氏县', '县', 'pu', 'pu', '武德元年置蒲州时所领。'],
+      ['yuxiang-pu', '虞乡县', '县', 'pu', 'pu', '唐初蒲州所置，与虞州解县分别记载。']
+    ]],
+    ['河南道', 'luozhou', [
+      ['luoyang-luo', '洛阳县', '县', 'luo', 'luo', '武德、贞观年间洛州所辖。'],
+      ['henan-luo', '河南县', '县', 'luo', 'luo', '武德、贞观年间洛州所辖。'],
+      ['yanshi-luo', '偃师县', '县', 'luo', 'luo', '隋旧县，唐初属洛州。'],
+      ['gong-luo', '巩县', '县', 'luo', 'luo', '隋旧县，唐初属洛州。'],
+      ['goushi-luo', '缑氏县', '县', 'luo', 'luo', '撤县年份有贞观元年与十八年两种记载。本剧本采用十八年说。'],
+      ['luhun-luo', '陆浑县', '县', 'luo', 'luo', '隋旧县，唐初洛州所辖。'],
+      ['yique-luo', '伊阙县', '县', 'luo', 'luo', '隋旧县，唐初洛州所辖。'],
+      ['song-luo', '嵩州', '州', null, undefined, '武德四年置嵩州，治阳城。贞观三年省。'],
+      ['yangcheng-luo', '阳城县', '县', 'song-luo', 'luo', '嵩州治所。贞观三年州废后归洛州。'],
+      ['songyang-luo', '嵩阳县', '县', 'song-luo', 'luo', '贞观三年由嵩州转属洛州。'],
+      ['gu-luo', '穀州', '州', null, null, '武德元年改新安郡为穀州，后来曾数次迁治。'],
+      ['xiong-luo', '熊州', '州', null, undefined, '武德元年由宜阳郡改置。贞观元年省。'],
+      ['xinan-luo', '新安县', '县', 'gu-luo', 'luo', '武德初隶穀州，贞观元年归洛州。'],
+      ['shouan-luo', '寿安县', '县', 'xiong-luo', 'luo', '武德属熊州。归洛州的具体时间，地理志州条、县条记载有异。']
+    ]]
+  ];
 
   // A documented jurisdiction does not acquire a geographic point until its seat can be located.
   // undefined means absent in that opening snapshot; null means a recorded unit without a confirmed parent.
@@ -200,11 +291,14 @@ const TangScenarios23 = (() => {
       ['hainan-fuluo', '富罗县', '县', 'hainan', 'dan', 'dan', '见于武德五年儋州领县。'],
       ['hainan-wanan', '万安县', '县', 'tables', undefined, 'ya', '此处采用贞观十三年废琼州归崖州的记法。其早期沿革仍待对勘。']
     ];
-    return rows.flatMap(([key, name, level, source, first, later, note]) => {
+    const previous = rows.map(([key, name, level, source, first, later, note]) =>
+      [key, name, level, source, first, later, note, key.startsWith('hainan-') ? '岭南道' : '关内道']);
+    const regional = recordedRegions.flatMap(([area, source, records]) => records.map(([key, name, level, first, later, note]) =>
+      [key, name, level, source, first, later, note, area]));
+    return previous.concat(regional).flatMap(([key, name, level, source, first, later, note, area]) => {
       const parent = earlier ? first : later;
       if (parent === undefined) return [];
-      const area = earlier ? null : key.startsWith('hainan-') ? '岭南道' : '关内道';
-      return [{key, name, level, source, parent, area, note}];
+      return [{key, name: typeof name === 'function' ? name(year) : name, level, source, parent, area: earlier ? null : area, note}];
     });
   }
 
@@ -212,11 +306,11 @@ const TangScenarios23 = (() => {
     if (get(id).year !== 639) return null;
     if (['yong', 'changan', 'wannian', 'xia'].includes(key)) return '关内道';
     if (['hainan', 'ya', 'dan', 'zhen', 'qiongshan', 'yilun', 'ningyuan'].includes(key)) return '岭南道';
-    return null;
+    return regionalSites.find(([id]) => id === key)?.[3] ?? null;
   }
 
   return Object.freeze({get, scenarios, defaultId, dataVersion, sources: Object.freeze({...H.sources, ...sources}),
-    opening, finalizeOpening, valid, seats, divisions, areaOf});
+    opening, finalizeOpening, valid, seats, divisions, areaOf, seatForPlace});
 })();
 
 if (typeof module !== 'undefined') module.exports = TangScenarios23;

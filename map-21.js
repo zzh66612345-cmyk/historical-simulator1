@@ -766,7 +766,8 @@ function siteInfo21(i) {
   const site = TangHistory.places[i];
   panel(site.name, table([['州治或节点', esc(site.seat)], ['地理', esc(site.terrain)],
     ['经纬度参考', site.lon + '，' + site.lat]]) + '<p class="muted">' + esc(TangHistory.siteNotes[i] ||
-    '地名见史籍，点位取今地换算。疆域为推定。') + '</p><button onclick="showSources21()">查看史料</button>');
+    '地名见史籍，点位取今地换算。疆域为推定。') + '</p><button onclick="showSources21()">查看史料</button>' +
+    historicalDivisionLink23(i));
 }
 
 function seatInfo211(i) {

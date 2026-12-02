@@ -12,13 +12,23 @@ const TangHistory22 = (() => {
     [5, 8], [0, 0], [2, 4], [3, 5], [1, 1], [1, 3],
     [8, 13], [4, 6], [6, 9], [7, 11], [9, 14], [9, 14]
   ];
-  const sources = {...H.sources, wugong: Scenarios.sources.wugong, kaiyuan: ['《旧唐书》卷三十八·地理一，开元二十一年十五道',
+  const sources = {...H.sources, wugong: Scenarios.sources.wugong,
+    youzhou: Scenarios.sources.youzhou, bingzhou: Scenarios.sources.bingzhou, kaiyuan: ['《旧唐书》卷三十八·地理一，开元二十一年十五道',
     'https://zh.wikisource.org/wiki/舊唐書/卷38'],
     xueyantuo: ['《唐会要》卷九十六与《新唐书》卷二一七下，薛延陀',
       'https://zh.wikisource.org/wiki/唐會要/卷096']};
   const records = [...H.eras, {
-    id: 'ji-reform', date: '0627-06-01', title: '稷州归并议', source: 'wugong', gate: 'ji-exists',
+    id: 'ji-reform', date: '0627-06-01', title: '稷州归并议', source: 'wugong',
     detail: '贞观元年见废稷州之记载，模拟日期取年中。准许则撤州，已录武功、好畤、盩厔三县划归雍州。'
+  }, {
+    id: 'you-reform', date: '0627-07-01', title: '幽州接收旧州县议', source: 'youzhou',
+    detail: '历史上贞观元年撤玄州与北义州。批准后潞、渔阳及固安归幽州，临泃、无终及归义不再作为独立县列册。月日为模拟。'
+  }, {
+    id: 'shou-reform', date: '0634-06-01', title: '受州归并议', source: 'bingzhou',
+    detail: '历史上贞观八年撤受州。批准后寿阳、盂、乐平及石艾四县划入并州。月日为模拟。'
+  }, {
+    id: 'guiyi-restore', date: '0634-07-01', title: '幽州复置归义县议', source: 'youzhou',
+    detail: '历史上贞观八年复置归义县。仅在本局早先已经撤县时议设。月日为模拟。'
   }, {
     id: 'xueyantuo', date: '0628-12-01', title: '薛延陀建牙与册命之议', faction: 8,
     source: 'xueyantuo', detail: '夷男与突厥的依附关系逐渐发生变化。史籍对册命的年份有异，本局按东突厥衰势和部族实力判断。', gate: 'steppe-break'
@@ -26,10 +36,37 @@ const TangHistory22 = (() => {
     source: 'kaiyuan', detail: '开元二十一年分十五道。游戏以公历岁首开议，若原十道失效或地方不稳则延后。'}];
   const windows = {
     wei: [-3, 30], circuits: [-60, 720], shuofang: [-150, 360], northern: [-30, 90], xueyantuo: [-90, 900],
-    'ji-reform': [0, 480], steppe: [-60, 730], tuyuhun: [-90, 365], gao: [-90, 365], fifteen: [-90, 900]
+    'ji-reform': [0, 480], 'you-reform': [0, 480], 'shou-reform': [0, 480], 'guiyi-restore': [0, 480],
+    steppe: [-60, 730], tuyuhun: [-90, 365], gao: [-90, 365], fifteen: [-90, 900]
+  };
+  const reforms = {
+    'ji-reform': [{type: 'merge-district', target: 'ji', destination: 'yong'}],
+    'you-reform': [
+      {type: 'abolish-district', target: 'linju-xuan'},
+      {type: 'merge-district', target: 'wuzhong-xuan', destination: 'yuyang-you'},
+      {type: 'abolish-district', target: 'guiyi-you'},
+      {type: 'merge-district', target: 'xuan-you', destination: 'you'},
+      {type: 'merge-district', target: 'beiyi', destination: 'you'}
+    ],
+    'shou-reform': [{type: 'merge-district', target: 'shou-bing', destination: 'bing'}],
+    'guiyi-restore': [{
+      type: 'create-district', target: 'guiyi-you', nation: 'tang', parent: 'you', name: '归义县', level: '县',
+      source: 'youzhou'
+    }]
   };
   const day = 86400000;
   const plus = (date, n) => new Date(Date.parse(date + 'T12:00Z') + n * day).toISOString().slice(0, 10);
+
+  function tangAdministration(state, orders) {
+    const districts = state.world23?.districts;
+    if (!districts) return false;
+    return orders.every(({target, parent, destination, type}) => {
+      const administrator = id => !districts[id] || districts[id].administrator === 'tang';
+      if (![target, parent, destination].every(administrator)) return false;
+      return type !== 'merge-district' || Object.values(districts).every(row =>
+        row.parent !== target || row.administrator === 'tang');
+    });
+  }
 
   function init(state) {
     if (state.history22?.statuses && state.history22?.frontiers) return;
@@ -54,11 +91,10 @@ const TangHistory22 = (() => {
 
   function action(state, id, approve) {
     const history = state.history22;
+    const orders = reforms[id];
+    if (approve && orders && (!tangAdministration(state, orders) || !World.applyBatch(state, orders))) return false;
     history.statuses[id] = {status: approve ? '本局批准' : '本局改案或取消', date: state.date};
-    if (!approve) return;
-    if (id === 'ji-reform' && state.world23?.districts.ji) {
-      World.apply(state, {type: 'merge-district', target: 'ji', destination: 'yong'});
-    }
+    if (!approve) return true;
     if (id === 'circuits') history.system = 10;
     if (id === 'fifteen') history.system = 15;
     if (id === 'shuofang') {
@@ -73,6 +109,7 @@ const TangHistory22 = (() => {
     }
     if (id === 'xueyantuo') history.frontiers[8] = '自立';
     if (id === 'steppe' && (state.foreign[0].power < 65 || state.foreign[0].relation >= 0)) history.frontiers[0] = '羁縻';
+    return true;
   }
 
   function evaluate(state, event) {
@@ -87,8 +124,8 @@ const TangHistory22 = (() => {
     const threshold = before ? -68 : -35;
     let applies = !before;
     let cancel = false;
-    if (event.gate === 'ji-exists') {
-      applies = Boolean(state.world23?.districts.ji && state.world23.districts.yong);
+    if (reforms[event.id]) {
+      applies = tangAdministration(state, reforms[event.id]) && World.canApply(state, reforms[event.id]);
       cancel = !applies;
     } else if (event.gate === 'hostile') {
       applies = faction.relation < threshold;
