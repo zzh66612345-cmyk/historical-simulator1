@@ -40,6 +40,7 @@ def run(browser, url):
     page.goto(url + '/index.html')
     start(page, 'tang-626')
     expect(page.locator('#date')).to_have_attribute('data-iso', '0626-09-04')
+    expect(page.locator('#map-caption23')).to_contain_text('626年剧本')
     page.wait_for_function('navigator.serviceWorker.controller !== null')
     screenshots = Path(os.environ['HISTSIM_V23_SCREENSHOTS']) if os.getenv('HISTSIM_V23_SCREENSHOTS') else None
     shots(page, screenshots, 'tang-626')
@@ -50,6 +51,8 @@ def run(browser, url):
     expect(page.locator('#panel')).to_contain_text('稷州')
     expect(page.locator('#panel')).to_contain_text('未核定，暂不标图')
     expect(button(page.locator('#panel'), '定位治所')).to_have_count(0)
+    if screenshots:
+        page.screenshot(path=str(screenshots / 'tang-626-haozhi.png'), animations='disabled')
     button(page.locator('#panel'), '查上级 · 稷州').click()
     expect(page.locator('#panel')).to_contain_text('已录下辖 (3)')
     button(page, '×').click()
@@ -107,6 +110,7 @@ def run(browser, url):
     start(page, 'tang-639')
     expect(page.locator('#date')).to_have_attribute('data-iso', '0639-12-31')
     expect(page.locator('#era211')).to_have_text('贞观十三年')
+    expect(page.locator('#map-caption23')).to_contain_text('639年剧本')
     assert page.evaluate("""() => S.history22.system === 10 &&
         S.history22.statuses.circuits.status === '开局前已发生或已过时' &&
         S.foreign[7].active === false && S.people.find(p => p.name === '杜如晦').alive === false &&
@@ -118,6 +122,8 @@ def run(browser, url):
     button(page.locator('#panel'), '好畤县').click()
     expect(page.locator('#panel')).to_contain_text('雍州')
     expect(page.locator('#panel')).to_contain_text('关内道')
+    if screenshots:
+        page.screenshot(path=str(screenshots / 'tang-639-haozhi.png'), animations='disabled')
     page.locator('#map-coverage23').click()
     button(page.locator('#panel'), '琼山').click()
     expect(page.locator('#panel')).to_contain_text('崖州')

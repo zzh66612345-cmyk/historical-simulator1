@@ -31,9 +31,14 @@ function updateGeography23() {
       geographic.dataset.detail = detail;
     }
   }
-  $('map').dataset.zoomTier = TangWorld23.level(scale);
-  $('map-coverage23').textContent = TangWorld23.level(scale) + ' · ' +
-    (S?.scenario?.id === 'tang-639' ? '史料治所 · 界线待考' : '旧图范围为推演 · 已录治所');
+  const tier = TangWorld23.level(scale);
+  const late = S?.scenario?.id === 'tang-639';
+  $('map').dataset.zoomTier = tier;
+  const coverage = tier + (late ? ' · 史料治所 · 界线待考' : ' · 旧图范围为推演 · 已录治所');
+  const caption = late ? '639年剧本 · 经营区域为推演，历史界线待考 · Natural Earth'
+    : '626年剧本 · 旧图疆域与州界为推演 · Natural Earth';
+  if ($('map-coverage23').textContent !== coverage) $('map-coverage23').textContent = coverage;
+  if ($('map-caption23').textContent !== caption) $('map-caption23').textContent = caption;
 }
 
 function historicalMarks23() {
