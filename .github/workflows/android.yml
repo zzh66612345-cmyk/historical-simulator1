@@ -17,8 +17,8 @@ on:
         default: false
 
 concurrency:
-  group: android-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  group: android-${{ github.workflow }}-${{ github.ref == 'refs/heads/development/v2.3' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
