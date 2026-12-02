@@ -4,10 +4,13 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.graphics.Insets;
+import android.graphics.RectF;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.DisplayCutout;
+import android.view.InputDevice;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
@@ -26,6 +29,8 @@ import android.widget.Toast;
 import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
 
+import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
 import org.json.JSONTokener;
 
@@ -84,6 +89,10 @@ public final class MainActivity extends Activity {
     private boolean fullscreen = true;
     private boolean exitRequested;
     private String appliedSafeArea;
+    private String pendingMapMove;
+    private final Runnable mapTouchFrame = this::flushMapMove;
+    private volatile RectF[] mapTouchRegions = new RectF[0];
+    private boolean mapTouchCaptured;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -91,6 +100,7 @@ public final class MainActivity extends Activity {
         resources = new ResourceUpdater(this);
         updater = new ApkUpdater(this);
         web = new WebView(this);
+        web.setOnTouchListener((view, event) -> handleMapTouch(event));
         web.setBackgroundColor(0xff181310);
         web.setOnApplyWindowInsetsListener((view, insets) -> {
             syncSafeArea(insets);
@@ -185,6 +195,61 @@ public final class MainActivity extends Activity {
                     OnBackInvokedDispatcher.PRIORITY_DEFAULT, backCallback);
         }
         if (state != null) updater.restorePending(state.getInt("pendingUpdate", 0), state.getBoolean("pendingResume"));
+    }
+
+    private boolean handleMapTouch(MotionEvent event) {
+        if (readingLegacy || rendererGone || !event.isFromSource(InputDevice.SOURCE_TOUCHSCREEN)
+                || web.getWidth() == 0 || web.getHeight() == 0) return false;
+        int action = event.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) {
+            mapTouchCaptured = isOpenMap(event.getX() / web.getWidth(), event.getY() / web.getHeight());
+            if (mapTouchCaptured && web.getParent() != null) web.getParent().requestDisallowInterceptTouchEvent(true);
+        }
+        if (!mapTouchCaptured) return false;
+        forwardMapTouch(event, action);
+        if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+            mapTouchCaptured = false;
+            if (web.getParent() != null) web.getParent().requestDisallowInterceptTouchEvent(false);
+        }
+        return true;
+    }
+
+    private boolean isOpenMap(float x, float y) {
+        RectF[] regions = mapTouchRegions;
+        if (regions.length == 0 || !regions[0].contains(x, y)) return false;
+        for (int i = 1; i < regions.length; i++) if (regions[i].contains(x, y)) return false;
+        return true;
+    }
+
+    private void forwardMapTouch(MotionEvent event, int action) {
+        if (action != MotionEvent.ACTION_DOWN && action != MotionEvent.ACTION_UP
+                && action != MotionEvent.ACTION_POINTER_DOWN && action != MotionEvent.ACTION_POINTER_UP
+                && action != MotionEvent.ACTION_MOVE && action != MotionEvent.ACTION_CANCEL) return;
+        StringBuilder call = new StringBuilder("window.receiveNativeMapTouch&&window.receiveNativeMapTouch(");
+        call.append(action).append(',').append(event.getPointerId(event.getActionIndex())).append(',')
+                .append(event.getEventTime()).append(',')
+                .append(web.getWidth()).append(',').append(web.getHeight()).append(",[");
+        for (int i = 0; i < event.getPointerCount(); i++) {
+            if (i > 0) call.append(',');
+            call.append('[').append(event.getPointerId(i)).append(',').append(event.getX(i))
+                    .append(',').append(event.getY(i)).append(']');
+        }
+        call.append("])");
+        if (action == MotionEvent.ACTION_MOVE) {
+            if (pendingMapMove == null) web.postOnAnimation(mapTouchFrame);
+            pendingMapMove = call.toString();
+        } else {
+            web.removeCallbacks(mapTouchFrame);
+            flushMapMove();
+            web.evaluateJavascript(call.toString(), null);
+        }
+    }
+
+    private void flushMapMove() {
+        if (pendingMapMove == null) return;
+        String move = pendingMapMove;
+        pendingMapMove = null;
+        if (!rendererGone && !isDestroyed()) web.evaluateJavascript(move, null);
     }
 
     private WebResourceResponse localResource(String path) {
@@ -356,6 +421,8 @@ public final class MainActivity extends Activity {
         courtModel.close();
         if (picker != null) picker.onReceiveValue(null);
         if (!rendererGone) {
+            web.removeCallbacks(mapTouchFrame);
+            pendingMapMove = null;
             web.removeJavascriptInterface("NativeGame");
             setContentView(new View(this));
             web.destroy();
@@ -364,6 +431,33 @@ public final class MainActivity extends Activity {
     }
 
     public final class Bridge {
+        @JavascriptInterface
+        public boolean supportsNativeMapTouch() { return true; }
+
+        @JavascriptInterface
+        public void setMapTouchRegions(String json) {
+            if (json == null || json.length() > 4096) return;
+            try {
+                JSONArray bounds = new JSONArray(json);
+                if (bounds.length() > 20) return;
+                RectF[] regions = new RectF[bounds.length()];
+                for (int i = 0; i < regions.length; i++) {
+                    JSONArray row = bounds.getJSONArray(i);
+                    if (row.length() != 4) return;
+                    float[] rect = new float[4];
+                    for (int j = 0; j < rect.length; j++) {
+                        double value = row.getDouble(j);
+                        if (!Double.isFinite(value) || value < 0 || value > 1) return;
+                        rect[j] = (float) value;
+                    }
+                    regions[i] = new RectF(rect[0], rect[1], rect[2], rect[3]);
+                }
+                mapTouchRegions = regions;
+            } catch (JSONException ignored) {
+                // Ignore geometry until the next page layout sends a valid map area.
+            }
+        }
+
         @JavascriptInterface
         public void requestCourtModel(String id, String address, String body, String token) {
             if (id == null || !id.matches("[0-9]{1,15}")) return;

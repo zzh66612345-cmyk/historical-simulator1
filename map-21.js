@@ -17,13 +17,13 @@ const terrainLabels211 = [
   ['黄河', 110.3, 39.1, 'river'], ['长江', 116.37, 29.91, 'river'], ['青海湖', 100.02, 36.84, 'river']
 ];
 const world211 = $('world');
+const mapSurface211 = $('map-surface');
 let frame211 = 0;
 let saveCameraTimer211;
 let layerState211 = {...defaultLayers211};
 let labelIndex211 = [];
 let tileBounds211;
 const tileNodes211 = new Map();
-const pointers211 = new Map();
 
 function projectPair211(pair) {
   return TangHistory.project({lon: pair[0], lat: pair[1]});
@@ -241,12 +241,16 @@ function positionRect211() {
   return {rect, matrix, inverse: matrix.inverse()};
 }
 
-function visibleRect211(position) {
-  const {rect, inverse} = position;
+function mapViewport211({rect, inverse}) {
   const top = new DOMPoint(rect.left, rect.top).matrixTransform(inverse);
   const bottom = new DOMPoint(rect.right, rect.bottom).matrixTransform(inverse);
-  return {left: (top.x - dx) / scale, top: (top.y - dy) / scale,
-    right: (bottom.x - dx) / scale, bottom: (bottom.y - dy) / scale};
+  return {left: top.x, top: top.y, right: bottom.x, bottom: bottom.y};
+}
+
+function visibleRect211(position) {
+  const bounds = mapViewport211(position);
+  return {left: (bounds.left - dx) / scale, top: (bounds.top - dy) / scale,
+    right: (bounds.right - dx) / scale, bottom: (bounds.bottom - dy) / scale};
 }
 
 function syncTiles211(visible) {
@@ -391,13 +395,15 @@ transform = function () {
   if (frame211) return;
   frame211 = requestAnimationFrame(() => {
     frame211 = 0;
-    const position = positionRect211();
+    const gesture = mapGesture211?.dragged ? mapGesture211 : null;
+    const position = gesture?.position ?? positionRect211();
     if (!position) return;
     world211.setAttribute('transform', 'translate(' + dx + ' ' + dy + ') scale(' + scale + ')');
+    if (gesture) return;
     const visible = visibleRect211(position);
-    syncTiles211(visible);
     syncMinimap211(visible);
-    if (!dragged211) arrangeMapLabels211(position);
+    syncTiles211(visible);
+    arrangeMapLabels211(position);
   });
 };
 
@@ -408,10 +414,23 @@ function saveView21() {
   saveCameraTimer211 = setTimeout(() => save(false), 280);
 }
 
-function setCamera211(zoomLevel, x, y, persist = true) {
+function setCamera211(zoomLevel, x, y, persist = true, bounds = null) {
   scale = clamp(zoomLevel, 1, 13);
-  dx = clamp(x, worldWidth211 * (1 - scale), 0);
-  dy = clamp(y, worldHeight211 * (1 - scale), 0);
+  if (!bounds) {
+    const position = positionRect211();
+    bounds = position && mapViewport211(position);
+  }
+  if (bounds) {
+    // A sliced viewBox already clips part of the atlas. Allow that area to move into view,
+    // with a small bounded margin even when the full map fits on one axis.
+    const marginX = (bounds.right - bounds.left) * .08;
+    const marginY = (bounds.bottom - bounds.top) * .08;
+    dx = clamp(x, bounds.right - worldWidth211 * scale - marginX, bounds.left + marginX);
+    dy = clamp(y, bounds.bottom - worldHeight211 * scale - marginY, bounds.top + marginY);
+  } else {
+    dx = clamp(x, worldWidth211 * (1 - scale), 0);
+    dy = clamp(y, worldHeight211 * (1 - scale), 0);
+  }
   transform();
   if (persist) saveView21();
 }
@@ -461,80 +480,254 @@ $('layers211').addEventListener('change', event => {
   saveView21();
 });
 
-function zoomAt21(k, x, y, followX = x, followY = y, persist = true) {
+function zoomAt21(k, x, y, followX = x, followY = y, persist = true, bounds = null) {
   const next = clamp(scale * k, 1, 13);
-  setCamera211(next, followX - (x - dx) * next / scale, followY - (y - dy) * next / scale, persist);
+  setCamera211(next, followX - (x - dx) * next / scale, followY - (y - dy) * next / scale, persist, bounds);
 }
 zoom = function (factor) { zoomAt21(factor, worldWidth211 / 2, worldHeight211 / 2); };
 
 function svgPoint211(event, surface = svg) {
   return new DOMPoint(event.clientX, event.clientY).matrixTransform(surface.getScreenCTM().inverse());
 }
-let gestureTransform211;
-let dragged211 = false;
-let suppressTap211 = false;
+let mapGesture211;
+let mousePointer211 = null;
+let suppressMapClick211 = false;
+const mapTapSlop211 = 5;
+const mapTapDuration211 = 550;
+const mapTouchOptions211 = {capture: true, passive: false};
+const nativeMap211 = typeof window.NativeGame?.supportsNativeMapTouch === 'function';
+const nativeMapContacts211 = new Set();
 
-function captureMapPointer211(id) {
-  if (svg.hasPointerCapture(id)) return;
-  try { svg.setPointerCapture(id); } catch { /* The contact may have ended this frame. */ }
+if (nativeMap211) {
+  const overlays = [...mapSurface211.parentElement.children].filter(element => element !== mapSurface211);
+  let scheduled = false;
+  let sent;
+  const dialogObservers = new WeakSet();
+  const layout = new MutationObserver(scheduleMapTouchRegions);
+  const resize = new ResizeObserver(scheduleMapTouchRegions);
+  for (const element of [mapSurface211, ...overlays]) resize.observe(element);
+  for (const element of [$('game'), mapSurface211, ...overlays]) {
+    layout.observe(element, {attributes: true, attributeFilter: ['hidden', 'inert', 'class', 'style']});
+  }
+  layout.observe(document.body, {childList: true});
+  window.addEventListener('resize', scheduleMapTouchRegions);
+  scheduleMapTouchRegions();
+
+  function scheduleMapTouchRegions() {
+    if (scheduled) return;
+    scheduled = true;
+    requestAnimationFrame(() => {
+      scheduled = false;
+      const dialogs = [...document.querySelectorAll('dialog')];
+      for (const dialog of dialogs) {
+        if (dialogObservers.has(dialog)) continue;
+        dialogObservers.add(dialog);
+        layout.observe(dialog, {attributes: true, attributeFilter: ['open']});
+      }
+      const bounds = element => {
+        const rect = element.getBoundingClientRect();
+        if (!rect.width || !rect.height) return null;
+        return [rect.left / innerWidth, rect.top / innerHeight,
+          rect.right / innerWidth, rect.bottom / innerHeight].map(value => clamp(value, 0, 1));
+      };
+      const map = bounds(mapSurface211);
+      const regions = map && !dialogs.some(dialog => dialog.open) ? [map, ...overlays
+        .filter(element => !element.hidden && !element.inert && getComputedStyle(element).pointerEvents !== 'none')
+        .map(bounds).filter(Boolean)] : [];
+      const json = JSON.stringify(regions);
+      if (json !== sent) {
+        window.NativeGame.setMapTouchRegions(json);
+        sent = json;
+      }
+    });
+  }
 }
 
-svg.addEventListener('pointerdown', event => {
-  if (event.button !== 0 || pointers211.size === 2) return;
-  if (!pointers211.size) {
-    const matrix = svg.getScreenCTM();
-    if (!matrix) return;
-    gestureTransform211 = matrix.inverse();
-    dragged211 = suppressTap211 = moved = false;
-  }
-  const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(gestureTransform211);
-  pointers211.set(event.pointerId, point);
-  if (pointers211.size === 2) {
-    dragged211 = moved = true;
-    for (const id of pointers211.keys()) captureMapPointer211(id);
-  }
-});
+function mapContact211(contact, id) {
+  return {id, x: contact.clientX, y: contact.clientY};
+}
 
-svg.addEventListener('pointermove', event => {
-  const prior = pointers211.get(event.pointerId);
-  if (!prior) return;
-  const next = new DOMPoint(event.clientX, event.clientY).matrixTransform(gestureTransform211);
-  if (!dragged211 && Math.hypot(next.x - prior.x, next.y - prior.y) < 3) return;
-  dragged211 = moved = true;
-  captureMapPointer211(event.pointerId);
-  if (pointers211.size === 2) {
-    const other = [...pointers211].find(([id]) => id !== event.pointerId)[1];
-    const before = Math.hypot(prior.x - other.x, prior.y - other.y);
-    const after = Math.hypot(next.x - other.x, next.y - other.y);
-    if (before > .5 && after > .5) zoomAt21(after / before,
-      (other.x + prior.x) / 2, (other.y + prior.y) / 2,
-      (other.x + next.x) / 2, (other.y + next.y) / 2, false);
+function beginMapGesture211(points, target = null, start = performance.now()) {
+  const position = positionRect211();
+  if (!position) return;
+  mapGesture211 = {points, target, position, bounds: mapViewport211(position), start, dragged: points.length > 1};
+  moved = mapGesture211.dragged;
+  suppressMapClick211 = false;
+}
+
+function updateMapGesture211(points) {
+  const gesture = mapGesture211;
+  const last = gesture.points;
+  if (points.length !== last.length || points.some((point, i) => point.id !== last[i].id)) {
+    // A finger joined or lifted. Keep the current camera and use the remaining contacts
+    // as the new reference so the map does not jump between drag and pinch.
+    gesture.points = points;
+    gesture.dragged = moved = true;
+    return;
+  }
+
+  const [first, second] = points;
+  if (!gesture.dragged && Math.hypot(first.x - last[0].x, first.y - last[0].y) < mapTapSlop211) return;
+  gesture.dragged = moved = true;
+  const toMap = point => new DOMPoint(point.x, point.y).matrixTransform(gesture.position.inverse);
+  const from = toMap(last[0]);
+  const to = toMap(first);
+  if (second) {
+    const oldOther = toMap(last[1]);
+    const newOther = toMap(second);
+    const oldDistance = Math.hypot(from.x - oldOther.x, from.y - oldOther.y);
+    const newDistance = Math.hypot(to.x - newOther.x, to.y - newOther.y);
+    if (oldDistance > .5 && newDistance > .5) {
+      zoomAt21(newDistance / oldDistance, (from.x + oldOther.x) / 2, (from.y + oldOther.y) / 2,
+        (to.x + newOther.x) / 2, (to.y + newOther.y) / 2, false, gesture.bounds);
+    }
   } else {
-    setCamera211(scale, dx + next.x - prior.x, dy + next.y - prior.y, false);
+    setCamera211(scale, dx + to.x - from.x, dy + to.y - from.y, false, gesture.bounds);
   }
-  pointers211.set(event.pointerId, next);
-});
+  gesture.points = points;
+}
 
-function endMapContact211(event) {
-  if (!pointers211.delete(event.pointerId) || pointers211.size) return;
-  suppressTap211 = dragged211;
+function finishMapGesture211() {
+  const gesture = mapGesture211;
+  if (!gesture) return;
+  mapGesture211 = null;
   moved = false;
-  if (dragged211) {
+  if (gesture.dragged) {
     saveView21();
     transform();
   }
-  dragged211 = false;
+  return gesture;
 }
 
-for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-  window.addEventListener(name, endMapContact211, true);
+function mapTouches211(event) {
+  return Array.from(event.touches)
+    .filter(touch => mapSurface211.contains(touch.target))
+    .slice(0, 2).map(touch => mapContact211(touch, touch.identifier))
+    .sort((a, b) => a.id - b.id);
 }
-window.addEventListener('blur', () => {
-  for (const id of pointers211.keys()) endMapContact211({pointerId: id});
+
+function mapTapTarget211(element) {
+  const target = element?.closest('[onclick]');
+  return target && svg.contains(target) ? target : null;
+}
+
+function endMapTouch211(end, time = performance.now()) {
+  const {target, start, dragged, points: [first]} = finishMapGesture211();
+  if (dragged || !target || !first || !end || time - start > mapTapDuration211) return;
+  if (Math.hypot(end.x - first.x, end.y - first.y) >= mapTapSlop211) return;
+  if (mapTapTarget211(document.elementFromPoint(end.x, end.y)) !== target) return;
+  target.dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true,
+    clientX: end.x, clientY: end.y, detail: 1}));
+}
+
+// Android forwards MotionEvents before Chromium can take over part of a gesture.
+// Hit-test the initial contact in the DOM to leave sidebars and dialogs interactive.
+if (nativeMap211) window.receiveNativeMapTouch = (action, id, time, width, height, rawPoints) => {
+  const down = action === 0;
+  const joined = action === 5;
+  const lifted = action === 1 || action === 6;
+  if (action === 3 || down) {
+    nativeMapContacts211.clear();
+    if (mousePointer211 === null) finishMapGesture211();
+    if (!down) return;
+  }
+  if (mousePointer211 !== null) return;
+  const points = rawPoints.map(([id, x, y]) => ({id, x: x * innerWidth / width, y: y * innerHeight / height}));
+  const changed = points.find(point => point.id === id);
+  if ((down || joined) && changed) {
+    const element = document.elementFromPoint(changed.x, changed.y);
+    if (!mapSurface211.contains(element) || joined && !mapGesture211) return;
+    nativeMapContacts211.add(id);
+    if (!mapGesture211) beginMapGesture211([changed], mapTapTarget211(element), time);
+  }
+  if (!mapGesture211) return;
+  const contacts = () => points.filter(point => nativeMapContacts211.has(point.id))
+    .sort((a, b) => a.id - b.id).slice(0, 2);
+  const active = contacts();
+  if (active.length) updateMapGesture211(active);
+  if (lifted && nativeMapContacts211.delete(id)) {
+    const remaining = contacts();
+    if (remaining.length) updateMapGesture211(remaining);
+    else endMapTouch211(changed, time);
+  }
+};
+
+// Browsers get one touch stream on the HTML surface. Disable their synthesized
+// clicks on the map, which would otherwise compete with the short-tap action.
+mapSurface211.addEventListener('touchstart', event => {
+  if (nativeMap211) {
+    event.preventDefault();
+    return;
+  }
+  const points = mapTouches211(event);
+  if (!points.length || mousePointer211 !== null) return;
+  event.preventDefault();
+  if (!mapGesture211) beginMapGesture211(points, mapTapTarget211(event.target));
+  else updateMapGesture211(points);
+}, mapTouchOptions211);
+
+mapSurface211.addEventListener('touchmove', event => {
+  if (nativeMap211 || !mapGesture211 || mousePointer211 !== null) return;
+  event.preventDefault();
+  const points = mapTouches211(event);
+  if (points.length) updateMapGesture211(points);
+}, mapTouchOptions211);
+
+mapSurface211.addEventListener('touchend', event => {
+  if (nativeMap211 || !mapGesture211 || mousePointer211 !== null) return;
+  event.preventDefault();
+  const points = mapTouches211(event);
+  if (points.length) {
+    updateMapGesture211(points);
+    return;
+  }
+  const id = mapGesture211.points[0].id;
+  const end = Array.from(event.changedTouches).find(touch => touch.identifier === id);
+  endMapTouch211(end && mapContact211(end, id));
+}, mapTouchOptions211);
+
+mapSurface211.addEventListener('touchcancel', () => {
+  if (!nativeMap211 && mousePointer211 === null) finishMapGesture211();
+}, mapTouchOptions211);
+
+mapSurface211.addEventListener('pointerdown', event => {
+  if (event.pointerType === 'touch' || event.button !== 0 || mapGesture211) return;
+  beginMapGesture211([mapContact211(event, event.pointerId)]);
+  if (mapGesture211) mousePointer211 = event.pointerId;
 });
-svg.addEventListener('click', event => {
-  if (!suppressTap211 || event.detail === 0) return;
-  suppressTap211 = false;
+
+window.addEventListener('pointermove', event => {
+  if (event.pointerId !== mousePointer211) return;
+  updateMapGesture211([mapContact211(event, event.pointerId)]);
+  if (mapGesture211.dragged && !mapSurface211.hasPointerCapture(event.pointerId)) {
+    mapSurface211.setPointerCapture(event.pointerId);
+  }
+});
+
+function endMapPointer211(event) {
+  if (event.pointerId !== mousePointer211) return;
+  mousePointer211 = null;
+  suppressMapClick211 = Boolean(finishMapGesture211()?.dragged);
+}
+window.addEventListener('pointerup', endMapPointer211);
+window.addEventListener('pointercancel', endMapPointer211);
+mapSurface211.addEventListener('lostpointercapture', event => {
+  if (event.target === mapSurface211) endMapPointer211(event);
+});
+
+function resetMapGesture211() {
+  mousePointer211 = null;
+  nativeMapContacts211.clear();
+  finishMapGesture211();
+}
+window.addEventListener('blur', resetMapGesture211);
+window.addEventListener('resize', resetMapGesture211);
+
+mapSurface211.addEventListener('click', event => {
+  const nativeTap = nativeMap211 && event.isTrusted
+    && (event.pointerType === 'touch' || event.sourceCapabilities?.firesTouchEvents);
+  if ((!suppressMapClick211 && !nativeTap) || event.detail === 0) return;
+  suppressMapClick211 = false;
   event.stopImmediatePropagation();
   event.preventDefault();
 }, true);

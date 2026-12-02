@@ -162,6 +162,11 @@
   overflow: hidden;
   container-type: size;
 }
+#map-surface {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+}
 #game #svg {
   position: absolute;
   inset: 0;
@@ -828,7 +833,6 @@ and (max-height: 490px) {
   -webkit-touch-callout: none;
   user-select: none;
 }
-#svg { touch-action: none; }
 #svg :focus:not(:focus-visible) { outline: none; }
 
 #game button.account211 {
