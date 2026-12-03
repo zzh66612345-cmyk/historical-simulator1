@@ -35,7 +35,7 @@ def shots(page, directory, scenario):
 def check_frontier_changes(page, screenshots):
     panel = page.locator('#panel')
 
-    def open_decision(date, decision, wars):
+    def approve_decision(date, decision, title, wars=()):
         page.evaluate('''({date, decision, wars}) => {
           S.date = date;
           S.wars = wars;
@@ -45,14 +45,30 @@ def check_frontier_changes(page, screenshots):
             else S.history22.statuses[rule.id] = {status: '测试已裁'};
           }
           $('step').value = 'day';
-        }''', {'date': date, 'decision': decision, 'wars': wars})
+        }''', {'date': date, 'decision': decision, 'wars': list(wars)})
         button(page, '推进时间').tap()
+        submission = panel.locator('article').filter(has=page.get_by_role('heading', name=title, exact=True))
+        button(submission, '批准处置').tap()
+
+    page.locator('#map-coverage23').tap()
+    button(panel, '盐州').tap()
+    expect(panel.locator('tr').filter(has_text='治所参考')).to_contain_text('灵州')
+    expect(panel.locator('tr').filter(has_text='军事控制')).to_have_count(0)
+    expect(page.locator('[data-historical-seat="yan-ling"]')).to_have_count(0)
+    button(panel, '定位参考地').tap()
+    expect(page.locator('#map')).to_have_attribute('data-zoom-tier', '地方')
+    if screenshots:
+        page.locator('#map-coverage23').tap()
+        button(panel, '盐州').tap()
+        page.screenshot(path=str(screenshots / 'tang-626-yanzhou-relocated.png'), animations='disabled')
+        button(panel, '×').tap()
 
     page.evaluate('window.frontierFixtureOriginal = S; S = structuredClone(S); S.foreign[7].power = 52')
     expect(page.locator('path[data-realm="7"]')).to_have_count(1)
-    open_decision('0628-06-30', 'shuofang', [7])
-    submission = panel.locator('article').filter(has=page.get_by_role('heading', name='朔方归附之议', exact=True))
-    button(submission, '批准处置').tap()
+    approve_decision('0627-10-31', 'yan-abolition', '寄治盐州省罢议')
+    assert page.evaluate("!S.world23.districts['yan-ling']")
+    button(panel, '×').tap()
+    approve_decision('0628-06-30', 'shuofang', '朔方归附之议', [7])
     expect(page.locator('path[data-realm="7"]')).to_have_count(0)
     assert page.evaluate('''() => {
       const saved = readSave(JSON.stringify(S)).world23;
@@ -71,11 +87,29 @@ def check_frontier_changes(page, screenshots):
         page.screenshot(path=str(screenshots / 'tang-626-xia-after-submission.png'), animations='disabled')
     button(panel, '×').tap()
 
+    approve_decision('0628-07-31', 'yan-restore', '盐州还治旧城议')
+    assert page.evaluate("S.world23.districts['xia-governorate'].commandedDistricts.includes('yan-ling')")
+    button(panel, '×').tap()
+    approve_decision('0628-10-31', 'yan-transfer', '盐州改隶灵州都督议')
+    assert page.evaluate('''() => {
+      const {districts} = readSave(JSON.stringify(S)).world23;
+      return districts['ling-governorate'].commandedDistricts.includes('yan-ling') &&
+        !districts['xia-governorate'].commandedDistricts.includes('yan-ling') &&
+        districts['wuyuan-yan'].parent === 'yan-ling' && !districts['yan-ling'].seatAt;
+    }''')
+    button(panel, '×').tap()
+    page.locator('#map-coverage23').tap()
+    button(panel, '盐州').tap()
+    expect(button(panel, '兴宁县')).to_be_visible()
+    button(panel, '督州关系 · 灵州都督府').tap()
+    expect(button(panel, '盐州')).to_be_visible()
+    if screenshots:
+        page.screenshot(path=str(screenshots / 'tang-626-lingzhou-after-transfer.png'), animations='disabled')
+    button(panel, '×').tap()
+
     expect(page.locator('path[data-realm="0"]')).to_have_count(1)
     page.evaluate('S.foreign[0].power = 52')
-    open_decision('0630-03-01', 'steppe', [0])
-    submission = panel.locator('article').filter(has=page.get_by_role('heading', name='漠南格局之议', exact=True))
-    button(submission, '批准处置').tap()
+    approve_decision('0630-03-01', 'steppe', '漠南格局之议', [0])
     expect(page.locator('path[data-realm="0"]')).to_have_count(0)
     assert page.evaluate('''() => ![...document.querySelectorAll('.tang-realm211')].some(path =>
       [realms211.get(0).path, realms211.get(7).path].includes(path.getAttribute('d')))''')
@@ -131,6 +165,12 @@ def run(browser, url):
         for (const [key, row] of Object.entries(districts)) if (sources.includes(row.source)) delete districts[key];
         for (const [key, row] of Object.entries(seats)) if (sources.includes(row.source)) delete seats[key];
       };
+      removeSources(['lingzhou', 'lingzhouNew', 'yanzhou', 'yanzhouNew', 'huizhou']);
+      delete districts['yang-governorate'].seatAt;
+      previous.scenario.dataVersion = 'tang-sources-2026-12-03.6';
+      const sixth = readSave(JSON.stringify(previous));
+      TangWorld23.init(sixth);
+      if (Object.keys(sixth.world23.districts).length !== 228 || sixth.world23.districts['yan-ling']) return false;
       removeSources(['suizhou', 'xiazhou', 'ningshuo']);
       previous.scenario.dataVersion = 'tang-sources-2026-12-03.5';
       const fifth = readSave(JSON.stringify(previous));
@@ -271,6 +311,20 @@ def run(browser, url):
     expect(page.locator('#date')).to_have_attribute('data-iso', '0639-12-31')
     expect(page.locator('#era211')).to_have_text('贞观十三年')
     expect(page.locator('#map-caption23')).to_contain_text('639年剧本')
+    page.locator('#map-coverage23').tap()
+    button(panel, '灵州').tap()
+    expect(button(panel, '鸣沙县')).to_be_visible()
+    expect(button(panel, '丰安县')).to_have_count(0)
+    button(panel, '督州关系 · 灵州都督府').tap()
+    expect(panel.locator('tr').filter(has_text='治所参考')).to_contain_text('灵州')
+    expect(button(panel, '盐州')).to_be_visible()
+    if screenshots:
+        button(panel, '定位参考地').tap()
+        expect(page.locator('#map')).to_have_attribute('data-zoom-tier', '地方')
+        page.locator('#map-coverage23').tap()
+        button(panel, '灵州都督府').tap()
+        page.screenshot(path=str(screenshots / 'tang-639-lingzhou-governorate.png'), animations='disabled')
+    button(panel, '×').tap()
     page.locator('#map-coverage23').tap()
     button(panel, '夏州').tap()
     expect(panel.locator('tr').filter(has_text='开局十道框架')).to_contain_text('关内道')

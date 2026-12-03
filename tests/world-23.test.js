@@ -30,6 +30,63 @@ test('two histories provide different seats, dates and administrative hierarchy'
   assert.equal(World.valid(late, 'tang-626'), false);
 });
 
+test('Lingzhou distinguishes the two Huizhou lineages and Yanzhou relocation', () => {
+  const early = World.create('tang-626');
+  const late = World.create('tang-639');
+  assert.equal(early.districts['ming-hui'].name, '会州');
+  assert.equal(early.districts['huining-hui'].name, '西会州');
+  assert.equal(early.districts['mingsha-ling'].parent, 'ming-hui');
+  assert.equal(early.districts['huining-county'].parent, 'huining-hui');
+  assert.equal(late.districts['ming-hui'], undefined);
+  assert.equal(late.districts['mingsha-ling'].parent, 'ling');
+  assert.equal(late.districts['huining-hui'].name, '会州');
+  assert.equal(early.districts['yan-ling'].seatAt, 'ling');
+  assert.equal(early.districts['wuyuan-yan'].seatAt, 'ling');
+  assert.equal(late.districts['yan-ling'].seatAt, undefined);
+  assert.equal(late.districts['xingning-yan'].parent, 'yan-ling');
+  assert.equal(late.districts['xia-governorate'].seatAt, 'xia');
+  assert.deepEqual(late.districts['ling-governorate'].commandedDistricts, ['ling', 'yan-ling']);
+  assert.equal(late.districts['yan-ling'].parent, null);
+  assert.equal(late.seats['yan-ling'], undefined);
+  assert.ok(early.seats.ling.geographyId && early.seats['huining-hui'].geographyId);
+  assert.ok(World.valid(early, 'tang-626') && World.valid(late, 'tang-639'));
+
+  early.districts['yan-ling'].seatAt = 'missing-seat';
+  assert.equal(World.valid(early, 'tang-626'), false);
+});
+
+test('Lingzhou reforms retain alternate county assignments and keep the Huining lineage distinct', () => {
+  const History = require('../history-22.js');
+  const id = 'tang-626';
+  const state = {date: '0630-07-01', world23: World.create(id), history22: {statuses: {}}, foreign: []};
+  assert.ok(History.action(state, 'hui-establish', true));
+  assert.equal(state.world23.districts['fengan-ling'].parent, 'hui-ling');
+  assert.ok(state.world23.districts['ling-governorate'].commandedDistricts.includes('hui-ling'));
+  state.date = '0632-09-01';
+  assert.ok(History.action(state, 'huan-establish', true));
+  assert.equal(state.world23.districts['mingsha-ling'].parent, 'huan-ling');
+  assert.equal(state.world23.districts['ming-hui'], undefined);
+  assert.equal(state.world23.districts['huining-county'].parent, 'huining-hui');
+  state.date = '0634-10-01';
+  assert.ok(History.action(state, 'huining-name', true));
+  assert.equal(state.world23.districts['huining-hui'].name, '会州');
+  state.date = '0635-09-01';
+  assert.ok(History.action(state, 'huan-abolition', true));
+  assert.equal(state.world23.districts['mingsha-ling'].parent, 'ling');
+
+  state.date = '0639-08-01';
+  const alternative = structuredClone(state);
+  assert.ok(World.apply(alternative, {type: 'reattach-district', target: 'fengan-ling', parent: 'huining-hui'}));
+  const before = alternative.world23;
+  assert.equal(History.action(alternative, 'hui-abolition', true), false);
+  assert.equal(alternative.world23, before);
+  assert.equal(alternative.world23.districts['fengan-ling'].parent, 'huining-hui');
+  assert.ok(History.action(state, 'hui-abolition', true));
+  assert.equal(state.world23.districts['fengan-ling'], undefined);
+  assert.equal(state.world23.districts['hui-ling'], undefined);
+  assert.deepEqual(state.world23.districts['ling-governorate'].commandedDistricts, ['ling']);
+});
+
 test('a shared edge establishes adjacency while a common corner does not', () => {
   const {neighbors} = World.topology([
     ['left', [[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]]],

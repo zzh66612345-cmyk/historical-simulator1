@@ -77,14 +77,15 @@ function openSeat23(id) {
   if (!Object.hasOwn(seats, id) && !Object.hasOwn(districts, id)) return;
   const seat = seats[id];
   const district = districts[seat?.jurisdiction ?? id];
+  const seatReference = seat ?? (district?.seatAt ? seats[district.seatAt] : null);
   const label = districts[id]?.name ?? seat?.name;
   const parentId = district?.parent;
   const source = TangScenarios23.sources[seat?.source ?? district?.source];
   const owner = key => nations[key]?.name ?? '未定';
   const note = id === 'taiwan' ? '此处使用现代地理名称定位，开局无据可划为唐直属领土。地方政治归属尚未复原。'
     : district?.note ?? seat?.note ?? '已录治所采用现代经纬度约定位。各项归属按本局地图资料显示。';
-  const locate = seat ? '<button data-site23="' + esc(id)
-    + '" onclick="locateSeat23(this.dataset.site23)">定位治所</button>' : '';
+  const locate = seatReference ? '<button data-site23="' + esc(seat ? id : district.seatAt)
+    + '" onclick="locateSeat23(this.dataset.site23)">' + (seat ? '定位治所' : '定位参考地') + '</button>' : '';
   const children = Object.entries(districts).filter(([, row]) => row.parent === id);
   const commandingOffices = Object.entries(districts).filter(([, row]) => row.commandedDistricts?.includes(id));
   const commanded = districts[id]?.commandedDistricts ?? [];
@@ -98,12 +99,15 @@ function openSeat23(id) {
   const holder = seat ? [
     ['政治归属', esc(owner(seat.sovereign))], ['军事控制', esc(owner(seat.military))]
   ] : [];
-  const seatLocation = seat ? seat.lat.toFixed(2) + '°N，' + seat.lon.toFixed(2) + '°E' : '未核定，暂不标图';
+  const seatLocation = seatReference ? seatReference.lat.toFixed(2) + '°N，' + seatReference.lon.toFixed(2) + '°E'
+    : '未核定，暂不标图';
   panel(label, table([
     ['分类', esc(seat?.level ?? district.level)], ['记载上级', esc(districts[parentId]?.name ?? '未录')],
     ...(district?.area ? [['开局十道框架', esc(district.area)]] : []), ...holder,
-    ['行政管理', esc(owner(district?.administrator))], ['定位可信度', esc(seat?.confidence ?? district.confidence)],
-    ['治所坐标', seatLocation]
+    ['行政管理', esc(owner(district?.administrator))], ['定位可信度', esc(seatReference?.confidence ?? district.confidence)],
+    ...(seat || !seatReference ? [['治所坐标', seatLocation]] : [
+      ['治所参考', esc(districts[district.seatAt]?.name ?? seatReference.name) + ' · ' + seatLocation]
+    ])
   ]) + '<p class="muted">' + esc(note) + '</p>' + locate + hierarchy + commandLinks + (source
     ? '<p><a data-history-reference21 href="' + source[1] + '" target="_blank" rel="noopener noreferrer">'
       + esc(source[0]) + '</a></p>' : ''));

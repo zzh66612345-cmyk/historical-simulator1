@@ -18,6 +18,8 @@ const TangHistory22 = (() => {
     xuanzhou: Scenarios.sources.xuanzhou, hexi: Scenarios.sources.hexi, hexiNew: Scenarios.sources.hexiNew,
     yizhou: Scenarios.sources.yizhou, yiwuChronicle: Scenarios.sources.yiwuChronicle,
     xiazhou: Scenarios.sources.xiazhou, ningshuo: Scenarios.sources.ningshuo, yinzhou: Scenarios.sources.yinzhou,
+    lingzhou: Scenarios.sources.lingzhou, lingzhouNew: Scenarios.sources.lingzhouNew,
+    yanzhou: Scenarios.sources.yanzhou, huizhou: Scenarios.sources.huizhou,
     kaiyuan: ['《旧唐书》卷三十八·地理一，开元二十一年十五道',
     'https://zh.wikisource.org/wiki/舊唐書/卷38'],
     xueyantuo: ['《唐会要》卷九十六与《新唐书》卷二一七下，薛延陀',
@@ -74,6 +76,30 @@ const TangHistory22 = (() => {
     id: 'zhe-reform', date: '0639-07-01', title: '柘州撤并议', source: 'yinzhou',
     detail: '贞观十三年柘州废，开光县来属银州。批准后保存本局划归。月日为模拟。'
   }, {
+    id: 'yan-abolition', date: '0627-11-01', title: '寄治盐州省罢议', source: 'yanzhou',
+    detail: '贞观元年撤寄治的盐州与五原县。批准后撤去两级建置，灵州与回乐县继续存续。月日为模拟。'
+  }, {
+    id: 'yan-restore', date: '0628-08-01', title: '盐州还治旧城议', source: 'yanzhou',
+    detail: '贞观二年朔方平定后盐州复置，初由夏州都督府督领。同时重建五原、兴宁名录。月日为模拟。'
+  }, {
+    id: 'yan-transfer', date: '0628-11-01', title: '盐州改隶灵州都督议', source: 'yanzhou',
+    detail: '贞观二年盐州改由灵州都督府督领。批准后只调整督领，盐州县隶与旧城治所记录沿用本局。月日为模拟。'
+  }, {
+    id: 'hui-establish', date: '0630-07-01', title: '回州设置与丰安改隶议', source: 'lingzhouNew',
+    detail: '贞观四年在回乐县境设回州，由灵州督领，丰安县改属回州。月日为模拟。'
+  }, {
+    id: 'huan-establish', date: '0632-09-01', title: '鸣沙置环州议', source: 'lingzhou',
+    detail: '采用鸣沙县条贞观六年设环州的年次。批准后鸣沙改属环州，撤销鸣沙系会州。月日为模拟。'
+  }, {
+    id: 'huining-name', date: '0634-10-01', title: '会宁系西会州更名议', source: 'huizhou',
+    detail: '贞观八年西会州曾改粟州，同年改为会州。批准后采用当年末名。月日为模拟。'
+  }, {
+    id: 'huan-abolition', date: '0635-09-01', title: '鸣沙归灵州议', source: 'lingzhou',
+    detail: '采用旧志鸣沙县条贞观九年废环州的记载。批准后鸣沙归灵州。月日为模拟。'
+  }, {
+    id: 'hui-abolition', date: '0639-08-01', title: '回州与丰安撤并议', source: 'lingzhouNew',
+    detail: '贞观十三年撤回州与丰安县，丰安并入回乐。批准后灵州取消对回州的督领记录。月日为模拟。'
+  }, {
     id: 'xueyantuo', date: '0628-12-01', title: '薛延陀建牙与册命之议', faction: 8,
     source: 'xueyantuo', detail: '夷男与突厥的依附关系逐渐发生变化。史籍对册命的年份有异，本局按东突厥衰势和部族实力判断。', gate: 'steppe-break'
   }, {id: 'fifteen', date: '0733-01-01', title: '十五道采访使之议',
@@ -82,8 +108,8 @@ const TangHistory22 = (() => {
     wei: [-3, 30], circuits: [-60, 720], shuofang: [-150, 360], northern: [-30, 90], xueyantuo: [-90, 900],
     steppe: [-60, 730], tuyuhun: [-90, 365], gao: [-90, 365], fifteen: [-90, 900]
   };
-  function createTangDistrict({key, name, level, source, parent, note}) {
-    return {type: 'create-district', target: key, nation: 'tang', name, level, source, parent, note};
+  function createTangDistrict({key, name, level, source, parent, note, seatAt}) {
+    return {type: 'create-district', target: key, nation: 'tang', name, level, source, parent, note, seatAt};
   }
   const lateDivisions = Scenarios.divisions('tang-639');
   const ningShuoCounty = lateDivisions.find(row => row.key === 'ningshuo-xia');
@@ -146,8 +172,42 @@ const TangHistory22 = (() => {
     'zhe-reform': [
       {type: 'reattach-district', target: 'kaiguang-yin', previousParent: 'zhe-north', parent: 'yin-north'},
       {type: 'abolish-district', target: 'zhe-north'}
+    ],
+    'yan-abolition': [
+      {type: 'abolish-district', target: 'wuyuan-yan', previousParent: 'yan-ling'},
+      {type: 'abolish-district', target: 'yan-ling'}
+    ],
+    'yan-restore': [
+      ...lateDivisions.filter(row => row.key === 'yan-ling' || row.parent === 'yan-ling').map(createTangDistrict),
+      {type: 'assign-governorate-command', target: 'xia-governorate', district: 'yan-ling', enabled: true}
+    ],
+    'yan-transfer': [
+      {type: 'assign-governorate-command', target: 'xia-governorate', district: 'yan-ling', enabled: false},
+      {type: 'assign-governorate-command', target: 'ling-governorate', district: 'yan-ling', enabled: true}
+    ],
+    'hui-establish': [
+      createTangDistrict({key: 'hui-ling', name: '回州', level: '州', source: 'lingzhouNew', seatAt: 'ling',
+        note: '贞观四年设于回乐县境，定位采用灵州治所作地望参考。'}),
+      {type: 'reattach-district', target: 'fengan-ling', previousParent: 'ling', parent: 'hui-ling'},
+      {type: 'assign-governorate-command', target: 'ling-governorate', district: 'hui-ling', enabled: true}
+    ],
+    'huan-establish': [
+      createTangDistrict({key: 'huan-ling', name: '环州', level: '州', source: 'lingzhou',
+        note: '据鸣沙条采用贞观六年设州。州总条另有置州和废州年次。'}),
+      {type: 'reattach-district', target: 'mingsha-ling', previousParent: 'ming-hui', parent: 'huan-ling'},
+      {type: 'abolish-district', target: 'ming-hui'},
+      {type: 'assign-governorate-command', target: 'ling-governorate', district: 'huan-ling', enabled: true}
+    ],
+    'huining-name': [{type: 'rename-district', target: 'huining-hui', name: '会州', previousName: '西会州'}],
+    'huan-abolition': [{type: 'merge-district', target: 'huan-ling', destination: 'ling'}],
+    'hui-abolition': [
+      {type: 'merge-district', target: 'fengan-ling', previousParent: 'hui-ling', destination: 'huile-ling'},
+      {type: 'abolish-district', target: 'hui-ling'}
     ]
   };
+  const prerequisites = {'yan-restore': 'shuofang', 'yan-transfer': 'yan-restore'};
+  const snapshotsBeforeXiaRoster = new Set(['tang-sources-2026-12-02.1', 'tang-sources-2026-12-02.2',
+    'tang-sources-2026-12-02.3', 'tang-sources-2026-12-03.4', 'tang-sources-2026-12-03.5']);
   const day = 86400000;
   const plus = (date, n) => new Date(Date.parse(date + 'T12:00Z') + n * day).toISOString().slice(0, 10);
 
@@ -167,7 +227,7 @@ const TangHistory22 = (() => {
     const {districts, seats} = state.world23;
     const capital = seats.liang;
     if (capital?.sovereign !== 'liang' || !['liang', 'tang'].includes(capital.military)) return null;
-    const oldSnapshot = state.scenario?.dataVersion !== Scenarios.dataVersion;
+    const oldSnapshot = snapshotsBeforeXiaRoster.has(state.scenario?.dataVersion);
     return [
       {type: 'merge-country', target: 'liang', destination: 'tang'},
       {type: 'create-district', target: 'xia', nation: 'tang', name: '夏州', level: '州', source: 'xiazhou', atSeat: 'liang'},
@@ -184,9 +244,9 @@ const TangHistory22 = (() => {
   function tangAdministration(state, orders) {
     const districts = state.world23?.districts;
     if (!districts) return false;
-    return orders.every(({target, parent, destination, type, commandedDistricts = []}) => {
+    return orders.every(({target, parent, destination, type, district, commandedDistricts = []}) => {
       const administrator = id => !districts[id] || districts[id].administrator === 'tang';
-      if (![target, parent, destination, ...commandedDistricts].every(administrator)) return false;
+      if (![target, parent, destination, district, ...commandedDistricts].every(administrator)) return false;
       return type !== 'merge-district' || Object.values(districts).every(row =>
         row.parent !== target || row.administrator === 'tang');
     });
@@ -249,7 +309,9 @@ const TangHistory22 = (() => {
     let cancel = false;
     if (reforms[event.id]) {
       applies = tangAdministration(state, reforms[event.id]) && World.canApply(state, reforms[event.id]);
-      cancel = !applies;
+      const prerequisite = prerequisites[event.id];
+      const prerequisiteStatus = prerequisite && state.history22.statuses[prerequisite]?.status;
+      cancel = !applies && (!prerequisite || Boolean(prerequisiteStatus && prerequisiteStatus !== '待机'));
       if (event.id === 'yiwu-accession') applies &&= accessionReady(state);
     } else if (event.gate === 'hostile') {
       applies = faction.relation < threshold;

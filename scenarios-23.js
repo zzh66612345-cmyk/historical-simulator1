@@ -2,12 +2,17 @@
 
 const TangScenarios23 = (() => {
   const H = typeof module !== 'undefined' ? require('./historical-626.js') : TangHistory;
-  const dataVersion = 'tang-sources-2026-12-03.6';
+  const dataVersion = 'tang-sources-2026-12-03.7';
   const readableVersions = new Set([
     'tang-sources-2026-12-02.1', 'tang-sources-2026-12-02.2', 'tang-sources-2026-12-02.3',
-    'tang-sources-2026-12-03.4', 'tang-sources-2026-12-03.5', dataVersion
+    'tang-sources-2026-12-03.4', 'tang-sources-2026-12-03.5', 'tang-sources-2026-12-03.6', dataVersion
   ]);
   const sources = {
+    lingzhou: ['《旧唐书》卷三十八，灵州及鸣沙条', 'https://zh.wikisource.org/wiki/舊唐書/卷38#靈州'],
+    lingzhouNew: ['《新唐书》卷三十七，灵州及回乐、丰安沿革', 'https://zh.wikisource.org/wiki/新唐書/卷037#靈州'],
+    yanzhou: ['《旧唐书》卷三十八，盐州及五原条', 'https://zh.wikisource.org/wiki/舊唐書/卷38#鹽州'],
+    yanzhouNew: ['《新唐书》卷三十七，盐州、五原、兴宁条', 'https://zh.wikisource.org/wiki/新唐書/卷037#鹽州'],
+    huizhou: ['《新唐书》卷三十七，会州及会宁、乌兰条', 'https://zh.wikisource.org/wiki/新唐書/卷037#會州'],
     xiazhou: ['《旧唐书》卷三十八，夏州及所领各县', 'https://zh.wikisource.org/wiki/舊唐書/卷38#夏州'],
     suizhou: ['《旧唐书》卷三十八，绥州及所领各县', 'https://zh.wikisource.org/wiki/舊唐書/卷38#綏州'],
     yinzhou: ['《旧唐书》卷三十八，银州及所领各县', 'https://zh.wikisource.org/wiki/舊唐書/卷38#銀州'],
@@ -61,23 +66,30 @@ const TangScenarios23 = (() => {
         ['0627', '方州撤销，六合入扬州', '石梁省入六合，六合改属扬州。', 'yangzhou'],
         ['0627', '池州旧县转隶宣州', '初置的池州撤销，秋浦与南陵改隶宣州。', 'xuanzhou'],
         ['0627', '河西撤府与省县', '肃州罢都督府。神乌县于贞观元年省，《新唐书》亦记玉门在该年省县。', 'hexiNew'],
+        ['0627', '寄治的盐州撤销', '寄治灵州的盐州、五原同省。', 'yanzhou'],
         ['0628', '梁师都政权终结', '朔方归唐，设夏州都督府，督夏、绥、银。岩绿更名朔方。', 'xiazhou'],
+        ['0628', '盐州复置与改督', '旧城复置盐州。五原、兴宁入盐州，督领先属夏州都督府，同年转灵州都督府。', 'yanzhou'],
         ['0630', '颉利汗廷瓦解', '突厥部众此后有内附、分散与转投诸部等不同去向。', 'northern'],
         ['0630', '伊吾归附与置州', '伊吾城主率七城来归，置西伊州。地理志载伊吾、柔远与纳职三县。', 'yiwuChronicle'],
         ['0630', '杭州复置盐官县', '从钱塘析出盐官县，属杭州。', 'jiangnan'],
+        ['0630', '回州置于回乐县境', '丰安县改隶回州。', 'lingzhouNew'],
         ['0631', '夏州复置宁朔县', '开局采用《新唐书》贞观五年复置说，旧志另有年次。', 'ningshuo'],
         ['0632', '西伊州改名伊州', '贞观六年去西字。', 'yizhou'],
+        ['0632', '鸣沙改属环州', '采用《旧唐书》鸣沙县条的分期。', 'lingzhou'],
         ['0633', '西沙州改名沙州', '贞观七年去西字，仍治敦煌。', 'hexi'],
         ['0634', '苏州复置嘉兴县', '嘉兴在武德八年省入吴县，贞观八年恢复。', 'jiangnan'],
         ['0634', '受州四县并入并州', '撤受州，寿阳、盂、乐平、石艾入并州。', 'bingzhou'],
         ['0634', '归义县恢复', '幽州复置归义县。', 'youzhou'],
         ['0634', '抚宁和开光改隶', '抚宁改属银州，开光由绥州改属柘州。', 'yinzhou'],
+        ['0634', '会宁系西会州更名', '西会州曾名粟州，同年改称会州。', 'huizhou'],
         ['0635', '唐军征吐谷浑', '战后保留吐谷浑自身王统，朝贡及册命关系不等于唐州县。', 'reign'],
         ['0635', '白下县改名江宁县', '县仍属润州。开局名录采用贞观九年改名后的记法。', 'runzhou'],
+        ['0635', '鸣沙归灵州', '采用《旧唐书》鸣沙县条贞观九年废环州的记载。灵州州总条另有年次。', 'lingzhou'],
         ['0636', '扬州都督府调整督州范围', '府衔改为都督府，调整七州督领关系。', 'yangzhou'],
         ['0639', '结社率之变与思摩册命', '思摩受立为可汗，受立与部众渡河的时间应分别处理。', 'reign'],
         ['0639', '海南琼州并入崖州', '史载贞观十三年废琼州，其县属崖州。具体月日待考。', 'hainan'],
-        ['0639', '柘州撤销', '开光县转属银州。具体月日待考。', 'yinzhou']
+        ['0639', '柘州撤销', '开光县转属银州。具体月日待考。', 'yinzhou'],
+        ['0639', '回州与丰安撤并', '回州废，丰安县并入回乐。具体月日待考。', 'lingzhouNew']
       ]}
   };
   for (const [id, scenario] of Object.entries(scenarios)) {
@@ -209,6 +221,8 @@ const TangScenarios23 = (() => {
     ['sha-hex', '沙州', '州', 94.64, 40.14, 'hexi', '大唐', null, 633],
     ['shan-long', '鄯州', '州', 102.40, 36.48, 'longyou', '大唐', null],
     ['he-long', '河州', '州', 103.21, 35.60, 'longyou', '大唐', null],
+    ['huining-hui', '西会州', '州', 104.68, 36.57, 'huizhou', '大唐', null, 626, 633],
+    ['huining-hui', '会州', '州', 104.68, 36.57, 'huizhou', '大唐', null, 634],
     ['yiwu', '伊吾', '地理记名', 93.52, 42.82, 'yiwuChronicle', null, null, 626, 629],
     ['yiwu', '伊州', '州', 93.52, 42.82, 'yizhou', '大唐', null, 639]
   ];
@@ -225,6 +239,7 @@ const TangScenarios23 = (() => {
     ['qin-long', 13, 'longyou', '陇右道', '开局治上邽；开元移治成纪属于后事。'],
     ['lan-long', 14, 'longyou', '陇右道', '参考点取今兰州旧城一带。州条与县条分别使用金城、五泉。古县名记争议。'],
     ['pu', 16, 'puzhou', '河东道', '武德三年州治由桑泉移至河东县。参考点取蒲坂附近。'],
+    ['ling', 31, 'lingzhou', '关内道', '治回乐县，地图位置沿用灵州回乐一带的参考点。'],
     ['gua-hex', 32, 'hexi', '陇右道', '治晋昌一带，参考点取锁阳城。另有武德初县名及更名年次异文。']
   ];
   function seatForPlace(place) {
@@ -242,11 +257,12 @@ const TangScenarios23 = (() => {
   }
 
   function commandsAtOpening(id) {
-    const commanded = get(id).year === 626
+    const earlier = get(id).year === 626;
+    const commanded = earlier
       ? ['yang', 'he-huai', 'chu-ting', 'chu-huai', 'shu-huai', 'lu-huai', 'shou-huai']
       : ['yang', 'chu-ting', 'chang-south', 'run', 'he-huai', 'xuan-south', 'she-south'];
-    const offices = {'yang-governorate': commanded};
-    if (get(id).year === 626) offices['su-governorate'] = ['su-hex', 'gua-hex', 'sha-hex'];
+    const offices = {'yang-governorate': commanded, 'ling-governorate': earlier ? ['ling'] : ['ling', 'yan-ling']};
+    if (earlier) offices['su-governorate'] = ['su-hex', 'gua-hex', 'sha-hex'];
     else offices['xia-governorate'] = ['xia', 'sui-north', 'yin-north'];
     return offices;
   }
@@ -260,7 +276,8 @@ const TangScenarios23 = (() => {
       confidence: ['hainan', 'taiwan', 'qiongshan'].includes(key) ? '待考或推定' : '治所约定位',
       note: key === 'qiongshan' ? '按《旧唐书》崖州条取贞观十三年岁末琼州并入崖州。其他记载对设州、设县及归并时间有异。'
         : key === 'yiwu' ? (year === 626 ? '唐初由地方城主统领，文献记有对突厥的臣属。点位取哈密一带，未核定古城遗址。'
-          : '贞观四年置西伊州，六年去西字。以哈密一带约定位，未核定古城遗址。') : null
+          : '贞观四年置西伊州，六年去西字。以哈密一带约定位，未核定古城遗址。')
+          : key === 'huining-hui' ? '参考点取今靖远县城一带。会宁系建置与鸣沙所在的会州分列，贞观八年曾称粟州。' : null
     }));
     return dated.concat(regionalSites.map(([key, index, source, , note]) => {
       const {name, lon, lat} = H.places[index];
@@ -269,6 +286,29 @@ const TangScenarios23 = (() => {
   }
 
   const recordedRegions = [
+    ['关内道', 'lingzhou', [
+      ['ling-governorate', '灵州都督府', '都督府', null, null, '武德元年为灵州总管府。督州随年次变化，此处列已考条目。'],
+      ['huile-ling', '回乐县', '县', 'ling', 'ling', '隋旧县，灵州州治。'],
+      ['hongjing-ling', '弘静县', '县', 'ling', 'ling', '隋旧县，神龙始改安静，至德再改保静。'],
+      ['huaiyuan-ling', '怀远县', '县', 'ling', 'ling', '隋旧县，武德六年并早期丰州旧县；旧志有怀元写法。'],
+      ['lingwu-ling', '灵武县', '县', 'ling', 'ling', '隋旧县，唐初属灵州。'],
+      ['ming-hui', '会州', '州', null, undefined, '治鸣沙，采用《新唐书》鸣沙条的会州名。旧志鸣沙条作西会州。贞观六年撤置环州。'],
+      ['mingsha-ling', '鸣沙县', '县', 'ming-hui', 'ling', '采用旧志县条所载贞观六年属环，九年属灵。州总条环州撤废年次有异。']
+    ]],
+    ['关内道', 'lingzhouNew', [
+      ['fengan-ling', '丰安县', '县', 'ling', undefined, '武德四年析回乐置。回州设立前暂列灵州，贞观四年隶回州，十三年废。']
+    ]],
+    ['关内道', 'yanzhou', [
+      ['yan-ling', '盐州', '州', null, null, '武德元年寄治灵州，贞观元年省。贞观二年于旧城复置，先督隶夏州，后改隶灵州都督府。'],
+      ['wuyuan-yan', '五原县', '县', 'yan-ling', 'yan-ling', '武德时随盐州寄治。贞观元年省，二年复置。']
+    ]],
+    ['关内道', 'yanzhouNew', [
+      ['xingning-yan', '兴宁县', '县', undefined, 'yan-ling', '武德末采用《旧唐书》武德四年省县说，贞观开局采用《新唐书》二年复置说。旧志兴宁县条另记龙朔年次。']
+    ]],
+    ['关内道', 'huizhou', [
+      ['huining-county', '会宁县', '县', 'huining-hui', 'huining-hui', '武德二年由凉川县改名，会宁系会州州治。'],
+      ['wulan-hui', '乌兰县', '县', 'huining-hui', 'huining-hui', '采用《新唐书》武德九年置县的口径，具体月日待考。']
+    ]],
     ['关内道', 'suizhou', [
       ['sui-north', '绥州', '州', null, null, '武德七年移治城平魏平废城。贞观二年罢府，州治移至上县。'],
       ['sui-governorate', '绥州都督府', '都督府', null, undefined, '武德三年设总管府。贞观二年罢都督府，绥州仍存。'],
@@ -535,16 +575,20 @@ const TangScenarios23 = (() => {
       [key, name, level, source, first, later, note, key.startsWith('hainan-') ? '岭南道' : '关内道']);
     const regional = recordedRegions.flatMap(([area, source, records]) => records.map(([key, name, level, first, later, note]) =>
       [key, name, level, source, first, later, note, area]));
+    const sharedSeats = {'yang-governorate': 'yang', 'xia-governorate': 'xia', 'ling-governorate': 'ling'};
+    if (earlier) Object.assign(sharedSeats, {'yan-ling': 'ling', 'wuyuan-yan': 'ling'});
     return previous.concat(regional).flatMap(([key, name, level, source, first, later, note, area]) => {
       const parent = earlier ? first : later;
       if (parent === undefined) return [];
-      return [{key, name: typeof name === 'function' ? name(year) : name, level, source, parent, area: earlier ? null : area, note}];
+      const seatAt = sharedSeats[key];
+      return [{key, name: typeof name === 'function' ? name(year) : name, level, source, parent, area: earlier ? null : area, note,
+        ...(seatAt ? {seatAt} : {})}];
     });
   }
 
   function areaOf(id, key) {
     if (get(id).year !== 639) return null;
-    if (['yong', 'changan', 'wannian', 'xia'].includes(key)) return '关内道';
+    if (['yong', 'changan', 'wannian', 'xia', 'huining-hui'].includes(key)) return '关内道';
     if (['hainan', 'ya', 'dan', 'zhen', 'qiongshan', 'yilun', 'ningyuan'].includes(key)) return '岭南道';
     if (['gan-hex', 'su-hex', 'sha-hex', 'shan-long', 'he-long', 'yiwu'].includes(key)) return '陇右道';
     if (Object.values(southernLandmarks).includes(key)) return '江南道';
