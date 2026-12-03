@@ -2,12 +2,16 @@
 
 const TangScenarios23 = (() => {
   const H = typeof module !== 'undefined' ? require('./historical-626.js') : TangHistory;
-  const dataVersion = 'tang-sources-2026-12-03.5';
+  const dataVersion = 'tang-sources-2026-12-03.6';
   const readableVersions = new Set([
     'tang-sources-2026-12-02.1', 'tang-sources-2026-12-02.2', 'tang-sources-2026-12-02.3',
-    'tang-sources-2026-12-03.4', dataVersion
+    'tang-sources-2026-12-03.4', 'tang-sources-2026-12-03.5', dataVersion
   ]);
   const sources = {
+    xiazhou: ['《旧唐书》卷三十八，夏州及所领各县', 'https://zh.wikisource.org/wiki/舊唐書/卷38#夏州'],
+    suizhou: ['《旧唐书》卷三十八，绥州及所领各县', 'https://zh.wikisource.org/wiki/舊唐書/卷38#綏州'],
+    yinzhou: ['《旧唐书》卷三十八，银州及所领各县', 'https://zh.wikisource.org/wiki/舊唐書/卷38#銀州'],
+    ningshuo: ['《新唐书》卷三十七，夏州宁朔县', 'https://zh.wikisource.org/wiki/新唐書/卷037#夏州'],
     longyou: ['《旧唐书》卷四十，陇右道秦、兰、鄯、河、廓等州条', 'https://zh.wikisource.org/wiki/舊唐書/卷40#隴右道'],
     hexi: ['《旧唐书》卷四十，凉、甘、肃、瓜与沙州条', 'https://zh.wikisource.org/wiki/舊唐書/卷40#河西道'],
     hexiNew: ['《新唐书》卷四十，凉、沙、瓜、甘、肃等州条', 'https://zh.wikisource.org/wiki/新唐書/卷040#肅州'],
@@ -57,20 +61,23 @@ const TangScenarios23 = (() => {
         ['0627', '方州撤销，六合入扬州', '石梁省入六合，六合改属扬州。', 'yangzhou'],
         ['0627', '池州旧县转隶宣州', '初置的池州撤销，秋浦与南陵改隶宣州。', 'xuanzhou'],
         ['0627', '河西撤府与省县', '肃州罢都督府。神乌县于贞观元年省，《新唐书》亦记玉门在该年省县。', 'hexiNew'],
-        ['0628', '梁师都政权终结', '朔方归唐，相应旧政权从现存势力中移除。', 'northern'],
+        ['0628', '梁师都政权终结', '朔方归唐，设夏州都督府，督夏、绥、银。岩绿更名朔方。', 'xiazhou'],
         ['0630', '颉利汗廷瓦解', '突厥部众此后有内附、分散与转投诸部等不同去向。', 'northern'],
         ['0630', '伊吾归附与置州', '伊吾城主率七城来归，置西伊州。地理志载伊吾、柔远与纳职三县。', 'yiwuChronicle'],
         ['0630', '杭州复置盐官县', '从钱塘析出盐官县，属杭州。', 'jiangnan'],
+        ['0631', '夏州复置宁朔县', '开局采用《新唐书》贞观五年复置说，旧志另有年次。', 'ningshuo'],
         ['0632', '西伊州改名伊州', '贞观六年去西字。', 'yizhou'],
         ['0633', '西沙州改名沙州', '贞观七年去西字，仍治敦煌。', 'hexi'],
         ['0634', '苏州复置嘉兴县', '嘉兴在武德八年省入吴县，贞观八年恢复。', 'jiangnan'],
         ['0634', '受州四县并入并州', '撤受州，寿阳、盂、乐平、石艾入并州。', 'bingzhou'],
         ['0634', '归义县恢复', '幽州复置归义县。', 'youzhou'],
+        ['0634', '抚宁和开光改隶', '抚宁改属银州，开光由绥州改属柘州。', 'yinzhou'],
         ['0635', '唐军征吐谷浑', '战后保留吐谷浑自身王统，朝贡及册命关系不等于唐州县。', 'reign'],
         ['0635', '白下县改名江宁县', '县仍属润州。开局名录采用贞观九年改名后的记法。', 'runzhou'],
         ['0636', '扬州都督府调整督州范围', '府衔改为都督府，调整七州督领关系。', 'yangzhou'],
         ['0639', '结社率之变与思摩册命', '思摩受立为可汗，受立与部众渡河的时间应分别处理。', 'reign'],
-        ['0639', '海南琼州并入崖州', '史载贞观十三年废琼州，其县属崖州。具体月日待考。', 'hainan']
+        ['0639', '海南琼州并入崖州', '史载贞观十三年废琼州，其县属崖州。具体月日待考。', 'hainan'],
+        ['0639', '柘州撤销', '开光县转属银州。具体月日待考。', 'yinzhou']
       ]}
   };
   for (const [id, scenario] of Object.entries(scenarios)) {
@@ -184,7 +191,7 @@ const TangScenarios23 = (() => {
     ['ningyuan', '宁远', '县', 109.16, 18.36, 'hainan', '大唐', 'zhen'],
     ['taiwan', '台湾岛一带', '地理记名', 120.99, 23.73, null, null, null],
     ['liang', '朔方', '割据政权治所', 108.82, 37.98, 'northern', '梁师都', null, 626, 627],
-    ['xia', '夏州', '州', 108.82, 37.98, 'geography', '大唐', null, 628],
+    ['xia', '夏州', '州', 108.82, 37.98, 'xiazhou', '大唐', null, 628],
     ['gao', '高昌城', '国都', 89.53, 42.85, 'road', '高昌', null],
     ['goguryeo', '平壤', '国都', 125.75, 39.03, 'east', '高句丽', null],
     ['baekje', '泗沘', '国都', 126.91, 36.28, 'east', '百济', null],
@@ -240,6 +247,7 @@ const TangScenarios23 = (() => {
       : ['yang', 'chu-ting', 'chang-south', 'run', 'he-huai', 'xuan-south', 'she-south'];
     const offices = {'yang-governorate': commanded};
     if (get(id).year === 626) offices['su-governorate'] = ['su-hex', 'gua-hex', 'sha-hex'];
+    else offices['xia-governorate'] = ['xia', 'sui-north', 'yin-north'];
     return offices;
   }
 
@@ -261,6 +269,32 @@ const TangScenarios23 = (() => {
   }
 
   const recordedRegions = [
+    ['关内道', 'suizhou', [
+      ['sui-north', '绥州', '州', null, null, '武德七年移治城平魏平废城。贞观二年罢府，州治移至上县。'],
+      ['sui-governorate', '绥州都督府', '都督府', null, undefined, '武德三年设总管府。贞观二年罢都督府，绥州仍存。'],
+      ['shang-sui', '上县', '县', 'sui-north', 'sui-north', '贞观二年成为绥州治所。'],
+      ['dabin-sui', '大斌县', '县', 'sui-north', 'sui-north', '武德初置绥州时所领。'],
+      ['chengping-sui', '城平县', '县', 'sui-north', 'sui-north', '武德七年绥州治迁至县界。'],
+      ['suide-sui', '绥德县', '县', 'sui-north', 'sui-north', '武德初置绥州时所领。'],
+      ['yanfu-sui', '延福县', '县', 'sui-north', 'sui-north', '武德初置绥州时所领。']
+    ]],
+    ['关内道', 'xiazhou', [
+      ['south-xia', '南夏州', '州', null, undefined, '武德六年置于宁朔。贞观二年废。'],
+      ['xia-governorate', '夏州都督府', '都督府', undefined, null, '贞观二年置，督夏、绥、银三州。'],
+      ['shuofang-xia', '朔方县', '县', undefined, 'xia', '贞观二年由隋岩绿县更名。四库本有岩银异文。'],
+      ['dejing-xia', '德静县', '县', undefined, 'xia', '贞观十三年废化州后还属夏州。'],
+      ['changze-xia', '长泽县', '县', undefined, 'xia', '贞观十三年废长州后还属夏州。']
+    ]],
+    ['关内道', 'ningshuo', [
+      ['ningshuo-xia', '宁朔县', '县', 'south-xia', 'xia', '采用《新唐书》贞观二年省、五年复置的记法，旧志另有永徽五年分置的记录。']
+    ]],
+    ['关内道', 'yinzhou', [
+      ['yin-north', '银州', '州', undefined, null, '贞观二年平梁师都后复置，夏州都督府督领。'],
+      ['rulin-yin', '儒林县', '县', undefined, 'yin-north', '隋旧县，银州州治。'],
+      ['zhenxiang-yin', '真乡县', '县', undefined, 'yin-north', '隋旧县，银州旧领县。'],
+      ['funing-yin', '抚宁县', '县', undefined, 'yin-north', '贞观二年属绥州，八年改属银州。'],
+      ['kaiguang-yin', '开光县', '县', undefined, 'yin-north', '贞观二年属绥州，八年改属柘州，十三年随柘州裁撤入银州。']
+    ]],
     ['陇右道', 'longyou', [
       ['qin-governorate', '秦州都督府', '都督府', null, null, '治上邽。文献所载督州名单随时段有变，待分期核对。'],
       ['shanggui-qin', '上邽县', '县', 'qin-long', 'qin-long', '秦州治所。'],

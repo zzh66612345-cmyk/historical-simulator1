@@ -13,8 +13,14 @@ test('two histories provide different seats, dates and administrative hierarchy'
   assert.equal(Scenarios.get('tang-626').circuits, 0);
   assert.equal(Scenarios.get('tang-639').circuits, 10);
   assert.equal(early.seats.liang.sovereign, 'liang');
+  assert.equal(early.districts.xia, undefined);
+  assert.equal(early.districts['ningshuo-xia'].parent, 'south-xia');
   assert.equal(late.seats.liang, undefined);
   assert.equal(late.seats.xia.sovereign, 'tang');
+  assert.deepEqual(late.districts['xia-governorate'].commandedDistricts, ['xia', 'sui-north', 'yin-north']);
+  assert.equal(late.districts['ningshuo-xia'].parent, 'xia');
+  assert.equal(late.districts['funing-yin'].parent, 'yin-north');
+  assert.equal(late.districts['kaiguang-yin'].parent, 'yin-north');
   assert.equal(late.seats.qiong, undefined);
   assert.equal(late.districts.qiongshan.parent, 'ya');
   assert.equal(late.seats.taiwan.sovereign, null);

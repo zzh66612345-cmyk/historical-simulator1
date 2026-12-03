@@ -17,6 +17,7 @@ const TangHistory22 = (() => {
     yangzhou: Scenarios.sources.yangzhou, jiangnan: Scenarios.sources.jiangnan, runzhou: Scenarios.sources.runzhou,
     xuanzhou: Scenarios.sources.xuanzhou, hexi: Scenarios.sources.hexi, hexiNew: Scenarios.sources.hexiNew,
     yizhou: Scenarios.sources.yizhou, yiwuChronicle: Scenarios.sources.yiwuChronicle,
+    xiazhou: Scenarios.sources.xiazhou, ningshuo: Scenarios.sources.ningshuo, yinzhou: Scenarios.sources.yinzhou,
     kaiyuan: ['《旧唐书》卷三十八·地理一，开元二十一年十五道',
     'https://zh.wikisource.org/wiki/舊唐書/卷38'],
     xueyantuo: ['《唐会要》卷九十六与《新唐书》卷二一七下，薛延陀',
@@ -64,6 +65,15 @@ const TangHistory22 = (() => {
     id: 'shazhou-name', date: '0633-06-01', title: '西沙州改名议', source: 'hexi',
     detail: '贞观七年西沙州改沙州。批准后两县的州级隶属随同显示为沙州。月日为模拟。'
   }, {
+    id: 'ningshuo-restore', date: '0631-06-01', title: '夏州复置宁朔议', source: 'ningshuo',
+    detail: '采用新志所载贞观五年复置说。仅在夏州已经设立且此前省县时呈议。月日为模拟。'
+  }, {
+    id: 'yin-reform', date: '0634-09-01', title: '抚宁与开光改隶议', source: 'yinzhou',
+    detail: '贞观八年抚宁归银州，开光改隶柘州。柘州确切置州时间待考，游戏在这次改隶时补入名录。月日为模拟。'
+  }, {
+    id: 'zhe-reform', date: '0639-07-01', title: '柘州撤并议', source: 'yinzhou',
+    detail: '贞观十三年柘州废，开光县来属银州。批准后保存本局划归。月日为模拟。'
+  }, {
     id: 'xueyantuo', date: '0628-12-01', title: '薛延陀建牙与册命之议', faction: 8,
     source: 'xueyantuo', detail: '夷男与突厥的依附关系逐渐发生变化。史籍对册命的年份有异，本局按东突厥衰势和部族实力判断。', gate: 'steppe-break'
   }, {id: 'fifteen', date: '0733-01-01', title: '十五道采访使之议',
@@ -72,6 +82,11 @@ const TangHistory22 = (() => {
     wei: [-3, 30], circuits: [-60, 720], shuofang: [-150, 360], northern: [-30, 90], xueyantuo: [-90, 900],
     steppe: [-60, 730], tuyuhun: [-90, 365], gao: [-90, 365], fifteen: [-90, 900]
   };
+  function createTangDistrict({key, name, level, source, parent, note}) {
+    return {type: 'create-district', target: key, nation: 'tang', name, level, source, parent, note};
+  }
+  const lateDivisions = Scenarios.divisions('tang-639');
+  const ningShuoCounty = lateDivisions.find(row => row.key === 'ningshuo-xia');
   const reforms = {
     'ji-reform': [{type: 'merge-district', target: 'ji', destination: 'yong'}],
     'you-reform': [
@@ -111,7 +126,7 @@ const TangHistory22 = (() => {
     ],
     'yiwu-accession': [
       {type: 'accession', target: 'yiwu', nation: 'tang'},
-      {type: 'create-district', target: 'yiwu', nation: 'tang', name: '西伊州', level: '州', source: 'yizhou', atSeat: true},
+      {type: 'create-district', target: 'yiwu', nation: 'tang', name: '西伊州', level: '州', source: 'yizhou', atSeat: 'yiwu'},
       ...[['yiwu-county', '伊吾县'], ['rouyuan-yi', '柔远县'], ['nazhi-yi', '纳职县']].map(([target, name]) =>
         ({type: 'create-district', target, nation: 'tang', parent: 'yiwu', name, level: '县', source: 'yizhou'}))
     ],
@@ -120,6 +135,17 @@ const TangHistory22 = (() => {
     ],
     'shazhou-name': [
       {type: 'rename-district', target: 'sha-hex', previousName: '西沙州', name: '沙州'}
+    ],
+    'ningshuo-restore': [createTangDistrict(ningShuoCounty)],
+    'yin-reform': [
+      {type: 'create-district', target: 'zhe-north', nation: 'tang', name: '柘州', level: '州', source: 'yinzhou',
+        note: '贞观八年见开光县改属柘州。确切置州月日待考。'},
+      {type: 'reattach-district', target: 'funing-yin', previousParent: 'sui-north', parent: 'yin-north'},
+      {type: 'reattach-district', target: 'kaiguang-yin', previousParent: 'sui-north', parent: 'zhe-north'}
+    ],
+    'zhe-reform': [
+      {type: 'reattach-district', target: 'kaiguang-yin', previousParent: 'zhe-north', parent: 'yin-north'},
+      {type: 'abolish-district', target: 'zhe-north'}
     ]
   };
   const day = 86400000;
@@ -127,6 +153,32 @@ const TangHistory22 = (() => {
 
   function accessionReady(state) {
     return state.history22.frontiers?.[0] === '羁縻' || state.foreign[0]?.active === false;
+  }
+
+  const xiaCommand = Scenarios.commandsAtOpening('tang-639')['xia-governorate'];
+  const xiaFormation = lateDivisions.filter(row => ['xia-governorate', 'yin-north'].includes(row.key) || row.parent === 'yin-north'
+    || (row.parent === 'xia' && row.key !== 'ningshuo-xia')).map(row => createTangDistrict(
+    ['funing-yin', 'kaiguang-yin'].includes(row.key) ? {...row, parent: 'sui-north'} : row));
+  const recordedSui = Scenarios.divisions('tang-626')
+    .filter(row => row.key === 'sui-north' || row.parent === 'sui-north').map(createTangDistrict);
+
+  function shuofangOrders(state) {
+    if (!state.world23) return null;
+    const {districts, seats} = state.world23;
+    const capital = seats.liang;
+    if (capital?.sovereign !== 'liang' || !['liang', 'tang'].includes(capital.military)) return null;
+    const oldSnapshot = state.scenario?.dataVersion !== Scenarios.dataVersion;
+    return [
+      {type: 'merge-country', target: 'liang', destination: 'tang'},
+      {type: 'create-district', target: 'xia', nation: 'tang', name: '夏州', level: '州', source: 'xiazhou', atSeat: 'liang'},
+      ...(!districts['sui-north'] && oldSnapshot ? recordedSui : []),
+      ...xiaFormation,
+      ...(districts['sui-governorate'] ? [{type: 'abolish-district', target: 'sui-governorate'}] : []),
+      ...(districts['ningshuo-xia']?.parent === 'south-xia'
+        ? [{type: 'merge-district', target: 'ningshuo-xia', destination: 'shuofang-xia'}] : []),
+      ...(districts['south-xia'] ? [{type: 'abolish-district', target: 'south-xia'}] : []),
+      {type: 'set-governorate-command', target: 'xia-governorate', commandedDistricts: xiaCommand}
+    ];
   }
 
   function tangAdministration(state, orders) {
@@ -163,7 +215,8 @@ const TangHistory22 = (() => {
 
   function action(state, id, approve) {
     const history = state.history22;
-    const orders = reforms[id];
+    const orders = id === 'shuofang' && approve ? shuofangOrders(state) : reforms[id];
+    if (approve && id === 'shuofang' && !orders) return false;
     if (approve && orders && ((id === 'yiwu-accession' && !accessionReady(state))
         || !tangAdministration(state, orders) || !World.applyBatch(state, orders))) return false;
     history.statuses[id] = {status: approve ? '本局批准' : '本局改案或取消', date: state.date};
@@ -172,13 +225,10 @@ const TangHistory22 = (() => {
     if (id === 'fifteen') history.system = 15;
     if (id === 'shuofang') {
       history.frontiers[7] = '唐';
-      if (state.world23?.nations.liang?.active && World.apply(state, {
-        type: 'merge-country', target: 'liang', destination: 'tang'
-      })) {
-        state.foreign[7].active = false;
-        state.wars = state.wars.filter(index => index !== 7);
-        state.sim21.treaties = state.sim21.treaties.filter(treaty => treaty.faction !== 7);
-      }
+      state.foreign[7].active = false;
+      state.wars = state.wars.filter(index => index !== 7);
+      state.sim21.wars = state.sim21.wars.filter(war => war.a !== 7 && war.b !== 7);
+      state.sim21.treaties = state.sim21.treaties.filter(treaty => treaty.faction !== 7);
     }
     if (id === 'xueyantuo') history.frontiers[8] = '自立';
     if (id === 'steppe' && (state.foreign[0].power < 65 || state.foreign[0].relation >= 0)) history.frontiers[0] = '羁縻';
@@ -206,6 +256,10 @@ const TangHistory22 = (() => {
       cancel = !before && faction.relation >= 0;
     } else if (event.gate === 'competing') {
       applies = faction.power < (before ? 58 : 82);
+      if (event.id === 'shuofang' && applies) {
+        const orders = shuofangOrders(state);
+        applies = Boolean(orders && tangAdministration(state, orders) && World.canApply(state, orders));
+      }
     } else if (event.gate === 'war') {
       applies = state.wars.includes(event.faction) && (!before || faction.power < 60);
     } else if (event.gate === 'steppe-break') {

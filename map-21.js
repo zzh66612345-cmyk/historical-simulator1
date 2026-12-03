@@ -169,20 +169,27 @@ draw = function () {
   for (const [i, spec] of realms211) {
     if (!S.foreign[i]) continue;
     const major = [0, 1, 2, 3, 8].includes(i);
-    const sovereignty = S.history22.frontiers[i];
-    if (i === 8 && sovereignty !== '自立') {
+    const status = S.history22.frontiers[i];
+    if (i === 8 && status !== '自立') {
       foreignLabels.push(mapLabel211('薛延陀诸部', spec.point, 'distant-name211', 70, 1.2));
       continue;
     }
-    if (sovereignty && i !== 8 && legacyBoundaries) {
-      enclaves.push('<path class="tang-realm211" d="' + spec.path + '"/>');
-      foreignLabels.push(mapLabel211(sovereignty === '唐' ? '唐 · 朔方' : '唐 · 漠南羁縻', spec.point,
-        'realm-name211', 89, 1));
+    if (status === '唐') {
+      if (legacyBoundaries) {
+        const site = Object.hasOwn(S.world23.seats, 'xia') ? 'xia' : 'liang';
+        foreignLabels.push(mapLabel211('唐 · 朔方', spec.point, 'realm-name211', 89, 1,
+          'role="button" onclick="openSeat23(\'' + site + '\')"'));
+      }
       continue;
     }
     if (S.foreign[i].active === false) continue;
+    if (status === '羁縻') {
+      foreignLabels.push(mapLabel211('漠南诸部 · 羁縻', spec.point, 'frontier-relation211 realm-name211', 89, 1,
+        'role="button" data-frontier-relation="autonomous" onclick="nation(' + i + ')"'));
+      continue;
+    }
     if (legacyBoundaries) (i === 7 ? enclaves : foreignFills).push('<path class="foreign-realm211" style="--realm-fill:' + spec.fill +
-      '" d="' + spec.path + '" onclick="nation(' + i + ')"/>');
+      '" d="' + spec.path + '" data-realm="' + i + '" onclick="nation(' + i + ')"/>');
     foreignLabels.push(mapLabel211(S.foreign[i].name, spec.point, 'realm-name211' + (major ? ' major-realm211' : ''),
       major ? 91 - i * .35 : 84 - i * .3, i >= 12 ? 2.05 : 1, 'onclick="nation(' + i + ')"'));
   }

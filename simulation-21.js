@@ -828,13 +828,6 @@ const TangSimulation = (() => {
     } else if (event.decision === 'circuits') {
       issueStatute(state, {kind: '州县巡察', enabled: approve}, '十道巡察议裁决。');
       if (approve) for (const region of state.regions) region.order = bounded(region.order + 3, 0, 100);
-    } else if (event.decision === 'shuofang') {
-      const faction = state.foreign[7];
-      faction.relation = bounded(faction.relation + (approve ? 30 : -18), -100, 100);
-      if (approve) {
-        faction.power = Math.max(0, faction.power - 18);
-        faction.realm21.policy = '本局议和归附';
-      }
     } else if (['steppe', 'tuyuhun', 'gao', 'xueyantuo'].includes(event.decision)) {
       const reference = History.records.find(entry => entry.id === event.decision);
       const faction = state.foreign[reference.faction];
@@ -856,6 +849,14 @@ const TangSimulation = (() => {
     }
     if (History.records.some(entry => entry.id === event.decision)
         && !History.action(state, event.decision, approve)) return false;
+    if (event.decision === 'shuofang') {
+      const faction = state.foreign[7];
+      faction.relation = bounded(faction.relation + (approve ? 30 : -18), -100, 100);
+      if (approve) {
+        faction.power = Math.max(0, faction.power - 18);
+        faction.realm21.policy = '本局议和归附';
+      }
+    }
     event.done = true;
     A.end(state, accounting, event.title);
     archive(state, '裁决', event.title, approve ? '批准议案。' : '交有司另议或改用备御方案。');

@@ -109,7 +109,7 @@ const TangHistory = (() => {
     {date: '0627-04-01', id: 'circuits', title: '十道巡察议', source: 'geography',
       detail: '贞观元年据山河形势分十道。游戏以巡察法令呈报，州县继续办理具体政务。'},
     {date: '0628-07-01', id: 'shuofang', title: '朔方归附之议', faction: 7, source: 'chronicle',
-      detail: '梁师都势力及东突厥援助左右朔方局势。月份为场景近似，归附有条件。', gate: 'competing'},
+      detail: '梁师都势力及东突厥援助左右朔方局势。批准后以朔方设夏州，建立都督府和已考州县。月份为场景近似。', gate: 'competing'},
     {date: '0629-11-01', id: 'northern', title: '北边备御之议', faction: 0, source: 'chronicle',
       detail: '东突厥后续变化取决于外交、地方稳定和边军军需。', gate: 'hostile'},
     {date: '0630-03-01', id: 'steppe', title: '漠南格局之议', faction: 0, source: 'zhenguan',

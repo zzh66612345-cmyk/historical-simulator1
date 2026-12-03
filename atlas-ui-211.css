@@ -198,6 +198,7 @@
   fill: #2a1a13;
 }
 #svg .realm-name211 { letter-spacing: .12em; }
+#svg .frontier-relation211 { fill: #4b2848; stroke-opacity: .72; }
 #svg .tang-name211 { letter-spacing: .25em; stroke-opacity: .4; }
 #svg .distant-name211 { opacity: .82; }
 #svg .capital211 .city-name211 { fill: #862f27; stroke: #f1d18a; }
@@ -890,7 +891,7 @@ and (max-height: 490px) {
 .seat23 circle.contested23 { fill: #c05d42; stroke: #f4ce91; }
 .atlas-seats23 { display: flex; flex-wrap: wrap; gap: .35rem; }
 
-.label211[onclick] { pointer-events: auto; cursor: pointer; }
+#svg .label211[onclick] { pointer-events: bounding-box; cursor: pointer; }
 
 .atlas-seats23 h3 { width: 100%; margin-block: .4rem .2rem; }
 .atlas-search23 { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem; margin-block: .5rem; }

@@ -293,7 +293,9 @@ nation = function (i) {
   const state = S.foreign[i];
   const local = state.realm21;
   const wars = S.sim21.wars.filter(war => war.a === i || war.b === i).length;
-  $('panel').insertAdjacentHTML('beforeend', '<h3>独立势力动态</h3>' + table([
+  const autonomous = S.history22.frontiers[i] === '羁縻';
+  $('panel').insertAdjacentHTML('beforeend', '<h3>' + (autonomous ? '漠南诸部' : '独立势力动态') + '</h3>' + table([
+    ...(autonomous ? [['对唐政治关系', '羁縻 · 部落自治'], ['活动范围', '界线待考，地图标示关系位置']] : []),
     ['内部稳定、议政', fmt(local.stability) + ' / ' + fmt(local.council)], ['政务方向', esc(local.policy)],
     ['人口、库藏', fmt(state.population) + ' / ' + fmt(local.treasury) + ' 贯'], ['贸易、战事', fmt(local.trade) + ' / ' + wars]
   ]));

@@ -187,15 +187,26 @@ const TangWorld23 = (() => {
           || !validTitle(name) || !active(nation) || !areaLevels.has(order.level)) return false;
       districts[target] = {name, level: order.level, parent: parent ?? null, administrator: nation,
         source: Object.hasOwn(Scenarios.sources, order.source) ? order.source : null, confidence: '本局推演'};
+      if (order.note != null) districts[target].note = order.note;
       if (order.atSeat) {
-        const seat = seats[target];
-        if (!own(seats, target) || seat.level !== '地理记名' || seat.jurisdiction !== null
-            || seat.sovereign !== nation) return false;
+        const site = order.atSeat;
+        if (!own(seats, site) || (site !== target && own(seats, target))) return false;
+        const seat = seats[site];
+        if (!['地理记名', '割据政权治所'].includes(seat.level) || seat.jurisdiction !== null
+            || seat.sovereign !== nation || seat.military !== nation
+            || Object.values(nations).some(country => country.active && country.capital === site)) return false;
         seat.name = name;
         seat.level = order.level;
         seat.jurisdiction = target;
         seat.source = districts[target].source;
         seat.note = null;
+        if (site !== target) {
+          seats[target] = seat;
+          delete seats[site];
+          for (const country of Object.values(nations)) {
+            if (country.capital === site) country.capital = target;
+          }
+        }
       }
     } else if (type === 'reassign-seat') {
       if (!own(seats, target) || !own(districts, destination)) return false;
@@ -205,7 +216,8 @@ const TangWorld23 = (() => {
       const district = districts[target];
       if (type === 'rename-district' && validTitle(name)
           && (order.previousName == null || district.name === order.previousName)) district.name = name;
-      else if (type === 'reattach-district') district.parent = parent ?? null;
+      else if (type === 'reattach-district'
+          && (order.previousParent == null || district.parent === order.previousParent)) district.parent = parent ?? null;
       else if (type === 'appoint-administration' && active(nation)) district.administrator = nation;
       else if (type === 'set-governorate-command' && district.level === '都督府' && Array.isArray(order.commandedDistricts)) {
         district.commandedDistricts = [...order.commandedDistricts];

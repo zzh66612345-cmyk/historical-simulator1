@@ -32,6 +32,72 @@ def shots(page, directory, scenario):
         page.screenshot(path=str(directory / f'{scenario}-{label}.png'), animations='disabled')
 
 
+def check_frontier_changes(page, screenshots):
+    panel = page.locator('#panel')
+
+    def open_decision(date, decision, wars):
+        page.evaluate('''({date, decision, wars}) => {
+          S.date = date;
+          S.wars = wars;
+          S.events.forEach(event => { event.done = true; });
+          for (const rule of TangHistory22.records) {
+            if (rule.id === decision) delete S.history22.statuses[rule.id];
+            else S.history22.statuses[rule.id] = {status: '测试已裁'};
+          }
+          $('step').value = 'day';
+        }''', {'date': date, 'decision': decision, 'wars': wars})
+        button(page, '推进时间').tap()
+
+    page.evaluate('window.frontierFixtureOriginal = S; S = structuredClone(S); S.foreign[7].power = 52')
+    expect(page.locator('path[data-realm="7"]')).to_have_count(1)
+    open_decision('0628-06-30', 'shuofang', [7])
+    submission = panel.locator('article').filter(has=page.get_by_role('heading', name='朔方归附之议', exact=True))
+    button(submission, '批准处置').tap()
+    expect(page.locator('path[data-realm="7"]')).to_have_count(0)
+    assert page.evaluate('''() => {
+      const saved = readSave(JSON.stringify(S)).world23;
+      return saved.seats.xia.sovereign === 'tang' && saved.districts.xia.administrator === 'tang' &&
+        saved.districts['kaiguang-yin'].parent === 'sui-north' && saved.nations.liang.active === false;
+    }''')
+    button(panel, '×').tap()
+    page.locator('#map-coverage23').tap()
+    button(panel, '夏州').tap()
+    expect(panel.locator('tr').filter(has_text='行政管理')).to_contain_text('大唐')
+    button(panel, '督州关系 · 夏州都督府').tap()
+    expect(panel.get_by_role('heading', name='所督州 (3)')).to_be_visible()
+    expect(button(panel, '绥州')).to_be_visible()
+    expect(button(panel, '银州')).to_be_visible()
+    if screenshots:
+        page.screenshot(path=str(screenshots / 'tang-626-xia-after-submission.png'), animations='disabled')
+    button(panel, '×').tap()
+
+    expect(page.locator('path[data-realm="0"]')).to_have_count(1)
+    page.evaluate('S.foreign[0].power = 52')
+    open_decision('0630-03-01', 'steppe', [0])
+    submission = panel.locator('article').filter(has=page.get_by_role('heading', name='漠南格局之议', exact=True))
+    button(submission, '批准处置').tap()
+    expect(page.locator('path[data-realm="0"]')).to_have_count(0)
+    assert page.evaluate('''() => ![...document.querySelectorAll('.tang-realm211')].some(path =>
+      [realms211.get(0).path, realms211.get(7).path].includes(path.getAttribute('d')))''')
+    button(panel, '×').tap()
+    page.evaluate('center211(...realms211.get(0).point, 3)')
+    relation = page.get_by_role('button', name='漠南诸部 · 羁縻')
+    expect(relation).to_be_in_viewport()
+    if screenshots:
+        page.screenshot(path=str(screenshots / 'tang-626-steppe-autonomy.png'), animations='disabled')
+    relation.tap()
+    expect(panel.locator('tr').filter(has_text='对唐政治关系')).to_contain_text('羁縻 · 部落自治')
+    expect(panel.locator('tr').filter(has_text='活动范围')).to_contain_text('界线待考')
+
+    page.evaluate('''() => {
+      S = window.frontierFixtureOriginal;
+      delete window.frontierFixtureOriginal;
+      refresh();
+      $('panel').hidden = true;
+      persistGame();
+    }''')
+
+
 def run(browser, url):
     context = browser.new_context(viewport={'width': 1170, 'height': 540}, has_touch=True, is_mobile=True)
     context.route('https://**/*', lambda route: route.abort())
@@ -45,6 +111,7 @@ def run(browser, url):
     page.wait_for_function('navigator.serviceWorker.controller !== null')
     screenshots = Path(os.environ['HISTSIM_V23_SCREENSHOTS']) if os.getenv('HISTSIM_V23_SCREENSHOTS') else None
     shots(page, screenshots, 'tang-626')
+    check_frontier_changes(page, screenshots)
     page.locator('#map-coverage23').click()
     page.locator('#atlas-search23').fill('好畤')
     expect(page.locator('#atlas-catalog23 button:visible')).to_have_count(1)
@@ -64,6 +131,11 @@ def run(browser, url):
         for (const [key, row] of Object.entries(districts)) if (sources.includes(row.source)) delete districts[key];
         for (const [key, row] of Object.entries(seats)) if (sources.includes(row.source)) delete seats[key];
       };
+      removeSources(['suizhou', 'xiazhou', 'ningshuo']);
+      previous.scenario.dataVersion = 'tang-sources-2026-12-03.5';
+      const fifth = readSave(JSON.stringify(previous));
+      TangWorld23.init(fifth);
+      if (Object.keys(fifth.world23.districts).length !== 219 || fifth.world23.districts['sui-north']) return false;
       removeSources(['longyou', 'hexi', 'hexiNew', 'yizhou', 'yiwuChronicle']);
       previous.scenario.dataVersion = 'tang-sources-2026-12-03.4';
       const fourth = readSave(JSON.stringify(previous));
@@ -199,6 +271,18 @@ def run(browser, url):
     expect(page.locator('#date')).to_have_attribute('data-iso', '0639-12-31')
     expect(page.locator('#era211')).to_have_text('贞观十三年')
     expect(page.locator('#map-caption23')).to_contain_text('639年剧本')
+    page.locator('#map-coverage23').tap()
+    button(panel, '夏州').tap()
+    expect(panel.locator('tr').filter(has_text='开局十道框架')).to_contain_text('关内道')
+    expect(button(panel, '宁朔县')).to_be_visible()
+    button(panel, '督州关系 · 夏州都督府').tap()
+    expect(panel.get_by_role('heading', name='所督州 (3)')).to_be_visible()
+    if screenshots:
+        page.screenshot(path=str(screenshots / 'tang-639-xia-governorate.png'), animations='disabled')
+    button(panel, '银州').tap()
+    expect(button(panel, '开光县')).to_be_visible()
+    expect(button(panel, '抚宁县')).to_be_visible()
+    button(panel, '×').tap()
     page.evaluate('region(3)')
     button(page.locator('#panel'), '查州县名录').click()
     expect(page.locator('#panel')).to_contain_text('河北道')
