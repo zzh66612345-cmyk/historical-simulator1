@@ -82,6 +82,8 @@ function openSeat23(id) {
   const parentId = district?.parent;
   const source = TangScenarios23.sources[seat?.source ?? district?.source];
   const owner = key => nations[key]?.name ?? '未定';
+  const administration = district?.localCommunity && district.administrator === null
+    ? '羁縻 · ' + district.localCommunity + '自理' : owner(district?.administrator);
   const note = id === 'taiwan' ? '此处使用现代地理名称定位，开局无据可划为唐直属领土。地方政治归属尚未复原。'
     : district?.note ?? seat?.note ?? '已录治所采用现代经纬度约定位。各项归属按本局地图资料显示。';
   const locate = seatReference ? '<button data-site23="' + esc(seat ? id : district.seatAt)
@@ -104,7 +106,7 @@ function openSeat23(id) {
   panel(label, table([
     ['分类', esc(seat?.level ?? district.level)], ['记载上级', esc(districts[parentId]?.name ?? '未录')],
     ...(district?.area ? [['开局十道框架', esc(district.area)]] : []), ...holder,
-    ['行政管理', esc(owner(district?.administrator))], ['定位可信度', esc(seatReference?.confidence ?? district.confidence)],
+    ['行政管理', esc(administration)], ['定位可信度', esc(seatReference?.confidence ?? district.confidence)],
     ...(seat || !seatReference ? [['治所坐标', seatLocation]] : [
       ['治所参考', esc(districts[district.seatAt]?.name ?? seatReference.name) + ' · ' + seatLocation]
     ])

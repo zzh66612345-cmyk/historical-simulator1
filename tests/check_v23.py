@@ -63,11 +63,36 @@ def check_frontier_changes(page, screenshots):
         page.screenshot(path=str(screenshots / 'tang-626-yanzhou-relocated.png'), animations='disabled')
         button(panel, '×').tap()
 
+    page.locator('#map-coverage23').tap()
+    button(panel, '燕州').tap()
+    expect(panel.locator('tr').filter(has_text='行政管理')).to_contain_text('羁縻')
+    expect(panel.locator('tr').filter(has_text='治所参考')).to_contain_text('幽州')
+    expect(panel.locator('tr').filter(has_text='政治归属')).to_have_count(0)
+    expect(button(panel, '怀远县')).to_be_visible()
+    if screenshots:
+        button(panel, '定位参考地').tap()
+        page.locator('#map-coverage23').tap()
+        button(panel, '燕州').tap()
+        page.screenshot(path=str(screenshots / 'tang-626-yan-liaoxi.png'), animations='disabled')
+    button(panel, '×').tap()
+
     page.evaluate('window.frontierFixtureOriginal = S; S = structuredClone(S); S.foreign[7].power = 52')
     expect(page.locator('path[data-realm="7"]')).to_have_count(1)
+    approve_decision('0627-09-30', 'yan-liaoxi-abolition', '寄治燕州罢府省县议')
+    button(panel, '×').tap()
+    page.locator('#map-coverage23').tap()
+    button(panel, '燕州').tap()
+    expect(button(panel, '辽西县')).to_be_visible()
+    expect(button(panel, '怀远县')).to_have_count(0)
+    button(panel, '×').tap()
     approve_decision('0627-10-31', 'yan-abolition', '寄治盐州省罢议')
     assert page.evaluate("!S.world23.districts['yan-ling']")
     button(panel, '×').tap()
+    approve_decision('0627-11-30', 'liao-ying-reform', '辽州改威州议')
+    button(panel, '×').tap()
+    assert page.evaluate("""S.world23.districts['liao-ying'].name === '威州' &&
+        S.world23.districts['you-governorate'].commandedDistricts.includes('liao-ying') &&
+        !S.world23.districts['ying-governorate'].commandedDistricts.includes('liao-ying')""")
     approve_decision('0628-06-30', 'shuofang', '朔方归附之议', [7])
     expect(page.locator('path[data-realm="7"]')).to_have_count(0)
     assert page.evaluate('''() => {
@@ -85,6 +110,16 @@ def check_frontier_changes(page, screenshots):
     expect(button(panel, '银州')).to_be_visible()
     if screenshots:
         page.screenshot(path=str(screenshots / 'tang-626-xia-after-submission.png'), animations='disabled')
+    button(panel, '×').tap()
+
+    approve_decision('0628-06-30', 'chang-liao-command', '营州督领昌州议')
+    button(panel, '×').tap()
+    page.locator('#map-coverage23').tap()
+    button(panel, '昌州').tap()
+    expect(panel.locator('tr').filter(has_text='行政管理')).to_contain_text('契丹松漠部')
+    expect(button(panel, '定位参考地')).to_have_count(0)
+    button(panel, '督州关系 · 营州都督府').tap()
+    expect(button(panel, '昌州')).to_be_visible()
     button(panel, '×').tap()
 
     approve_decision('0628-07-31', 'yan-restore', '盐州还治旧城议')
@@ -165,6 +200,12 @@ def run(browser, url):
         for (const [key, row] of Object.entries(districts)) if (sources.includes(row.source)) delete districts[key];
         for (const [key, row] of Object.entries(seats)) if (sources.includes(row.source)) delete seats[key];
       };
+      removeSources(['yingzhou', 'yanLiaoxi', 'weizhou', 'pingzhou', 'changLiao', 'shiLiao', 'shunLiao']);
+      delete districts['you-governorate'];
+      previous.scenario.dataVersion = 'tang-sources-2026-12-03.7';
+      const seventh = readSave(JSON.stringify(previous));
+      TangWorld23.init(seventh);
+      if (Object.keys(seventh.world23.districts).length !== 242 || seventh.world23.seats['ying-liao']) return false;
       removeSources(['lingzhou', 'lingzhouNew', 'yanzhou', 'yanzhouNew', 'huizhou']);
       delete districts['yang-governorate'].seatAt;
       previous.scenario.dataVersion = 'tang-sources-2026-12-03.6';
@@ -311,6 +352,22 @@ def run(browser, url):
     expect(page.locator('#date')).to_have_attribute('data-iso', '0639-12-31')
     expect(page.locator('#era211')).to_have_text('贞观十三年')
     expect(page.locator('#map-caption23')).to_contain_text('639年剧本')
+    page.locator('#map-coverage23').tap()
+    button(panel, '营州').tap()
+    expect(button(panel, '柳城县')).to_be_visible()
+    button(panel, '定位治所').tap()
+    expect(page.locator('#map')).to_have_attribute('data-zoom-tier', '地方')
+    page.locator('#map-coverage23').tap()
+    button(panel, '营州都督府').tap()
+    for name in ['营州', '昌州', '师州', '顺州']:
+        expect(button(panel, name)).to_be_visible()
+    expect(button(panel, '威州')).to_have_count(0)
+    if screenshots:
+        page.screenshot(path=str(screenshots / 'tang-639-ying-governorate.png'), animations='disabled')
+    button(panel, '师州').tap()
+    expect(panel.locator('tr').filter(has_text='行政管理')).to_contain_text('契丹室韦部')
+    button(panel, '×').tap()
+    assert page.evaluate("S.history22.statuses['shi-liao-command'].status === '开局前已发生或已过时'")
     page.locator('#map-coverage23').tap()
     button(panel, '灵州').tap()
     expect(button(panel, '鸣沙县')).to_be_visible()

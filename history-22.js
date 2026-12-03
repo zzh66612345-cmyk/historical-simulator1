@@ -20,6 +20,8 @@ const TangHistory22 = (() => {
     xiazhou: Scenarios.sources.xiazhou, ningshuo: Scenarios.sources.ningshuo, yinzhou: Scenarios.sources.yinzhou,
     lingzhou: Scenarios.sources.lingzhou, lingzhouNew: Scenarios.sources.lingzhouNew,
     yanzhou: Scenarios.sources.yanzhou, huizhou: Scenarios.sources.huizhou,
+    yanLiaoxi: Scenarios.sources.yanLiaoxi, weizhou: Scenarios.sources.weizhou,
+    changLiao: Scenarios.sources.changLiao, shiLiao: Scenarios.sources.shiLiao, shunLiao: Scenarios.sources.shunLiao,
     kaiyuan: ['《旧唐书》卷三十八·地理一，开元二十一年十五道',
     'https://zh.wikisource.org/wiki/舊唐書/卷38'],
     xueyantuo: ['《唐会要》卷九十六与《新唐书》卷二一七下，薛延陀',
@@ -100,6 +102,21 @@ const TangHistory22 = (() => {
     id: 'hui-abolition', date: '0639-08-01', title: '回州与丰安撤并议', source: 'lingzhouNew',
     detail: '贞观十三年撤回州与丰安县，丰安并入回乐。批准后灵州取消对回州的督领记录。月日为模拟。'
   }, {
+    id: 'yan-liaoxi-abolition', date: '0627-10-01', title: '寄治燕州罢府省县议', source: 'yanLiaoxi',
+    detail: '贞观元年罢燕州都督府及怀远县。批准后燕州与辽西县继续寄治幽州，入附部众保留原有地方管理。月日为模拟。'
+  }, {
+    id: 'liao-ying-reform', date: '0627-12-01', title: '辽州改威州议', source: 'weizhou',
+    detail: '贞观元年辽州改称威州，改隶幽州都督。批准后同步更新已录督州关系。威州改督后的具体治所待考，月日为模拟。'
+  }, {
+    id: 'chang-liao-command', date: '0628-07-01', title: '营州督领昌州议', source: 'changLiao',
+    detail: '贞观二年置昌州，领契丹松漠部落。批准后记录部落州及都督联系。具体辖界待考，月日为模拟。'
+  }, {
+    id: 'shi-liao-command', date: '0629-07-01', title: '营州督领师州议', source: 'shiLiao',
+    detail: '贞观三年置师州，领契丹室韦部落。批准后记录部落州及都督联系。具体辖界待考，月日为模拟。'
+  }, {
+    id: 'shun-liao-command', date: '0632-07-01', title: '营州督领顺州议', source: 'shunLiao',
+    detail: '贞观六年置顺州，寄治营州南五柳城。批准后记录部落州及都督联系。具体治址待考，月日为模拟。'
+  }, {
     id: 'xueyantuo', date: '0628-12-01', title: '薛延陀建牙与册命之议', faction: 8,
     source: 'xueyantuo', detail: '夷男与突厥的依附关系逐渐发生变化。史籍对册命的年份有异，本局按东突厥衰势和部族实力判断。', gate: 'steppe-break'
   }, {id: 'fifteen', date: '0733-01-01', title: '十五道采访使之议',
@@ -108,12 +125,31 @@ const TangHistory22 = (() => {
     wei: [-3, 30], circuits: [-60, 720], shuofang: [-150, 360], northern: [-30, 90], xueyantuo: [-90, 900],
     steppe: [-60, 730], tuyuhun: [-90, 365], gao: [-90, 365], fifteen: [-90, 900]
   };
-  function createTangDistrict({key, name, level, source, parent, note, seatAt}) {
-    return {type: 'create-district', target: key, nation: 'tang', name, level, source, parent, note, seatAt};
+  function createRecordedDistrict({key, name, level, source, parent, note, seatAt, localCommunity}) {
+    return {type: 'create-district', target: key, nation: localCommunity ? null : 'tang',
+      name, level, source, parent, note, seatAt, localCommunity};
   }
   const lateDivisions = Scenarios.divisions('tang-639');
   const ningShuoCounty = lateDivisions.find(row => row.key === 'ningshuo-xia');
+  function yingCommandOrders(key) {
+    return [createRecordedDistrict(lateDivisions.find(row => row.key === key)),
+      {type: 'assign-governorate-command', target: 'ying-governorate', district: key, localDistrict: true, enabled: true}];
+  }
+
   const reforms = {
+    'yan-liaoxi-abolition': [
+      {type: 'abolish-district', target: 'huaiyuan-yan', previousParent: 'yan-liaoxi', localTarget: true},
+      {type: 'abolish-district', target: 'yan-liaoxi-governorate'}
+    ],
+    'liao-ying-reform': [
+      {type: 'rename-district', target: 'liao-ying', name: '威州', previousName: '辽州', localTarget: true},
+      {type: 'clear-seat-reference', target: 'liao-ying', previousSeat: 'ying-liao', localTarget: true},
+      {type: 'assign-governorate-command', target: 'ying-governorate', district: 'liao-ying', localDistrict: true, enabled: false},
+      {type: 'assign-governorate-command', target: 'you-governorate', district: 'ying-liao', enabled: false}
+    ],
+    'chang-liao-command': yingCommandOrders('chang-liao'),
+    'shi-liao-command': yingCommandOrders('shi-liao'),
+    'shun-liao-command': yingCommandOrders('shun-liao'),
     'ji-reform': [{type: 'merge-district', target: 'ji', destination: 'yong'}],
     'you-reform': [
       {type: 'abolish-district', target: 'linju-xuan'},
@@ -162,7 +198,7 @@ const TangHistory22 = (() => {
     'shazhou-name': [
       {type: 'rename-district', target: 'sha-hex', previousName: '西沙州', name: '沙州'}
     ],
-    'ningshuo-restore': [createTangDistrict(ningShuoCounty)],
+    'ningshuo-restore': [createRecordedDistrict(ningShuoCounty)],
     'yin-reform': [
       {type: 'create-district', target: 'zhe-north', nation: 'tang', name: '柘州', level: '州', source: 'yinzhou',
         note: '贞观八年见开光县改属柘州。确切置州月日待考。'},
@@ -178,7 +214,7 @@ const TangHistory22 = (() => {
       {type: 'abolish-district', target: 'yan-ling'}
     ],
     'yan-restore': [
-      ...lateDivisions.filter(row => row.key === 'yan-ling' || row.parent === 'yan-ling').map(createTangDistrict),
+      ...lateDivisions.filter(row => row.key === 'yan-ling' || row.parent === 'yan-ling').map(createRecordedDistrict),
       {type: 'assign-governorate-command', target: 'xia-governorate', district: 'yan-ling', enabled: true}
     ],
     'yan-transfer': [
@@ -186,13 +222,13 @@ const TangHistory22 = (() => {
       {type: 'assign-governorate-command', target: 'ling-governorate', district: 'yan-ling', enabled: true}
     ],
     'hui-establish': [
-      createTangDistrict({key: 'hui-ling', name: '回州', level: '州', source: 'lingzhouNew', seatAt: 'ling',
+      createRecordedDistrict({key: 'hui-ling', name: '回州', level: '州', source: 'lingzhouNew', seatAt: 'ling',
         note: '贞观四年设于回乐县境，定位采用灵州治所作地望参考。'}),
       {type: 'reattach-district', target: 'fengan-ling', previousParent: 'ling', parent: 'hui-ling'},
       {type: 'assign-governorate-command', target: 'ling-governorate', district: 'hui-ling', enabled: true}
     ],
     'huan-establish': [
-      createTangDistrict({key: 'huan-ling', name: '环州', level: '州', source: 'lingzhou',
+      createRecordedDistrict({key: 'huan-ling', name: '环州', level: '州', source: 'lingzhou',
         note: '据鸣沙条采用贞观六年设州。州总条另有置州和废州年次。'}),
       {type: 'reattach-district', target: 'mingsha-ling', previousParent: 'ming-hui', parent: 'huan-ling'},
       {type: 'abolish-district', target: 'ming-hui'},
@@ -205,6 +241,8 @@ const TangHistory22 = (() => {
       {type: 'abolish-district', target: 'hui-ling'}
     ]
   };
+  const requiredSeats = {'yan-liaoxi-abolition': ['you'], 'liao-ying-reform': ['you', 'ying-liao'],
+    'chang-liao-command': ['ying-liao'], 'shi-liao-command': ['ying-liao'], 'shun-liao-command': ['ying-liao']};
   const prerequisites = {'yan-restore': 'shuofang', 'yan-transfer': 'yan-restore'};
   const snapshotsBeforeXiaRoster = new Set(['tang-sources-2026-12-02.1', 'tang-sources-2026-12-02.2',
     'tang-sources-2026-12-02.3', 'tang-sources-2026-12-03.4', 'tang-sources-2026-12-03.5']);
@@ -217,10 +255,10 @@ const TangHistory22 = (() => {
 
   const xiaCommand = Scenarios.commandsAtOpening('tang-639')['xia-governorate'];
   const xiaFormation = lateDivisions.filter(row => ['xia-governorate', 'yin-north'].includes(row.key) || row.parent === 'yin-north'
-    || (row.parent === 'xia' && row.key !== 'ningshuo-xia')).map(row => createTangDistrict(
+    || (row.parent === 'xia' && row.key !== 'ningshuo-xia')).map(row => createRecordedDistrict(
     ['funing-yin', 'kaiguang-yin'].includes(row.key) ? {...row, parent: 'sui-north'} : row));
   const recordedSui = Scenarios.divisions('tang-626')
-    .filter(row => row.key === 'sui-north' || row.parent === 'sui-north').map(createTangDistrict);
+    .filter(row => row.key === 'sui-north' || row.parent === 'sui-north').map(createRecordedDistrict);
 
   function shuofangOrders(state) {
     if (!state.world23) return null;
@@ -244,11 +282,27 @@ const TangHistory22 = (() => {
   function tangAdministration(state, orders) {
     const districts = state.world23?.districts;
     if (!districts) return false;
-    return orders.every(({target, parent, destination, type, district, commandedDistricts = []}) => {
-      const administrator = id => !districts[id] || districts[id].administrator === 'tang';
-      if (![target, parent, destination, district, ...commandedDistricts].every(administrator)) return false;
+    const canAdminister = (id, local = false) => {
+      const row = districts[id];
+      if (!row) return true;
+      return local ? row.administrator === null && Boolean(row.localCommunity) : row.administrator === 'tang';
+    };
+    return orders.every(({target, parent, destination, type, district, localTarget, localDistrict, commandedDistricts = []}) => {
+      if (!canAdminister(target, localTarget) || !canAdminister(district, localDistrict)
+          || ![parent, destination, ...commandedDistricts].every(id => canAdminister(id))) return false;
       return type !== 'merge-district' || Object.values(districts).every(row =>
         row.parent !== target || row.administrator === 'tang');
+    });
+  }
+
+  function requisitesMet(state, id, orders) {
+    if (!tangAdministration(state, orders)) return false;
+    const {seats, districts} = state.world23;
+    if (id === 'liao-ying-reform' && !districts['you-governorate']?.commandedDistricts?.includes('liao-ying')) return false;
+    return (requiredSeats[id] ?? []).every(key => {
+      const seat = seats[key];
+      return seat?.sovereign === 'tang' && seat.military === 'tang'
+        && districts[seat.jurisdiction]?.administrator === 'tang';
     });
   }
 
@@ -278,7 +332,7 @@ const TangHistory22 = (() => {
     const orders = id === 'shuofang' && approve ? shuofangOrders(state) : reforms[id];
     if (approve && id === 'shuofang' && !orders) return false;
     if (approve && orders && ((id === 'yiwu-accession' && !accessionReady(state))
-        || !tangAdministration(state, orders) || !World.applyBatch(state, orders))) return false;
+        || !requisitesMet(state, id, orders) || !World.applyBatch(state, orders))) return false;
     history.statuses[id] = {status: approve ? '本局批准' : '本局改案或取消', date: state.date};
     if (!approve) return true;
     if (id === 'circuits') history.system = 10;
@@ -308,7 +362,7 @@ const TangHistory22 = (() => {
     let applies = !before;
     let cancel = false;
     if (reforms[event.id]) {
-      applies = tangAdministration(state, reforms[event.id]) && World.canApply(state, reforms[event.id]);
+      applies = requisitesMet(state, event.id, reforms[event.id]) && World.canApply(state, reforms[event.id]);
       const prerequisite = prerequisites[event.id];
       const prerequisiteStatus = prerequisite && state.history22.statuses[prerequisite]?.status;
       cancel = !applies && (!prerequisite || Boolean(prerequisiteStatus && prerequisiteStatus !== '待机'));

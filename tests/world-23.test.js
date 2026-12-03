@@ -87,6 +87,81 @@ test('Lingzhou reforms retain alternate county assignments and keep the Huining 
   assert.deepEqual(state.world23.districts['ling-governorate'].commandedDistricts, ['ling']);
 });
 
+test('Liaoxi maintains separate host seats, county hierarchy and locally governed records', () => {
+  const early = World.create('tang-626');
+  const late = World.create('tang-639');
+  for (const world of [early, late]) {
+    const {seats, districts} = world;
+    assert.equal(seats['ying-liao'].sovereign, 'tang');
+    assert.equal(districts['liucheng-ying'].seatAt, 'ying-liao');
+    assert.equal(districts['liucheng-ying'].parent, 'ying-liao');
+    assert.equal(districts['lulong-ping'].parent, 'ping-liao');
+    assert.equal(districts['yan-liaoxi'].seatAt, 'you');
+    assert.equal(districts['liaoxi-yan'].parent, 'yan-liaoxi');
+    assert.equal(districts['liaoxi-yan'].administrator, null);
+    assert.ok(districts['you-governorate'].commandedDistricts.includes('yan-liaoxi'));
+    assert.notEqual(districts['yan-liaoxi'].name, districts['gui-you'].name);
+    assert.equal(seats['yan-liaoxi'], undefined);
+    assert.equal(seats['liao-ying'], undefined);
+    assert.equal(districts['liao-ying'].administrator, null);
+    assert.ok(World.valid(world, world.scenarioId));
+  }
+  assert.equal(early.districts['liao-ying'].name, '辽州');
+  assert.equal(early.districts['liao-ying'].seatAt, 'ying-liao');
+  assert.equal(early.districts['huaiyuan-yan'].parent, 'yan-liaoxi');
+  assert.equal(late.districts['yan-liaoxi-governorate'], undefined);
+  assert.equal(late.districts['huaiyuan-yan'], undefined);
+  assert.equal(late.districts['liao-ying'].name, '威州');
+  assert.equal(late.districts['liao-ying'].seatAt, undefined);
+  assert.deepEqual(late.districts['ying-governorate'].commandedDistricts, ['ying-liao', 'chang-liao', 'shi-liao', 'shun-liao']);
+  assert.equal(late.districts['chang-liao'].localCommunity, '契丹松漠部');
+  assert.equal(late.districts['chang-liao'].administrator, null);
+  assert.equal(late.seats['chang-liao'], undefined);
+});
+
+test('Liaoxi decisions honor host control, alternate local administration and atomic changes', () => {
+  const History = require('../history-22.js');
+  const id = 'tang-626';
+  const state = {date: '0627-10-01', world23: World.create(id), history22: {statuses: {}}, foreign: []};
+  const record = id => History.records.find(row => row.id === id);
+  const district = id => state.world23.districts[id];
+  const rival = structuredClone(state);
+  assert.ok(World.apply(rival, {type: 'appoint-administration', target: 'huaiyuan-yan', nation: 'tang'}));
+  assert.equal(History.evaluate(rival, record('yan-liaoxi-abolition')), '本局分歧');
+  const unchanged = rival.world23;
+  assert.equal(History.action(rival, 'yan-liaoxi-abolition', true), false);
+  assert.equal(rival.world23, unchanged);
+  assert.ok(rival.world23.districts['yan-liaoxi-governorate']);
+
+  assert.equal(History.evaluate(state, record('yan-liaoxi-abolition')), '按期呈报');
+  assert.ok(History.action(state, 'yan-liaoxi-abolition', false));
+  assert.ok(district('huaiyuan-yan'));
+  assert.equal(History.evaluate(state, record('yan-liaoxi-abolition')), null);
+
+  state.date = '0627-12-01';
+  const blocked = structuredClone(state);
+  assert.ok(World.apply(blocked, {type: 'occupation', target: 'ying-liao', nation: 'goguryeo'}));
+  assert.equal(History.evaluate(blocked, record('liao-ying-reform')), '本局分歧');
+  assert.equal(History.action(blocked, 'liao-ying-reform', true), false);
+  assert.equal(blocked.world23.districts['liao-ying'].name, '辽州');
+  assert.ok(History.action(state, 'liao-ying-reform', true));
+  assert.equal(district('liao-ying').name, '威州');
+  assert.equal(district('liao-ying').seatAt, undefined);
+  assert.ok(district('you-governorate').commandedDistricts.includes('liao-ying'));
+  assert.deepEqual(district('ying-governorate').commandedDistricts, ['ying-liao']);
+
+  for (const [date, key] of [['0628-07-01', 'chang-liao'], ['0629-07-01', 'shi-liao'], ['0632-07-01', 'shun-liao']]) {
+    state.date = date;
+    const decision = key + '-command';
+    assert.equal(History.evaluate(state, record(decision)), '按期呈报');
+    assert.ok(History.action(state, decision, true));
+    assert.equal(district(key).administrator, null);
+    assert.ok(district('ying-governorate').commandedDistricts.includes(key));
+    assert.equal(state.world23.seats[key], undefined);
+  }
+  assert.ok(World.valid(state.world23, id));
+});
+
 test('a shared edge establishes adjacency while a common corner does not', () => {
   const {neighbors} = World.topology([
     ['left', [[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]]],

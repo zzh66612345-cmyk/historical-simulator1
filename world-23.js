@@ -78,7 +78,7 @@ const TangWorld23 = (() => {
   function create(scenarioId) {
     const nations = {tang: {name: '大唐', active: true, capital: 'yong'}};
     const districts = Object.fromEntries(Scenarios.divisions(scenarioId).map(({key, ...row}) =>
-      [key, {...row, administrator: 'tang', confidence: '有文献记载 · 治所待定位'}]));
+      [key, {...row, administrator: row.localCommunity ? null : 'tang', confidence: '有文献记载 · 治所待定位'}]));
     const seats = {};
     const historical = Scenarios.seats(scenarioId);
     for (const row of historical) {
@@ -114,6 +114,7 @@ const TangWorld23 = (() => {
       if (!idPattern.test(id) || !record(district) || !validTitle(district.name) || !areaLevels.has(district.level)
           || !active(district.administrator) || district.area != null && !validTitle(district.area)
           || district.note != null && (typeof district.note !== 'string' || district.note.length > 400)
+          || district.localCommunity != null && !validTitle(district.localCommunity)
           || district.seatAt != null && !own(seats, district.seatAt)) return false;
       const commanded = district.commandedDistricts;
       if (commanded != null && (district.level !== '都督府' || !Array.isArray(commanded)
@@ -184,13 +185,16 @@ const TangWorld23 = (() => {
       }
       nations[target].active = false;
     } else if (type === 'create-district') {
+      const local = nation === null && validTitle(order.localCommunity);
       if (typeof target !== 'string' || !idPattern.test(target) || own(districts, target)
-          || !validTitle(name) || !active(nation) || !areaLevels.has(order.level)) return false;
+          || !validTitle(name) || (!local && !active(nation)) || !areaLevels.has(order.level)) return false;
       districts[target] = {name, level: order.level, parent: parent ?? null, administrator: nation,
         source: Object.hasOwn(Scenarios.sources, order.source) ? order.source : null, confidence: '本局推演'};
       if (order.note != null) districts[target].note = order.note;
       if (order.seatAt != null) districts[target].seatAt = order.seatAt;
+      if (local) districts[target].localCommunity = order.localCommunity;
       if (order.atSeat) {
+        if (local) return false;
         const site = order.atSeat;
         if (!own(seats, site) || (site !== target && own(seats, target))) return false;
         const seat = seats[site];
@@ -223,7 +227,9 @@ const TangWorld23 = (() => {
           && (order.previousName == null || district.name === order.previousName)) district.name = name;
       else if (type === 'reattach-district'
           && (order.previousParent == null || district.parent === order.previousParent)) district.parent = parent ?? null;
-      else if (type === 'appoint-administration' && active(nation)) district.administrator = nation;
+      else if (type === 'clear-seat-reference' && district.seatAt === order.previousSeat && own(seats, order.previousSeat)) {
+        delete district.seatAt;
+      } else if (type === 'appoint-administration' && active(nation)) district.administrator = nation;
       else if (type === 'set-governorate-command' && district.level === '都督府' && Array.isArray(order.commandedDistricts)) {
         district.commandedDistricts = [...order.commandedDistricts];
       } else if (type === 'assign-governorate-command' && district.level === '都督府'

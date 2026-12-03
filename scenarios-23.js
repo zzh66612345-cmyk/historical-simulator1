@@ -2,12 +2,20 @@
 
 const TangScenarios23 = (() => {
   const H = typeof module !== 'undefined' ? require('./historical-626.js') : TangHistory;
-  const dataVersion = 'tang-sources-2026-12-03.7';
+  const dataVersion = 'tang-sources-2026-12-03.8';
   const readableVersions = new Set([
     'tang-sources-2026-12-02.1', 'tang-sources-2026-12-02.2', 'tang-sources-2026-12-02.3',
-    'tang-sources-2026-12-03.4', 'tang-sources-2026-12-03.5', 'tang-sources-2026-12-03.6', dataVersion
+    'tang-sources-2026-12-03.4', 'tang-sources-2026-12-03.5', 'tang-sources-2026-12-03.6',
+    'tang-sources-2026-12-03.7', dataVersion
   ]);
   const sources = {
+    yingzhou: ['《旧唐书》卷三十九，营州及柳城条', 'https://zh.wikisource.org/wiki/舊唐書/卷39#營州'],
+    yanLiaoxi: ['《旧唐书》卷三十九，寄治燕州', 'https://zh.wikisource.org/wiki/舊唐書/卷39#燕州'],
+    weizhou: ['《旧唐书》卷三十九，威州及辽州沿革', 'https://zh.wikisource.org/wiki/舊唐書/卷39#威州'],
+    pingzhou: ['《旧唐书》卷三十九，平州及卢龙条', 'https://zh.wikisource.org/wiki/舊唐書/卷39#平州'],
+    changLiao: ['《旧唐书》卷三十九，昌州及龙山条', 'https://zh.wikisource.org/wiki/舊唐書/卷39#昌州'],
+    shiLiao: ['《旧唐书》卷三十九，师州及阳师条', 'https://zh.wikisource.org/wiki/舊唐書/卷39#師州'],
+    shunLiao: ['《旧唐书》卷三十九，顺州条', 'https://zh.wikisource.org/wiki/舊唐書/卷39#順州'],
     lingzhou: ['《旧唐书》卷三十八，灵州及鸣沙条', 'https://zh.wikisource.org/wiki/舊唐書/卷38#靈州'],
     lingzhouNew: ['《新唐书》卷三十七，灵州及回乐、丰安沿革', 'https://zh.wikisource.org/wiki/新唐書/卷037#靈州'],
     yanzhou: ['《旧唐书》卷三十八，盐州及五原条', 'https://zh.wikisource.org/wiki/舊唐書/卷38#鹽州'],
@@ -66,14 +74,19 @@ const TangScenarios23 = (() => {
         ['0627', '方州撤销，六合入扬州', '石梁省入六合，六合改属扬州。', 'yangzhou'],
         ['0627', '池州旧县转隶宣州', '初置的池州撤销，秋浦与南陵改隶宣州。', 'xuanzhou'],
         ['0627', '河西撤府与省县', '肃州罢都督府。神乌县于贞观元年省，《新唐书》亦记玉门在该年省县。', 'hexiNew'],
+        ['0627', '燕州罢府省县', '寄治幽州的燕州撤都督府与怀远县，燕州、辽西县继续存续。', 'yanLiaoxi'],
+        ['0627', '辽州改名威州', '原寄治营州的辽州改名威州，都督关系转隶幽州。', 'weizhou'],
         ['0627', '寄治的盐州撤销', '寄治灵州的盐州、五原同省。', 'yanzhou'],
+        ['0628', '营州督领昌州', '昌州安置契丹松漠部落，属羁縻建制。', 'changLiao'],
         ['0628', '梁师都政权终结', '朔方归唐，设夏州都督府，督夏、绥、银。岩绿更名朔方。', 'xiazhou'],
         ['0628', '盐州复置与改督', '旧城复置盐州。五原、兴宁入盐州，督领先属夏州都督府，同年转灵州都督府。', 'yanzhou'],
+        ['0629', '营州督领师州', '师州领契丹室韦部落，属羁縻建制。', 'shiLiao'],
         ['0630', '颉利汗廷瓦解', '突厥部众此后有内附、分散与转投诸部等不同去向。', 'northern'],
         ['0630', '伊吾归附与置州', '伊吾城主率七城来归，置西伊州。地理志载伊吾、柔远与纳职三县。', 'yiwuChronicle'],
         ['0630', '杭州复置盐官县', '从钱塘析出盐官县，属杭州。', 'jiangnan'],
         ['0630', '回州置于回乐县境', '丰安县改隶回州。', 'lingzhouNew'],
         ['0631', '夏州复置宁朔县', '开局采用《新唐书》贞观五年复置说，旧志另有年次。', 'ningshuo'],
+        ['0632', '营州督领顺州', '顺州寄治营州以南五柳城，精确位置待考。', 'shunLiao'],
         ['0632', '西伊州改名伊州', '贞观六年去西字。', 'yizhou'],
         ['0632', '鸣沙改属环州', '采用《旧唐书》鸣沙县条的分期。', 'lingzhou'],
         ['0633', '西沙州改名沙州', '贞观七年去西字，仍治敦煌。', 'hexi'],
@@ -239,6 +252,7 @@ const TangScenarios23 = (() => {
     ['qin-long', 13, 'longyou', '陇右道', '开局治上邽；开元移治成纪属于后事。'],
     ['lan-long', 14, 'longyou', '陇右道', '参考点取今兰州旧城一带。州条与县条分别使用金城、五泉。古县名记争议。'],
     ['pu', 16, 'puzhou', '河东道', '武德三年州治由桑泉移至河东县。参考点取蒲坂附近。'],
+    ['ying-liao', 29, 'yingzhou', '河北道', '治柳城，参考点取今辽宁朝阳旧城一带。城址的具体范围和州界待考。'],
     ['ling', 31, 'lingzhou', '关内道', '治回乐县，地图位置沿用灵州回乐一带的参考点。'],
     ['gua-hex', 32, 'hexi', '陇右道', '治晋昌一带，参考点取锁阳城。另有武德初县名及更名年次异文。']
   ];
@@ -262,6 +276,10 @@ const TangScenarios23 = (() => {
       ? ['yang', 'he-huai', 'chu-ting', 'chu-huai', 'shu-huai', 'lu-huai', 'shou-huai']
       : ['yang', 'chu-ting', 'chang-south', 'run', 'he-huai', 'xuan-south', 'she-south'];
     const offices = {'yang-governorate': commanded, 'ling-governorate': earlier ? ['ling'] : ['ling', 'yan-ling']};
+    const youCommand = ['you', 'ping-liao', 'yan-liaoxi', 'tan-you', 'gui-you', 'liao-ying'];
+    offices['you-governorate'] = earlier ? [...youCommand, 'ying-liao', 'xuan-you', 'beiyi'] : youCommand;
+    offices['ying-governorate'] = earlier ? ['ying-liao', 'liao-ying']
+      : ['ying-liao', 'chang-liao', 'shi-liao', 'shun-liao'];
     if (earlier) offices['su-governorate'] = ['su-hex', 'gua-hex', 'sha-hex'];
     else offices['xia-governorate'] = ['xia', 'sui-north', 'yin-north'];
     return offices;
@@ -378,7 +396,34 @@ const TangScenarios23 = (() => {
       ['rouyuan-yi', '柔远县', '县', undefined, 'yiwu', '贞观四年置，取柔远故城为名。'],
       ['nazhi-yi', '纳职县', '县', undefined, 'yiwu', '贞观四年置于鄯善故城。']
     ]],
+    ['河北道', 'yingzhou', [
+      ['ying-governorate', '营州都督府', '都督府', null, null, '武德七年由总管府改设。督州只列已核建制，崇、慎等州的分期督领有待核对。'],
+      ['liucheng-ying', '柳城县', '县', 'ying-liao', 'ying-liao', '两期营州治柳城县。']
+    ]],
+    ['河北道', 'pingzhou', [
+      ['ping-liao', '平州', '州', null, null, '武德二年改州并徙治卢龙，武德七年省临渝、抚宁。'],
+      ['lulong-ping', '卢龙县', '县', 'ping-liao', 'ping-liao', '以隋肥如改卢龙，是两期已核的平州治县。']
+    ]],
+    ['河北道', 'yanLiaoxi', [
+      ['yan-liaoxi', '燕州', '州', null, null, '武德六年自营州徙寄幽州城内。所领为入附靺鞨户，旧志记无实土户。'],
+      ['yan-liaoxi-governorate', '燕州都督府', '都督府', null, undefined, '与燕州同寄幽州，贞观元年罢府。'],
+      ['liaoxi-yan', '辽西县', '县', 'yan-liaoxi', 'yan-liaoxi', '为寄治燕州治县，随州于幽州城内。'],
+      ['huaiyuan-yan', '怀远县', '县', 'yan-liaoxi', undefined, '唐初燕州所领，贞观元年随罢府省县。本县具体寄治地点待考。']
+    ]],
+    ['河北道', 'weizhou', [
+      ['liao-ying', year => year === 626 ? '辽州' : '威州', '州', null, null, '契丹内稽部所领。武德时寄治营州城，贞观元年改称威州、改隶幽州。贞观改督后的具体治所待考。']
+    ]],
+    ['河北道', 'changLiao', [
+      ['chang-liao', '昌州', '州', undefined, null, '贞观二年置，领契丹松漠部落。七年徙三合镇，具体位置待考。']
+    ]],
+    ['河北道', 'shiLiao', [
+      ['shi-liao', '师州', '州', undefined, null, '贞观三年置于营州东北废阳师镇，领契丹室韦部落。镇址待考。']
+    ]],
+    ['河北道', 'shunLiao', [
+      ['shun-liao', '顺州', '州', undefined, null, '贞观六年置，旧志记寄治营州南五柳城。具体地点待考。']
+    ]],
     ['河北道', 'youzhou', [
+      ['you-governorate', '幽州都督府', '都督府', null, null, '采用武德九年改称都督府后口径，具体月日待考。督州仅列已考条目。'],
       ['xuan-you', '玄州', '州', null, undefined, '武德二年自潞县析置，贞观元年废。'],
       ['beiyi', '北义州', '州', null, undefined, '武德年间置于归义，贞观元年撤州，固安转属幽州。'],
       ['tan-you', '檀州', '州', null, null, '武德元年由安乐郡改置。'],
@@ -543,6 +588,12 @@ const TangScenarios23 = (() => {
 
   // A documented jurisdiction does not acquire a geographic point until its seat can be located.
   // undefined means absent in that opening snapshot; null means a recorded unit without a confirmed parent.
+  const localCommunities = {
+    'yan-liaoxi': '入附靺鞨户', 'liaoxi-yan': '入附靺鞨户', 'huaiyuan-yan': '入附靺鞨户',
+    'liao-ying': '契丹内稽部', 'chang-liao': '契丹松漠部', 'shi-liao': '契丹室韦部',
+    'shun-liao': '寄治部众'
+  };
+
   function divisions(id) {
     const {year} = get(id);
     const earlier = year === 626;
@@ -575,14 +626,17 @@ const TangScenarios23 = (() => {
       [key, name, level, source, first, later, note, key.startsWith('hainan-') ? '岭南道' : '关内道']);
     const regional = recordedRegions.flatMap(([area, source, records]) => records.map(([key, name, level, first, later, note]) =>
       [key, name, level, source, first, later, note, area]));
-    const sharedSeats = {'yang-governorate': 'yang', 'xia-governorate': 'xia', 'ling-governorate': 'ling'};
-    if (earlier) Object.assign(sharedSeats, {'yan-ling': 'ling', 'wuyuan-yan': 'ling'});
+    const sharedSeats = {'yang-governorate': 'yang', 'xia-governorate': 'xia', 'ling-governorate': 'ling',
+      'you-governorate': 'you', 'yan-liaoxi': 'you', 'yan-liaoxi-governorate': 'you', 'liaoxi-yan': 'you',
+      'ying-governorate': 'ying-liao', 'liucheng-ying': 'ying-liao'};
+    if (earlier) Object.assign(sharedSeats, {'yan-ling': 'ling', 'wuyuan-yan': 'ling', 'liao-ying': 'ying-liao'});
     return previous.concat(regional).flatMap(([key, name, level, source, first, later, note, area]) => {
       const parent = earlier ? first : later;
       if (parent === undefined) return [];
       const seatAt = sharedSeats[key];
+      const localCommunity = localCommunities[key];
       return [{key, name: typeof name === 'function' ? name(year) : name, level, source, parent, area: earlier ? null : area, note,
-        ...(seatAt ? {seatAt} : {})}];
+        ...(seatAt ? {seatAt} : {}), ...(localCommunity ? {localCommunity} : {})}];
     });
   }
 
