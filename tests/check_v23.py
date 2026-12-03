@@ -59,11 +59,18 @@ def run(browser, url):
     button(page, '×').click()
     assert page.evaluate('''() => {
       const previous = structuredClone(S);
-      previous.scenario.dataVersion = 'tang-sources-2026-12-02.2';
       const {districts, seats} = previous.world23;
-      const newSources = new Set(['youzhou', 'bingzhou', 'luozhou', 'puzhou']);
-      for (const [key, row] of Object.entries(districts)) if (newSources.has(row.source)) delete districts[key];
-      for (const [key, row] of Object.entries(seats)) if (newSources.has(row.source)) delete seats[key];
+      const removeSources = sources => {
+        for (const [key, row] of Object.entries(districts)) if (sources.includes(row.source)) delete districts[key];
+        for (const [key, row] of Object.entries(seats)) if (sources.includes(row.source)) delete seats[key];
+      };
+      removeSources(['yangzhou', 'huainan', 'runzhou', 'jiangnan', 'yuezhou', 'xuanzhou', 'hongzhou']);
+      previous.scenario.dataVersion = 'tang-sources-2026-12-02.3';
+      const third = readSave(JSON.stringify(previous));
+      TangWorld23.init(third);
+      if (Object.keys(third.world23.districts).length !== 89 || third.world23.districts['yang-governorate']) return false;
+      removeSources(['youzhou', 'bingzhou', 'luozhou', 'puzhou']);
+      previous.scenario.dataVersion = 'tang-sources-2026-12-02.2';
       const loaded = readSave(JSON.stringify(previous));
       TangWorld23.init(loaded);
       if (Object.keys(loaded.world23.districts).length !== 29 || loaded.world23.districts.you) return false;
@@ -75,6 +82,16 @@ def run(browser, url):
     button(page.locator('#panel'), '查州县名录').click()
     expect(page.locator('#panel h2')).to_have_text('幽州')
     expect(button(page.locator('#panel'), '潞县')).to_have_count(0)
+    button(page, '×').click()
+    page.evaluate('region(8)')
+    panel = page.locator('#panel')
+    button(panel, '查州县名录').click()
+    button(panel, '督州关系 · 扬州大都督府').click()
+    expect(panel.get_by_role('heading', name='所督州 (7)')).to_be_visible()
+    expect(button(panel, '楚州')).to_be_visible()
+    expect(button(panel, '润州')).to_have_count(0)
+    if screenshots:
+        page.screenshot(path=str(screenshots / 'tang-626-yang-command.png'), animations='disabled')
     button(page, '×').click()
     assert page.evaluate("""() => {
       const alternate = structuredClone(S);
@@ -89,6 +106,20 @@ def run(browser, url):
       const after = readSave(JSON.stringify(alternate)).world23;
       return after.districts['lu-you'].parent === 'you' && !after.districts.beiyi &&
         S.world23.districts['lu-you'].parent === 'xuan-you';
+    }""")
+    assert page.evaluate("""() => {
+      const trial = structuredClone(S);
+      trial.date = '0636-05-31';
+      trial.events.forEach(event => { event.done = true; });
+      for (const rule of TangHistory22.records) {
+        if (rule.id !== 'yang-command-reform') trial.history22.statuses[rule.id] = {status: '测试已裁'};
+      }
+      govt.advance(trial, 'day');
+      const index = trial.events.findIndex(event => event.decision === 'yang-command-reform');
+      if (index < 0 || !govt.resolve(trial, index, true)) return false;
+      const districts = readSave(JSON.stringify(trial)).world23.districts;
+      return districts['yang-governorate'].name === '扬州都督府' && districts['yang-governorate'].commandedDistricts.includes('run') &&
+        districts.run.parent === null && districts['dantu-run'].parent === 'run';
     }""")
     assert page.evaluate("""() => {
       const trial = structuredClone(S);
@@ -150,6 +181,19 @@ def run(browser, url):
         S.history22.statuses.circuits.status === '开局前已发生或已过时' &&
         S.foreign[7].active === false && S.people.find(p => p.name === '杜如晦').alive === false &&
         S.sim21.archive.some(item => item.title === '颉利汗廷瓦解')""")
+    page.evaluate('region(8)')
+    button(panel, '查州县名录').click()
+    button(panel, '督州关系 · 扬州都督府').click()
+    expect(panel.get_by_role('heading', name='所督州 (7)')).to_be_visible()
+    expect(button(panel, '楚州')).to_have_count(0)
+    if screenshots:
+        page.screenshot(path=str(screenshots / 'tang-639-yang-command.png'), animations='disabled')
+    button(panel, '润州').click()
+    expect(panel.locator('tr').filter(has_text='记载上级')).to_contain_text('未录')
+    expect(button(panel, '丹徒县')).to_be_visible()
+    expect(button(panel, '江宁县')).to_be_visible()
+    assert page.evaluate("S.history22.statuses['yang-command-reform'].status === '开局前已发生或已过时'")
+    button(page, '×').click()
     assert page.evaluate("localStorage.getItem('historySimV1.tang-626')") == earlier
     assert page.evaluate("localStorage.getItem('historySimV1')") == old
 

@@ -2,9 +2,16 @@
 
 const TangScenarios23 = (() => {
   const H = typeof module !== 'undefined' ? require('./historical-626.js') : TangHistory;
-  const dataVersion = 'tang-sources-2026-12-02.3';
-  const readableVersions = new Set(['tang-sources-2026-12-02.1', 'tang-sources-2026-12-02.2', dataVersion]);
+  const dataVersion = 'tang-sources-2026-12-03.4';
+  const readableVersions = new Set(['tang-sources-2026-12-02.1', 'tang-sources-2026-12-02.2', 'tang-sources-2026-12-02.3', dataVersion]);
   const sources = {
+    yangzhou: ['《旧唐书》卷四十，扬州及六合条', 'https://zh.wikisource.org/wiki/舊唐書/卷40#揚州'],
+    huainan: ['《旧唐书》卷四十，淮南道楚、滁、和、濠、庐、寿、舒等州条', 'https://zh.wikisource.org/wiki/舊唐書/卷40#淮南道'],
+    runzhou: ['《旧唐书》卷四十，润州、丹徒及上元条', 'https://zh.wikisource.org/wiki/舊唐書/卷40#潤州'],
+    jiangnan: ['《旧唐书》卷四十，常州、苏州、湖州与杭州条', 'https://zh.wikisource.org/wiki/舊唐書/卷40#常州'],
+    yuezhou: ['《旧唐书》卷四十，越州、会稽、余姚及剡条', 'https://zh.wikisource.org/wiki/舊唐書/卷40#越州'],
+    xuanzhou: ['《旧唐书》卷四十，歙州、宣州与池州条', 'https://zh.wikisource.org/wiki/舊唐書/卷40#宣州'],
+    hongzhou: ['《旧唐书》卷四十，洪州及旧领县条', 'https://zh.wikisource.org/wiki/舊唐書/卷40#洪州'],
     youzhou: ['《旧唐书》卷三十九，幽州、涿州、蓟州、檀州、妫州条', 'https://zh.wikisource.org/wiki/舊唐書/卷39#幽州'],
     bingzhou: ['《旧唐书》卷三十九，北京太原府、代州及汾州条', 'https://zh.wikisource.org/wiki/舊唐書/卷39#北京'],
     puzhou: ['《旧唐书》卷三十九，河中府条', 'https://zh.wikisource.org/wiki/舊唐書/卷39#河中府'],
@@ -39,11 +46,17 @@ const TangScenarios23 = (() => {
       circuits: 10, archives: [
         ['0627', '贞观改元及分十道', '按山川形势分十道，州县继续承担地方行政。', 'geography'],
         ['0627', '幽州接收玄州、北义州部分旧县', '废玄州、北义州，潞、渔阳、固安转属幽州。已录被省县与旧州分别记载。', 'youzhou'],
+        ['0627', '方州撤销，六合入扬州', '石梁省入六合，六合改属扬州。', 'yangzhou'],
+        ['0627', '池州旧县转隶宣州', '初置的池州撤销，秋浦与南陵改隶宣州。', 'xuanzhou'],
         ['0628', '梁师都政权终结', '朔方归唐，相应旧政权从现存势力中移除。', 'northern'],
         ['0630', '颉利汗廷瓦解', '突厥部众此后有内附、分散与转投诸部等不同去向。', 'northern'],
+        ['0630', '杭州复置盐官县', '从钱塘析出盐官县，属杭州。', 'jiangnan'],
+        ['0634', '苏州复置嘉兴县', '嘉兴在武德八年省入吴县，贞观八年恢复。', 'jiangnan'],
         ['0634', '受州四县并入并州', '撤受州，寿阳、盂、乐平、石艾入并州。', 'bingzhou'],
         ['0634', '归义县恢复', '幽州复置归义县。', 'youzhou'],
         ['0635', '唐军征吐谷浑', '战后保留吐谷浑自身王统，朝贡及册命关系不等于唐州县。', 'reign'],
+        ['0635', '白下县改名江宁县', '县仍属润州。开局名录采用贞观九年改名后的记法。', 'runzhou'],
+        ['0636', '扬州都督府调整督州范围', '府衔改为都督府，调整七州督领关系。', 'yangzhou'],
         ['0639', '结社率之变与思摩册命', '思摩受立为可汗，受立与部众渡河的时间应分别处理。', 'reign'],
         ['0639', '海南琼州并入崖州', '史载贞观十三年废琼州，其县属崖州。具体月日待考。', 'hainan']
       ]}
@@ -163,7 +176,14 @@ const TangScenarios23 = (() => {
     ['gao', '高昌城', '国都', 89.53, 42.85, 'road', '高昌', null],
     ['goguryeo', '平壤', '国都', 125.75, 39.03, 'east', '高句丽', null],
     ['baekje', '泗沘', '国都', 126.91, 36.28, 'east', '百济', null],
-    ['silla', '金城', '国都', 129.22, 35.84, 'east', '新罗', null]
+    ['silla', '金城', '国都', 129.22, 35.84, 'east', '新罗', null],
+    ['run', '润州', '州', 119.43, 32.20, 'runzhou', '大唐', null],
+    ['chang-south', '常州', '州', 119.96, 31.80, 'jiangnan', '大唐', null],
+    ['su-south', '苏州', '州', 120.58, 31.30, 'jiangnan', '大唐', null],
+    ['hu-south', '湖州', '州', 120.10, 30.89, 'jiangnan', '大唐', null],
+    ['hang-south', '杭州', '州', 120.15, 30.26, 'jiangnan', '大唐', null],
+    ['yue-south', '越州', '州', 120.58, 30.01, 'yuezhou', '大唐', null],
+    ['xuan-south', '宣州', '州', 118.76, 30.95, 'xuanzhou', '大唐', null]
   ];
 
   // Reuse the atlas' approximate prefectural seats. County boundaries and unlocated
@@ -172,11 +192,29 @@ const TangScenarios23 = (() => {
     ['bing', 2, 'bingzhou', '河东道', '治所沿用晋阳附近参考点。开元年间方改称太原府。'],
     ['you', 3, 'youzhou', '河北道', '治蓟县，参考点为今北京西南部分旧城区。'],
     ['luo', 4, 'luozhou', '河南道', '以洛阳附近为治所参考点。开局州名采用洛州。'],
+    ['yang', 8, 'yangzhou', '淮南道', '参考点取江都附近。邗州改名在武德九年，开局沿用扬州记法，具体月日待考。'],
+    ['hong', 9, 'hongzhou', '江南道', '沿用豫章州治的地理参考点。'],
     ['pu', 16, 'puzhou', '河东道', '武德三年州治由桑泉移至河东县。参考点取蒲坂附近。']
   ];
   function seatForPlace(place) {
     if (place === 1) return 'yong';
     return regionalSites.find(([, index]) => index === place)?.[0];
+  }
+
+  const southernLandmarks = {
+    润州: 'run', 常州: 'chang-south', 苏州: 'su-south', 湖州: 'hu-south',
+    杭州: 'hang-south', 越州: 'yue-south', 宣州: 'xuan-south'
+  };
+
+  function seatForFrontier(name) {
+    return Object.hasOwn(southernLandmarks, name) ? southernLandmarks[name] : undefined;
+  }
+
+  function commandsAtOpening(id) {
+    const commanded = get(id).year === 626
+      ? ['yang', 'he-huai', 'chu-ting', 'chu-huai', 'shu-huai', 'lu-huai', 'shou-huai']
+      : ['yang', 'chu-ting', 'chang-south', 'run', 'he-huai', 'xuan-south', 'she-south'];
+    return {'yang-governorate': commanded};
   }
 
   function seats(id) {
@@ -258,6 +296,103 @@ const TangScenarios23 = (() => {
       ['xiong-luo', '熊州', '州', null, undefined, '武德元年由宜阳郡改置。贞观元年省。'],
       ['xinan-luo', '新安县', '县', 'gu-luo', 'luo', '武德初隶穀州，贞观元年归洛州。'],
       ['shouan-luo', '寿安县', '县', 'xiong-luo', 'luo', '武德属熊州。归洛州的具体时间，地理志州条、县条记载有异。']
+    ]],
+    ['淮南道', 'yangzhou', [
+      ['yang-governorate', year => year === 626 ? '扬州大都督府' : '扬州都督府', '都督府', null, null,
+        '治江都。开局名录采用武德九年设置大都督的记载，改置月日待考。贞观十年改为都督府并调整督州。'],
+      ['fang-yang', '方州', '州', null, undefined, '武德七年复置，贞观元年撤销。'],
+      ['jiangdu-yang', '江都县', '县', 'yang', 'yang', '邗州与扬州沿用江都一带为州治。'],
+      ['gaoyou-yang', '高邮县', '县', 'yang', 'yang', '原隶江都系州郡，改州名后仍属。'],
+      ['hailing-yang', '海陵县', '县', 'yang', 'yang', '《旧唐书》列为扬州旧领县。'],
+      ['liuhe-yang', '六合县', '县', 'fang-yang', 'yang', '原属方州，贞观元年撤州后归扬州。'],
+      ['shiliang-yang', '石梁县', '县', 'fang-yang', undefined, '武德七年由六合析置，贞观元年并回六合。']
+    ]],
+    ['淮南道', 'huainan', [
+      ['chu-huai', '楚州', '州', null, null, '武德初称东楚州，八年废西楚州后去东字。'],
+      ['shanyang-chu', '山阳县', '县', 'chu-huai', 'chu-huai', '楚州治。'],
+      ['yancheng-chu', '盐城县', '县', 'chu-huai', 'chu-huai', '武德七年废射州后置盐城县。'],
+      ['xuyi-chu', '盱眙县', '县', 'chu-huai', 'chu-huai', '武德八年原西楚州撤销，归楚州。'],
+      ['anyi-chu', '安宜县', '县', 'chu-huai', 'chu-huai', '武德七年随仓州撤销入楚州，后世方称宝应。'],
+      ['chu-ting', '滁州', '州', null, null, '武德三年复置，治清流。'],
+      ['qingliu-chu', '清流县', '县', 'chu-ting', 'chu-ting', '滁州治。'],
+      ['quanjiao-chu', '全椒县', '县', 'chu-ting', 'chu-ting', '唐初转属滁州。'],
+      ['he-huai', '和州', '州', null, null, '武德三年以历阳郡改置。'],
+      ['liyang-he', '历阳县', '县', 'he-huai', 'he-huai', '和州治。'],
+      ['wujiang-he', '乌江县', '县', 'he-huai', 'he-huai', '和州旧领县。'],
+      ['hao-huai', '濠州', '州', null, null, '武德三年以钟离郡改置。'],
+      ['zhongli-hao', '钟离县', '县', 'hao-huai', 'hao-huai', '濠州治。'],
+      ['dingyuan-hao', '定远县', '县', 'hao-huai', 'hao-huai', '武德初以临濠改名。'],
+      ['zhaoyi-hao', '招义县', '县', 'hao-huai', 'hao-huai', '《旧唐书》县条记武德七年改名。'],
+      ['lu-huai', '庐州', '州', null, null, '武德三年以庐江郡改置，治合肥。'],
+      ['hefei-lu', '合肥县', '县', 'lu-huai', 'lu-huai', '庐州治。'],
+      ['lujiang-lu', '庐江县', '县', 'lu-huai', 'lu-huai', '武德初已见于庐州属县。'],
+      ['shen-lu', '慎县', '县', 'lu-huai', 'lu-huai', '武德初已见于庐州属县。'],
+      ['chao-lu', '巢县', '县', 'lu-huai', 'lu-huai', '武德七年废巢州，原襄安县改为巢县。'],
+      ['shu-huai', '舒州', '州', null, null, '武德四年以同安郡改置。'],
+      ['huaining-shu', '怀宁县', '县', 'shu-huai', 'shu-huai', '舒州治。'],
+      ['susong-shu', '宿松县', '县', 'shu-huai', 'shu-huai', '武德八年废严州后归舒州。'],
+      ['wangjiang-shu', '望江县', '县', 'shu-huai', 'shu-huai', '武德八年转属舒州。'],
+      ['taihu-shu', '太湖县', '县', 'shu-huai', 'shu-huai', '武德初属县之一。'],
+      ['tongan-shu', '同安县', '县', 'shu-huai', 'shu-huai', '武德初属县之一。'],
+      ['shou-huai', '寿州', '州', null, null, '唐初州名，见扬州大都督府督州及寿州条。'],
+      ['shouchun-shou', '寿春县', '县', 'shou-huai', 'shou-huai', '寿州治。'],
+      ['anfeng-shou', '安丰县', '县', 'shou-huai', 'shou-huai', '《旧唐书》寿州旧领县。'],
+      ['huoqiu-shou', '霍丘县', '县', 'shou-huai', 'shou-huai', '武德七年废蓼州后归寿州。']
+    ]],
+    ['江南道', 'runzhou', [
+      ['dantu-run', '丹徒县', '县', 'run', 'run', '武德三年改隋延陵县为丹徒，此后用作润州治所。'],
+      ['que-run', '曲阿县', '县', 'run', 'run', '武德八年废简州后归润州，天宝始改名丹阳。'],
+      ['yanling-run', '延陵县', '县', 'run', 'run', '武德九年归润州，与作为州治的丹徒县分列。'],
+      ['jurong-run', '句容县', '县', 'run', 'run', '武德九年归润州。'],
+      ['ning-run', year => year === 626 ? '白下县' : '江宁县', '县', 'run', 'run',
+        '武德九年由金陵改白下，贞观九年改江宁。白下旧治迁徙另有记载。']
+    ]],
+    ['江南道', 'jiangnan', [
+      ['jinling-chang', '晋陵县', '县', 'chang-south', 'chang-south', '常州治。'],
+      ['wuxi-chang', '无锡县', '县', 'chang-south', 'chang-south', '武德初已见于常州属县。'],
+      ['yixing-chang', '义兴县', '县', 'chang-south', 'chang-south', '武德八年废南兴州后还属常州。'],
+      ['jiangyin-chang', '江阴县', '县', 'chang-south', 'chang-south', '按武德九年省暨阳、利城后的常州记录，具体月份待考。'],
+      ['wu-su', '吴县', '县', 'su-south', 'su-south', '苏州治。贞观八年再次分置嘉兴。'],
+      ['kunshan-su', '昆山县', '县', 'su-south', 'su-south', '地理志苏州旧县。'],
+      ['changshu-su', '常熟县', '县', 'su-south', 'su-south', '武德七年迁治。'],
+      ['jiaxing-su', '嘉兴县', '县', undefined, 'su-south', '武德八年省入吴县，贞观八年恢复。'],
+      ['wucheng-hu', '乌程县', '县', 'hu-south', 'hu-south', '湖州治。'],
+      ['wukang-hu', '武康县', '县', 'hu-south', 'hu-south', '武德七年废武州后归湖州。'],
+      ['changcheng-hu', '长城县', '县', 'hu-south', 'hu-south', '武德七年废雉州后归湖州。'],
+      ['qiantang-hang', '钱塘县', '县', 'hang-south', 'hang-south', '杭州治一带，贞观年间县治有移。'],
+      ['yuhang-hang', '余杭县', '县', 'hang-south', 'hang-south', '武德四年已见于杭州属县。'],
+      ['fuyang-hang', '富阳县', '县', 'hang-south', 'hang-south', '武德四年已见于杭州属县。'],
+      ['yuqian-hang', '於潜县', '县', 'hang-south', 'hang-south', '武德八年废潜州后归杭州。'],
+      ['yanguan-hang', '盐官县', '县', undefined, 'hang-south', '武德七年省入钱塘，贞观四年再置。']
+    ]],
+    ['江南道', 'yuezhou', [
+      ['kuaiji-yue', '会稽县', '县', 'yue-south', 'yue-south', '越州治所所在。'],
+      ['zhuji-yue', '诸暨县', '县', 'yue-south', 'yue-south', '武德初为越州属县。'],
+      ['yuyao-yue', '余姚县', '县', 'yue-south', 'yue-south', '武德七年省姚州，县归越州。'],
+      ['shan-yue', '剡县', '县', 'yue-south', 'yue-south', '武德八年撤嵊州后归越州。'],
+      ['mao-yue', '鄮县', '县', 'yue-south', 'yue-south', '武德八年废鄞州为鄮县，属越州。']
+    ]],
+    ['江南道', 'xuanzhou', [
+      ['she-south', '歙州', '州', null, null, '武德四年以新安郡置州。'],
+      ['she-she', '歙县', '县', 'she-south', 'she-south', '州治，原新安郡治。'],
+      ['xiuning-she', '休宁县', '县', 'she-south', 'she-south', '隋以来使用休宁名，列歙州旧领。'],
+      ['yi-she', '黟县', '县', 'she-south', 'she-south', '歙州旧领县。'],
+      ['chi-xuan', '池州', '州', null, undefined, '武德年间置州，贞观元年撤，后世另有复置。'],
+      ['xuancheng-xuan', '宣城县', '县', 'xuan-south', 'xuan-south', '宣州治。'],
+      ['suian-xuan', '绥安县', '县', 'xuan-south', 'xuan-south', '废桃州后归宣州，广德为后来的改名。'],
+      ['dangtu-xuan', '当涂县', '县', 'xuan-south', 'xuan-south', '武德八年撤南豫州后归宣州。'],
+      ['jing-xuan', '泾县', '县', 'xuan-south', 'xuan-south', '武德八年撤猷州后归宣州。'],
+      ['liyang-xuan', '溧阳县', '县', 'xuan-south', 'xuan-south', '武德九年入宣州。'],
+      ['lishui-xuan', '溧水县', '县', 'xuan-south', 'xuan-south', '武德九年入宣州。'],
+      ['danyang-xuan', '丹阳县', '县', 'xuan-south', undefined, '武德九年自原扬州转入宣州，贞观元年省入当涂。'],
+      ['qiupu-xuan', '秋浦县', '县', 'chi-xuan', 'xuan-south', '贞观元年废池州后归宣州。'],
+      ['nanling-xuan', '南陵县', '县', 'chi-xuan', 'xuan-south', '贞观元年废池州后归宣州。']
+    ]],
+    ['江南道', 'hongzhou', [
+      ['yuzhang-hong', '豫章县', '县', 'hong', 'hong', '洪州治，武德八年合并南昌、钟陵。'],
+      ['fengcheng-hong', '丰城县', '县', 'hong', 'hong', '武德初隶洪州，地理志列为旧领县。'],
+      ['gaoan-hong', '高安县', '县', 'hong', 'hong', '武德八年随旧州撤销入洪州。'],
+      ['jianchang-hong', '建昌县', '县', 'hong', 'hong', '武德八年转隶洪州。']
     ]]
   ];
 
@@ -306,11 +441,12 @@ const TangScenarios23 = (() => {
     if (get(id).year !== 639) return null;
     if (['yong', 'changan', 'wannian', 'xia'].includes(key)) return '关内道';
     if (['hainan', 'ya', 'dan', 'zhen', 'qiongshan', 'yilun', 'ningyuan'].includes(key)) return '岭南道';
+    if (Object.values(southernLandmarks).includes(key)) return '江南道';
     return regionalSites.find(([id]) => id === key)?.[3] ?? null;
   }
 
   return Object.freeze({get, scenarios, defaultId, dataVersion, sources: Object.freeze({...H.sources, ...sources}),
-    opening, finalizeOpening, valid, seats, divisions, areaOf, seatForPlace});
+    opening, finalizeOpening, valid, seats, divisions, areaOf, seatForPlace, seatForFrontier, commandsAtOpening});
 })();
 
 if (typeof module !== 'undefined') module.exports = TangScenarios23;

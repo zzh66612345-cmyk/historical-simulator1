@@ -44,6 +44,7 @@ function updateGeography23() {
 function historicalMarks23() {
   const sites = Object.entries(S.world23.seats);
   const existingMarks = new Set(TangHistory.places.map((_, index) => TangScenarios23.seatForPlace(index)));
+  for (const [name] of Frontiers211.seats) existingMarks.add(TangScenarios23.seatForFrontier(name));
   return sites.filter(([key]) => !existingMarks.has(key)).map(([id, seat]) => {
     const label = S.world23.districts[id]?.name ?? seat.name;
     const county = seat.level === '县';
@@ -63,9 +64,12 @@ function atlasRecordButton23(id, name) {
   return '<button data-site23="' + esc(id) + '" onclick="openSeat23(this.dataset.site23)">' + esc(name) + '</button>';
 }
 
-function historicalDivisionLink23(place) {
-  const id = TangScenarios23.seatForPlace(place);
+function divisionRecordLink23(id) {
   return id && Object.hasOwn(S.world23.districts, id) ? atlasRecordButton23(id, '查州县名录') : '';
+}
+
+function historicalDivisionLink23(place) {
+  return divisionRecordLink23(TangScenarios23.seatForPlace(place));
 }
 
 function openSeat23(id) {
@@ -82,9 +86,15 @@ function openSeat23(id) {
   const locate = seat ? '<button data-site23="' + esc(id)
     + '" onclick="locateSeat23(this.dataset.site23)">定位治所</button>' : '';
   const children = Object.entries(districts).filter(([, row]) => row.parent === id);
+  const commandingOffices = Object.entries(districts).filter(([, row]) => row.commandedDistricts?.includes(id));
+  const commanded = districts[id]?.commandedDistricts ?? [];
   const hierarchy = '<div class="atlas-seats23">' + (parentId ? atlasRecordButton23(parentId, '查上级 · ' + districts[parentId].name) : '')
     + (children.length ? '<h3>已录下辖 (' + children.length + ')</h3>' : '')
     + children.map(([key, row]) => atlasRecordButton23(key, row.name)).join('') + '</div>';
+  const commandLinks = '<div class="atlas-seats23">'
+    + (commanded.length ? '<h3>所督州 (' + commanded.length + ')</h3>' : '')
+    + commanded.map(key => atlasRecordButton23(key, districts[key].name)).join('')
+    + commandingOffices.map(([key, row]) => atlasRecordButton23(key, '督州关系 · ' + row.name)).join('') + '</div>';
   const holder = seat ? [
     ['政治归属', esc(owner(seat.sovereign))], ['军事控制', esc(owner(seat.military))]
   ] : [];
@@ -94,7 +104,7 @@ function openSeat23(id) {
     ...(district?.area ? [['开局十道框架', esc(district.area)]] : []), ...holder,
     ['行政管理', esc(owner(district?.administrator))], ['定位可信度', esc(seat?.confidence ?? district.confidence)],
     ['治所坐标', seatLocation]
-  ]) + '<p class="muted">' + esc(note) + '</p>' + locate + hierarchy + (source
+  ]) + '<p class="muted">' + esc(note) + '</p>' + locate + hierarchy + commandLinks + (source
     ? '<p><a data-history-reference21 href="' + source[1] + '" target="_blank" rel="noopener noreferrer">'
       + esc(source[0]) + '</a></p>' : ''));
 }

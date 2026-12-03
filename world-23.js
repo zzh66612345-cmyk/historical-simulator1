@@ -92,6 +92,9 @@ const TangWorld23 = (() => {
       seats[row.key] = {...detail, level: row.level, jurisdiction: districts[row.key] ? row.key : row.parent,
         sovereign: owner, military: owner};
     }
+    for (const [id, commanded] of Object.entries(Scenarios.commandsAtOpening(scenarioId))) {
+      districts[id].commandedDistricts = commanded;
+    }
     return {schema: 1, scenarioId, nations, districts, seats, log: []};
   }
 
@@ -110,6 +113,10 @@ const TangWorld23 = (() => {
       if (!idPattern.test(id) || !record(district) || !validTitle(district.name) || !areaLevels.has(district.level)
           || !active(district.administrator) || district.area != null && !validTitle(district.area)
           || district.note != null && (typeof district.note !== 'string' || district.note.length > 400)) return false;
+      const commanded = district.commandedDistricts;
+      if (commanded != null && (district.level !== '都督府' || !Array.isArray(commanded)
+          || new Set(commanded).size !== commanded.length || !commanded.every(key =>
+            own(districts, key) && districts[key]?.level === '州'))) return false;
       const seen = new Set([id]);
       let parent = district.parent;
       while (parent !== null) {
@@ -132,6 +139,15 @@ const TangWorld23 = (() => {
     if (state.scenario == null) state.scenario = {id: Scenarios.defaultId, dataVersion: Scenarios.dataVersion, migratedFrom: 'v2.2.1'};
     state.world23 ??= create(state.scenario.id);
     return state.world23;
+  }
+
+  function removeDistrict(districts, id) {
+    for (const district of Object.values(districts)) {
+      if (district.commandedDistricts?.includes(id)) {
+        district.commandedDistricts = district.commandedDistricts.filter(key => key !== id);
+      }
+    }
+    delete districts[id];
   }
 
   function applyOrder(world, order) {
@@ -173,14 +189,17 @@ const TangWorld23 = (() => {
       if (type === 'rename-district' && validTitle(name)) district.name = name;
       else if (type === 'reattach-district') district.parent = parent ?? null;
       else if (type === 'appoint-administration' && active(nation)) district.administrator = nation;
+      else if (type === 'set-governorate-command' && district.level === '都督府' && Array.isArray(order.commandedDistricts)) {
+        district.commandedDistricts = [...order.commandedDistricts];
+      }
       else if (type === 'abolish-district') {
         if (Object.values(districts).some(row => row.parent === target)
             || Object.values(seats).some(seat => seat.jurisdiction === target)) return false;
-        delete districts[target];
+        removeDistrict(districts, target);
       } else if (type === 'merge-district' && own(districts, destination) && target !== destination) {
         for (const row of Object.values(districts)) if (row.parent === target) row.parent = destination;
         for (const seat of Object.values(seats)) if (seat.jurisdiction === target) seat.jurisdiction = destination;
-        delete districts[target];
+        removeDistrict(districts, target);
       } else return false;
     }
     return true;

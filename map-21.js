@@ -777,5 +777,6 @@ function seatInfo211(i) {
   panel(name + ' · ' + seat, table([['朝代', '唐'], ['治所近似坐标', lon + '，' + lat],
     ['模拟管辖区', esc(S.regions[region].name)]]) + '<p class="muted">州治沿革据地理志。精确界线与具体改名日仍待考。</p>' +
     '<p><a data-history-reference21 href="' + url + '" target="_blank" rel="noopener noreferrer">' + esc(title) +
-    '</a></p><button onclick="selectRegion211(' + region + ')">定位模拟辖区</button>');
+    '</a></p><button onclick="selectRegion211(' + region + ')">定位模拟辖区</button>' +
+    divisionRecordLink23(TangScenarios23.seatForFrontier(name)));
 }

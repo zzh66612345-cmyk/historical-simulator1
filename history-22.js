@@ -13,13 +13,24 @@ const TangHistory22 = (() => {
     [8, 13], [4, 6], [6, 9], [7, 11], [9, 14], [9, 14]
   ];
   const sources = {...H.sources, wugong: Scenarios.sources.wugong,
-    youzhou: Scenarios.sources.youzhou, bingzhou: Scenarios.sources.bingzhou, kaiyuan: ['《旧唐书》卷三十八·地理一，开元二十一年十五道',
+    youzhou: Scenarios.sources.youzhou, bingzhou: Scenarios.sources.bingzhou,
+    yangzhou: Scenarios.sources.yangzhou, jiangnan: Scenarios.sources.jiangnan, runzhou: Scenarios.sources.runzhou,
+    xuanzhou: Scenarios.sources.xuanzhou, kaiyuan: ['《旧唐书》卷三十八·地理一，开元二十一年十五道',
     'https://zh.wikisource.org/wiki/舊唐書/卷38'],
     xueyantuo: ['《唐会要》卷九十六与《新唐书》卷二一七下，薛延陀',
       'https://zh.wikisource.org/wiki/唐會要/卷096']};
   const records = [...H.eras, {
     id: 'ji-reform', date: '0627-06-01', title: '稷州归并议', source: 'wugong',
     detail: '贞观元年见废稷州之记载，模拟日期取年中。准许则撤州，已录武功、好畤、盩厔三县划归雍州。'
+  }, {
+    id: 'fang-reform', date: '0627-08-01', title: '方州并入扬州议', source: 'yangzhou',
+    detail: '历史上贞观元年撤方州，石梁并入六合，六合转隶扬州。批准后按两步整批执行。月日为模拟。'
+  }, {
+    id: 'chi-reform', date: '0627-09-01', title: '池州旧县归宣州议', source: 'xuanzhou',
+    detail: '历史上贞观元年撤池州，秋浦、南陵转隶宣州，丹阳另并入当涂。月日为模拟。'
+  }, {
+    id: 'yanguan-restore', date: '0630-06-01', title: '杭州复置盐官议', source: 'jiangnan',
+    detail: '历史上贞观四年由钱塘析置盐官县。批准后建立杭州属县记录。月日为模拟。'
   }, {
     id: 'you-reform', date: '0627-07-01', title: '幽州接收旧州县议', source: 'youzhou',
     detail: '历史上贞观元年撤玄州与北义州。批准后潞、渔阳及固安归幽州，临泃、无终及归义不再作为独立县列册。月日为模拟。'
@@ -30,13 +41,21 @@ const TangHistory22 = (() => {
     id: 'guiyi-restore', date: '0634-07-01', title: '幽州复置归义县议', source: 'youzhou',
     detail: '历史上贞观八年复置归义县。仅在本局早先已经撤县时议设。月日为模拟。'
   }, {
+    id: 'jiaxing-restore', date: '0634-08-01', title: '苏州复置嘉兴议', source: 'jiangnan',
+    detail: '历史上贞观八年复置嘉兴，归苏州。批准后建立嘉兴属县记录。月日为模拟。'
+  }, {
+    id: 'jiangning-name', date: '0635-06-01', title: '白下改名江宁议', source: 'runzhou',
+    detail: '贞观九年白下县更名江宁。批准后更新县名，管辖关系沿用本局记录。月日为模拟。'
+  }, {
+    id: 'yang-command-reform', date: '0636-06-01', title: '扬州都督府整编议', source: 'yangzhou',
+    detail: '贞观十年调整扬州府衔及督州。批准后同步更新称号和所督七州。月日为模拟。'
+  }, {
     id: 'xueyantuo', date: '0628-12-01', title: '薛延陀建牙与册命之议', faction: 8,
     source: 'xueyantuo', detail: '夷男与突厥的依附关系逐渐发生变化。史籍对册命的年份有异，本局按东突厥衰势和部族实力判断。', gate: 'steppe-break'
   }, {id: 'fifteen', date: '0733-01-01', title: '十五道采访使之议',
     source: 'kaiyuan', detail: '开元二十一年分十五道。游戏以公历岁首开议，若原十道失效或地方不稳则延后。'}];
   const windows = {
     wei: [-3, 30], circuits: [-60, 720], shuofang: [-150, 360], northern: [-30, 90], xueyantuo: [-90, 900],
-    'ji-reform': [0, 480], 'you-reform': [0, 480], 'shou-reform': [0, 480], 'guiyi-restore': [0, 480],
     steppe: [-60, 730], tuyuhun: [-90, 365], gao: [-90, 365], fifteen: [-90, 900]
   };
   const reforms = {
@@ -52,7 +71,25 @@ const TangHistory22 = (() => {
     'guiyi-restore': [{
       type: 'create-district', target: 'guiyi-you', nation: 'tang', parent: 'you', name: '归义县', level: '县',
       source: 'youzhou'
-    }]
+    }],
+    'fang-reform': [
+      {type: 'merge-district', target: 'shiliang-yang', destination: 'liuhe-yang'},
+      {type: 'merge-district', target: 'fang-yang', destination: 'yang'}
+    ],
+    'chi-reform': [
+      {type: 'merge-district', target: 'chi-xuan', destination: 'xuan-south'},
+      {type: 'merge-district', target: 'danyang-xuan', destination: 'dangtu-xuan'}
+    ],
+    'yanguan-restore': [{type: 'create-district', target: 'yanguan-hang', nation: 'tang', parent: 'hang-south',
+      name: '盐官县', level: '县', source: 'jiangnan'}],
+    'jiaxing-restore': [{type: 'create-district', target: 'jiaxing-su', nation: 'tang', parent: 'su-south',
+      name: '嘉兴县', level: '县', source: 'jiangnan'}],
+    'jiangning-name': [{type: 'rename-district', target: 'ning-run', name: '江宁县'}],
+    'yang-command-reform': [
+      {type: 'rename-district', target: 'yang-governorate', name: '扬州都督府'},
+      {type: 'set-governorate-command', target: 'yang-governorate',
+        commandedDistricts: Scenarios.commandsAtOpening('tang-639')['yang-governorate']}
+    ]
   };
   const day = 86400000;
   const plus = (date, n) => new Date(Date.parse(date + 'T12:00Z') + n * day).toISOString().slice(0, 10);
@@ -60,9 +97,9 @@ const TangHistory22 = (() => {
   function tangAdministration(state, orders) {
     const districts = state.world23?.districts;
     if (!districts) return false;
-    return orders.every(({target, parent, destination, type}) => {
+    return orders.every(({target, parent, destination, type, commandedDistricts = []}) => {
       const administrator = id => !districts[id] || districts[id].administrator === 'tang';
-      if (![target, parent, destination].every(administrator)) return false;
+      if (![target, parent, destination, ...commandedDistricts].every(administrator)) return false;
       return type !== 'merge-district' || Object.values(districts).every(row =>
         row.parent !== target || row.administrator === 'tang');
     });
@@ -117,7 +154,7 @@ const TangHistory22 = (() => {
     const time = state.date;
     const previous = state.history22.statuses[event.id]?.status;
     if (previous && previous !== '待机') return null;
-    const [early, late] = windows[event.id] || [0, 0];
+    const [early, late] = windows[event.id] || [0, reforms[event.id] ? 480 : 0];
     if (time < plus(event.date, early)) return null;
     if (time > plus(event.date, late)) return '本局分歧';
     const before = time < event.date;

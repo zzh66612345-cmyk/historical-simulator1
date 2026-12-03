@@ -187,3 +187,94 @@ test('historical administration proposals respect political divergence', () => {
   assert.equal(History.action(state, reform.id, true), false);
   assert.equal(state.world23.districts['lu-you'].administrator, 'liang');
 });
+
+test('the two lower-Yangtze snapshots retain the dated county affiliations and office lists', () => {
+  const early = World.create('tang-626');
+  const late = World.create('tang-639');
+  assert.equal(early.districts['liuhe-yang'].parent, 'fang-yang');
+  assert.equal(late.districts['liuhe-yang'].parent, 'yang');
+  assert.equal(early.districts['nanling-xuan'].parent, 'chi-xuan');
+  assert.equal(late.districts['nanling-xuan'].parent, 'xuan-south');
+  assert.equal(late.districts['qiupu-xuan'].parent, 'xuan-south');
+  assert.equal(early.districts['ning-run'].name, '白下县');
+  assert.equal(late.districts['ning-run'].name, '江宁县');
+  assert.equal(early.districts['yanguan-hang'], undefined);
+  assert.equal(late.districts['yanguan-hang'].parent, 'hang-south');
+  assert.equal(early.districts['jiaxing-su'], undefined);
+  assert.equal(late.districts['jiaxing-su'].parent, 'su-south');
+  assert.equal(early.districts['yang-governorate'].name, '扬州大都督府');
+  assert.equal(late.districts['yang-governorate'].name, '扬州都督府');
+  assert.ok(early.districts['yang-governorate'].commandedDistricts.includes('chu-huai'));
+  assert.deepEqual(late.districts['yang-governorate'].commandedDistricts,
+    ['yang', 'chu-ting', 'chang-south', 'run', 'he-huai', 'xuan-south', 'she-south']);
+  assert.equal(late.districts.run.parent, null);
+  assert.equal(late.districts.run.area, '江南道');
+  assert.equal(late.districts['dantu-run'].parent, 'run');
+  for (const key of ['yang', 'run', 'hang-south', 'hong']) assert.ok(late.seats[key].geographyId);
+});
+
+test('lower-Yangtze precedents perform county merges, restorations and renaming on approval', () => {
+  const History = require('../history-22.js');
+  const id = 'tang-626';
+  const state = {date: '0627-08-01', scenario: {id}, world23: World.create(id), history22: {statuses: {}}, foreign: []};
+  const decide = (event, date, approve) => {
+    state.date = date;
+    assert.equal(History.evaluate(state, History.records.find(row => row.id === event)), '按期呈报');
+    assert.equal(History.action(state, event, approve), true);
+  };
+  decide('fang-reform', '0627-08-01', true);
+  assert.equal(state.world23.districts['fang-yang'], undefined);
+  assert.equal(state.world23.districts['shiliang-yang'], undefined);
+  assert.equal(state.world23.districts['liuhe-yang'].parent, 'yang');
+
+  decide('chi-reform', '0627-09-01', true);
+  assert.equal(state.world23.districts['qiupu-xuan'].parent, 'xuan-south');
+  assert.equal(state.world23.districts['nanling-xuan'].parent, 'xuan-south');
+  assert.equal(state.world23.districts['danyang-xuan'], undefined);
+
+  decide('yanguan-restore', '0630-06-01', true);
+  decide('jiaxing-restore', '0634-08-01', false);
+  decide('jiangning-name', '0635-06-01', true);
+  assert.equal(state.world23.districts['yanguan-hang'].parent, 'hang-south');
+  assert.equal(state.world23.districts['jiaxing-su'], undefined);
+  assert.equal(state.world23.districts['ning-run'].name, '江宁县');
+  assert.equal(state.world23.districts['ning-run'].parent, 'run');
+});
+
+test('governorate reforms are atomic and independent of county hierarchy and seat control', () => {
+  const History = require('../history-22.js');
+  const id = 'tang-626';
+  const state = {date: '0636-06-01', scenario: {id}, world23: World.create(id), history22: {statuses: {}}, foreign: []};
+  const plan = History.records.find(row => row.id === 'yang-command-reform');
+  assert.equal(History.evaluate(state, plan), '按期呈报');
+  assert.equal(World.apply(state, {type: 'occupation', target: 'run', nation: 'liang'}), true);
+  assert.equal(History.action(state, plan.id, true), true);
+  assert.equal(state.world23.districts['yang-governorate'].name, '扬州都督府');
+  assert.ok(state.world23.districts['yang-governorate'].commandedDistricts.includes('run'));
+  assert.equal(state.world23.districts['dantu-run'].parent, 'run');
+  assert.equal(state.world23.seats.run.military, 'liang');
+  assert.equal(state.world23.seats.run.sovereign, 'tang');
+  assert.ok(World.valid(JSON.parse(JSON.stringify(state.world23)), id));
+
+  const blocked = {...state, history22: {statuses: {}}, world23: World.create(id)};
+  assert.equal(World.apply(blocked, {type: 'appoint-administration', target: 'run', nation: 'liang'}), true);
+  assert.equal(History.action(blocked, plan.id, true), false);
+  assert.equal(blocked.world23.districts['yang-governorate'].name, '扬州大都督府');
+  assert.equal(blocked.history22.statuses[plan.id], undefined);
+});
+
+test('governorate rosters reject invalid targets and release references to dissolved prefectures', () => {
+  const id = 'tang-626';
+  const state = {date: '0636-06-01', scenario: {id}, world23: World.create(id)};
+  const order = commandedDistricts => ({type: 'set-governorate-command', target: 'yang-governorate', commandedDistricts});
+  const original = state.world23;
+  assert.equal(World.apply(state, order(['yang', 'yang'])), false);
+  assert.equal(World.apply(state, order(['jiangdu-yang'])), false);
+  assert.equal(World.apply(state, order(['unknown-state'])), false);
+  assert.equal(state.world23, original);
+
+  assert.equal(World.apply(state, {type: 'merge-district', target: 'chu-huai', destination: 'lu-huai'}), true);
+  assert.ok(!state.world23.districts['yang-governorate'].commandedDistricts.includes('chu-huai'));
+  assert.equal(state.world23.districts['anyi-chu'].parent, 'lu-huai');
+  assert.ok(World.valid(state.world23, id));
+});

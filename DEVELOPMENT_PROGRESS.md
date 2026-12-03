@@ -38,3 +38,11 @@
 - 第三阶段资料快照为 `tang-sources-2026-12-02.3`。626 年收录 89 个、639 年收录 82 个行政建制。新增条目覆盖幽州、并州、洛州、蒲州及部分相关州县，有出处的治所可由地图详情直接打开名录。仍可读取先前的两个 V2.3 快照。
 - 幽州接收旧州县、受州并入并州、复置归义纳入 626 局内奏议。拒绝或管辖分歧保留原状态，若组合中一项失效则不提交任何变更。来源与异文见 [覆盖报告](docs/atlas-23-coverage.md)。
 - 本地 `node --test --test-isolation=none --test-reporter=spec tests/*.test.js` 通过 27 项。Chromium 通过 `tests/check_v23.py`、`tests/check_web.py`、`tests/check_atlas_211.py`、`tests/check_v22.py`。Android Debug 打包及 `.github/scripts/verify_apk.py` 通过。第三阶段原生触控、签名制品及覆盖安装由当前开发提交的 Actions 再验。
+
+
+### V2.3 第四阶段 · 江淮、江南与扬州都督府
+
+- 第三阶段 `852f11c` 通过 [Actions #46957630670](https://github.com/zzh66612345-cmyk/historical-simulator1/actions/runs/46957630670)，包括安卓 35 两期原生触控和原签名覆盖正式 V2.2.1 后保留存档。正式发布任务跳过。
+- 资料快照 `tang-sources-2026-12-03.4`。626 年记录 177 个、639 年记录 168 个行政建制，补入江淮及江南州县名录，核正润州州治丹徒。仍可读取前三个 V2.3 快照。
+- 加入扬州两期督州名录，府州详情可双向查询督领。督州作为独立字段保存。方州、池州、盐官、嘉兴、江宁及扬州都督府整编接入 626 年奏议，整批变更先校验，归并撤销时清理已失效的督州引用。
+- 本地 `node --test --test-isolation=none --test-reporter=spec tests/*.test.js` 通过 31 项，`tests/check_v23.py` 通过双剧本离线、旧快照、名录和组合政务变更测试。本阶段安卓原生、签名及覆盖安装由开发提交的 Actions 验证。
