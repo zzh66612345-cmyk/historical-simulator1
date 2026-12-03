@@ -3,13 +3,15 @@
 const TangScenarios23 = (() => {
   const H = typeof module !== 'undefined' ? require('./historical-626.js') : TangHistory;
   const dataVersion626 = 'tang-sources-2026-12-03.8';
-  const dataVersion639 = 'tang-sources-2026-12-03.9';
+  const dataVersion639 = 'tang-sources-2026-12-03.10';
+  const readableLateVersions = new Set(['tang-sources-2026-12-03.9', dataVersion639]);
   const readableVersions = new Set([
     'tang-sources-2026-12-02.1', 'tang-sources-2026-12-02.2', 'tang-sources-2026-12-02.3',
     'tang-sources-2026-12-03.4', 'tang-sources-2026-12-03.5', 'tang-sources-2026-12-03.6',
     'tang-sources-2026-12-03.7', dataVersion626
   ]);
   const sources = {
+    tgaz639: ['哈佛地理分析中心 TGAZ 地名库，2018 年备份', 'https://doi.org/10.7910/DVN/H3OB28'],
     shanLiang: ['《旧唐书》卷三十九·梁州', 'https://zh.wikisource.org/wiki/舊唐書/卷39#梁州'],
     shanFeng: ['《旧唐书》卷三十九·鳳州', 'https://zh.wikisource.org/wiki/舊唐書/卷39#鳳州'],
     shanXing: ['《旧唐书》卷三十九·興州', 'https://zh.wikisource.org/wiki/舊唐書/卷39#興州'],
@@ -261,7 +263,7 @@ const TangScenarios23 = (() => {
     const data = state.scenario;
     const scenario = get(data.id);
     return Boolean(scenario && state.date >= scenario.date &&
-      (readableVersions.has(data.dataVersion) || data.id === 'tang-639' && data.dataVersion === dataVersion639) &&
+      (readableVersions.has(data.dataVersion) || data.id === 'tang-639' && readableLateVersions.has(data.dataVersion)) &&
       (data.migratedFrom == null || (data.id === defaultId && data.migratedFrom === 'v2.2.1')));
   }
 
@@ -631,7 +633,7 @@ const TangScenarios23 = (() => {
     return offices;
   }
 
-  function seats(id) {
+  function seats(id, includeGazetteer = true) {
     const {year} = get(id);
     const selected = seatBase.filter(row => year >= (row[8] ?? 0) && year <= (row[9] ?? Infinity));
     const ids = new Set(selected.map(row => row[0]));
@@ -648,7 +650,18 @@ const TangScenarios23 = (() => {
       const [lon, lat] = Array.isArray(site) ? site : [H.places[site].lon, H.places[site].lat];
       return {key, name, level: '州', lon, lat, source, polity: '大唐', parent: null, confidence: '治所约定位', note: note + historicalNote};
     }) : [];
-    return dated.concat(lateSeats, regionalSites.map(([key, index, source, , note]) => {
+    const countyPoints = [];
+    if (year === 639 && includeGazetteer) {
+      const gazetteer639 = typeof module !== 'undefined' ? require('./assets/atlas-23/tgaz-639.js') : TangGazetteer639;
+      const register = new Map(divisions(id).map(row => [row.key, row]));
+      for (const [key, gazetteerRef, lon, lat] of gazetteer639) {
+        const county = register.get(key);
+        if (county?.level !== '县' || county.localCommunity || county.seatAt) continue;
+        countyPoints.push({key, gazetteerRef, lon, lat, name: county.name, level: '县',
+          parent: county.parent, source: 'tgaz639', polity: '大唐', confidence: '地名库约定位'});
+      }
+    }
+    return dated.concat(lateSeats, countyPoints, regionalSites.map(([key, index, source, , note]) => {
       const {name, lon, lat} = H.places[index];
       return {key, name, level: '州', lon, lat, source, polity: '大唐', parent: null, confidence: '治所约定位', note};
     }));

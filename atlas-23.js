@@ -52,7 +52,8 @@ function historicalMarks23() {
     const [x, y] = projectPair211([seat.lon, seat.lat]);
     const nation = S.world23.nations[seat.military];
     const occupied = seat.sovereign !== seat.military && nation;
-    return '<g class="seat23" role="button" aria-label="' + esc(label) + '" data-historical-seat="' + esc(id)
+    const style = seat.gazetteerRef ? 'seat23 gazetteer-seat23' : 'seat23';
+    return '<g class="' + style + '" role="button" aria-label="' + esc(label) + '" data-historical-seat="' + esc(id)
       + '" onclick="openSeat23(this.dataset.historicalSeat)">'
       + '<circle cx="' + x + '" cy="' + y + '" class="' + (occupied ? 'contested23' : '') + '"/>'
       + mapLabel211(label, [x, y], 'city-name211', country ? 83 : 80, county ? 8 : country ? 1.5 : 3.3,
@@ -80,7 +81,10 @@ function openSeat23(id) {
   const seatReference = seat ?? (district?.seatAt ? seats[district.seatAt] : null);
   const label = districts[id]?.name ?? seat?.name;
   const parentId = district?.parent;
-  const source = TangScenarios23.sources[seat?.source ?? district?.source];
+  const source = TangScenarios23.sources[seat?.gazetteerRef ? district?.source ?? seat.source : seat?.source ?? district?.source];
+  const locationCitation = seat?.gazetteerRef ? '<p><a data-history-reference21 href="https://tgaz.fudan.edu.cn/tgaz/placename/'
+    + esc(seat.gazetteerRef) + '" target="_blank" rel="noopener noreferrer">TGAZ 坐标出处 · ' + esc(seat.gazetteerRef)
+    + '</a></p>' : '';
   const owner = key => nations[key]?.name ?? '未定';
   const administration = district?.localCommunity && district.administrator === null
     ? '羁縻 · ' + district.localCommunity + '自理' : owner(district?.administrator);
@@ -112,7 +116,7 @@ function openSeat23(id) {
     ])
   ]) + '<p class="muted">' + esc(note) + '</p>' + locate + hierarchy + commandLinks + (source
     ? '<p><a data-history-reference21 href="' + source[1] + '" target="_blank" rel="noopener noreferrer">'
-      + esc(source[0]) + '</a></p>' : ''));
+      + esc(source[0]) + '</a></p>' : '') + locationCitation);
   $('panel').scrollTop = 0;
 }
 

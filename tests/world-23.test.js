@@ -202,6 +202,27 @@ test('the 639 catalog introduces earlier names, ten-circuit links and separate g
   assert.ok(World.valid(late, 'tang-639'));
 });
 
+test('639 gazetteer points extend independent civil records and preserve the frozen opening catalog', () => {
+  const prior = World.create('tang-639', false);
+  const current = World.create('tang-639');
+  assert.deepEqual(current.districts, prior.districts);
+  assert.equal(World.create('tang-626').seats.haozhi, undefined);
+  const supplemental = Object.entries(current.seats).filter(([, seat]) => seat.gazetteerRef);
+  assert.ok(supplemental.length > 100);
+  const coordinates = supplemental.map(([, seat]) => [seat.lon, seat.lat].join(','));
+  assert.equal(new Set(coordinates).size, coordinates.length);
+  assert.ok(supplemental.every(([key, seat]) =>
+    seat.jurisdiction === key && seat.parent === prior.districts[key].parent &&
+    !prior.districts[key].localCommunity && seat.geographyId));
+  assert.equal(current.seats.haozhi.gazetteerRef, 'hvd_70265');
+  assert.equal(current.districts.haozhi.source, 'qianzhou');
+  assert.equal(current.seats.haozhi.confidence, '地名库约定位');
+  assert.equal(current.seats['anxiang-he'], undefined);
+  assert.ok(World.valid(current, 'tang-639'));
+  assert.ok(Scenarios.valid({scenario: {id: 'tang-639', dataVersion: 'tang-sources-2026-12-03.9'}, date: '0640-01-01'}));
+  assert.equal(Scenarios.valid({scenario: {id: 'tang-626', dataVersion: 'tang-sources-2026-12-03.9'}, date: '0640-01-01'}), false);
+});
+
 test('a shared edge establishes adjacency while a common corner does not', () => {
   const {neighbors} = World.topology([
     ['left', [[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]]],

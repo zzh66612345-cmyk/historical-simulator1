@@ -60,7 +60,7 @@ public final class MainActivity extends Activity {
             "historical-626.js", "simulation-21.js", "map-21.js", "governance-21.js", "controls-21.js",
             "state-22.js", "history-22.js", "works-22.js", "court-22.js", "interface-22.js",
             "court-ai-21.js", "court-dialog-21.js", "frontiers-211.js", "atlas-ui-211.js", "atlas-ui-211.css",
-            "scenarios-23.js", "world-23.js", "atlas-23.js", "assets/atlas-23/geography.js",
+            "scenarios-23.js", "world-23.js", "atlas-23.js", "assets/atlas-23/geography.js", "assets/atlas-23/tgaz-639.js",
             "assets/atlas-211/data.js", "assets/atlas-211/asia.webp", "assets/atlas-211/overview.webp",
             "assets/fonts/MaShanZheng-Atlas.woff"));
     private static final Pattern MAP_TILES = Pattern.compile("assets/atlas-211/r[0-8]-c(?:[0-9]|1[0-4])\\.webp");

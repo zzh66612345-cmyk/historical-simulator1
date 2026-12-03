@@ -887,6 +887,7 @@ and (max-height: 490px) {
 .lakes23 { fill: #457f8c; stroke: #245c70; fill-rule: evenodd; stroke-width: .55; }
 .rivers23 { fill: none; stroke: #33788e; stroke-width: .75; }
 .seat23 { cursor: pointer; }
+#map:not([data-zoom-tier="县城"]) .gazetteer-seat23 { display: none; }
 .seat23 circle { r: .75px; fill: #fee4a4; stroke: #483320; vector-effect: non-scaling-stroke; stroke-width: 1px; }
 .seat23 circle.contested23 { fill: #c05d42; stroke: #f4ce91; }
 .atlas-seats23 { display: flex; flex-wrap: wrap; gap: .35rem; }

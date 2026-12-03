@@ -183,4 +183,19 @@ def check_map_gestures(adb, package, pinch_jar):
         assert before["region"] == after["region"], (before, after)
         print(f"PASS: Android touchscreen pinch changed rendered SVG scale "
               f"{before['zoom']:.3f} -> {after['zoom']:.3f} without selecting a district", flush=True)
+        if evaluate("S.scenario.id === 'tang-639'"):
+            assert evaluate("S.world23.seats.haozhi?.gazetteerRef === 'hvd_70265'")
+            evaluate("locateSeat23('haozhi'); true")
+            wait_for_view(lambda scale: scale == 9, "The 639 county did not come into view")
+            point = evaluate("""(() => {
+              const marker = svg.querySelector('[data-historical-seat="haozhi"] circle');
+              const rect = marker.getBoundingClientRect();
+              return [(rect.left + rect.right) / 2, (rect.top + rect.bottom) / 2];
+            })()""")
+            adb("shell", "input", "touchscreen", "tap", *physical(*point))
+            wait_for(lambda _: evaluate("""!$('panel').hidden &&
+              $('panel').textContent.includes('TGAZ 坐标出处 · hvd_70265')"""),
+                     "The 639 county tap did not open the sourced record")
+            print("PASS: the offline Android WebView located and opened the 639 gazetteer county record.", flush=True)
+            evaluate("$('panel').hidden = true")
         tap_control("定位长安")
