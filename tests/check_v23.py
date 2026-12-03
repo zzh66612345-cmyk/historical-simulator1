@@ -104,7 +104,7 @@ def run(browser, url):
     expect(panel.locator('tr').filter(has_text='政治归属')).to_contain_text('未定')
     button(panel, '定位治所').click()
     page.locator('[data-historical-seat="yiwu"]').locator('circle').tap()
-    expect(panel.get_by_role('heading', name='伊吾')).to_be_visible()
+    expect(panel.get_by_role('heading', name='伊吾')).to_be_in_viewport()
     if screenshots:
         page.screenshot(path=str(screenshots / 'tang-626-yiwu.png'), animations='disabled')
     button(page, '×').click()
@@ -231,7 +231,7 @@ def run(browser, url):
     expect(panel.get_by_role('heading', name='已录下辖 (3)')).to_be_visible()
     button(panel, '定位治所').click()
     page.locator('[data-historical-seat="yiwu"]').locator('circle').tap()
-    expect(panel.get_by_role('heading', name='伊州', exact=True)).to_be_visible()
+    expect(panel.get_by_role('heading', name='伊州', exact=True)).to_be_in_viewport()
     if screenshots:
         page.screenshot(path=str(screenshots / 'tang-639-yizhou.png'), animations='disabled')
     button(panel, '纳职县').click()

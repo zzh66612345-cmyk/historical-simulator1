@@ -107,6 +107,7 @@ function openSeat23(id) {
   ]) + '<p class="muted">' + esc(note) + '</p>' + locate + hierarchy + commandLinks + (source
     ? '<p><a data-history-reference21 href="' + source[1] + '" target="_blank" rel="noopener noreferrer">'
       + esc(source[0]) + '</a></p>' : ''));
+  $('panel').scrollTop = 0;
 }
 
 function locateSeat23(id) {
