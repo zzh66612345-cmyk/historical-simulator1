@@ -222,8 +222,13 @@ draw = function () {
   const seats = TangHistory.places.map((site, id) => landmark211(site, id, sitePoints211[id],
     site.simulated ? 'selectRegion211(' + id + ')' : 'siteInfo21(' + id + ')',
     id === 1 ? 'capital211' : [15, 28].includes(id) ? 'gate211' : site.simulated ? 'prefecture211' : 'minor211'));
-  Frontiers211.seats.forEach(([name, seat, lon, lat], i) => seats.push(landmark211({name, seat},
-    i + sitePoints211.length, TangHistory.project({lon, lat}), 'seatInfo211(' + i + ')', 'minor211')));
+  Frontiers211.seats.forEach(([name, seat, lon, lat], i) => {
+    const key = TangScenarios23.seatForFrontier(name, S.scenario?.id);
+    const historical = S.scenario?.id === 'tang-639' ? S.world23.seats[key] : null;
+    const point = historical ? projectPair211([historical.lon, historical.lat]) : TangHistory.project({lon, lat});
+    const label = historical ? {name: historical.name, seat: TangScenarios23.hostCountyName(key) ?? seat} : {name, seat};
+    seats.push(landmark211(label, i + sitePoints211.length, point, 'seatInfo211(' + i + ')', 'minor211'));
+  });
   const physicalLabels = terrainLabels211.map(([name, lon, lat, type]) => mapLabel211(name,
     TangHistory.project({lon, lat}), type + '-name211', type === 'sea' ? 40 : 30, type === 'sea' ? .8 : 2.2));
 
@@ -780,6 +785,11 @@ function siteInfo21(i) {
 function seatInfo211(i) {
   if (moved) return;
   const [name, seat, lon, lat, source, region] = Frontiers211.seats[i];
+  const historicalKey = TangScenarios23.seatForFrontier(name, S.scenario?.id);
+  if (S.scenario?.id === 'tang-639' && S.world23.districts[historicalKey]) {
+    openSeat23(historicalKey);
+    return;
+  }
   const [title, url] = TangHistory.sources[source];
   panel(name + ' · ' + seat, table([['朝代', '唐'], ['治所近似坐标', lon + '，' + lat],
     ['模拟管辖区', esc(S.regions[region].name)]]) + '<p class="muted">州治沿革据地理志。精确界线与具体改名日仍待考。</p>' +

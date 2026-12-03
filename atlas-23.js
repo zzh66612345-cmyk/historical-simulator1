@@ -44,7 +44,7 @@ function updateGeography23() {
 function historicalMarks23() {
   const sites = Object.entries(S.world23.seats);
   const existingMarks = new Set(TangHistory.places.map((_, index) => TangScenarios23.seatForPlace(index)));
-  for (const [name] of Frontiers211.seats) existingMarks.add(TangScenarios23.seatForFrontier(name));
+  for (const [name] of Frontiers211.seats) existingMarks.add(TangScenarios23.seatForFrontier(name, S.scenario?.id));
   return sites.filter(([key]) => !existingMarks.has(key)).map(([id, seat]) => {
     const label = S.world23.districts[id]?.name ?? seat.name;
     const county = seat.level === '县';
@@ -120,7 +120,8 @@ function locateSeat23(id) {
   if (!Object.hasOwn(S.world23.seats, id)) return;
   const seat = S.world23.seats[id];
   $('panel').hidden = true;
-  center211(...projectPair211([seat.lon, seat.lat]), seat.level === '县' ? 9 : 5);
+  const detail = S.scenario.id === 'tang-639' && TangScenarios23.hostCountyName(id);
+  center211(...projectPair211([seat.lon, seat.lat]), seat.level === '县' ? 9 : detail ? 8 : 5);
 }
 
 function filterHistoricalAtlas23() {

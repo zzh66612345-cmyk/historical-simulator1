@@ -162,6 +162,46 @@ test('Liaoxi decisions honor host control, alternate local administration and at
   assert.ok(World.valid(state.world23, id));
 });
 
+test('the 639 catalog introduces earlier names, ten-circuit links and separate governorate supervision', () => {
+  const early = World.create('tang-626');
+  const late = World.create('tang-639');
+  const {districts, seats} = late;
+  assert.equal(Scenarios.versionFor('tang-626'), 'tang-sources-2026-12-03.8');
+  assert.ok(Scenarios.valid({scenario: {id: 'tang-639', dataVersion: 'tang-sources-2026-12-03.8'}, date: '0640-01-01'}));
+  assert.equal(Scenarios.valid({scenario: {id: 'tang-626', dataVersion: Scenarios.versionFor('tang-639')},
+    date: '0640-01-01'}), false);
+  assert.equal(Object.keys(early.districts).length, 253);
+  assert.equal(Object.keys(early.seats).length, 40);
+  assert.equal(early.districts['yi-shu'], undefined);
+  assert.equal(early.districts['liang-han'], undefined);
+  assert.equal(early.seats['qiong-shu'], undefined);
+  assert.equal(new Set(Object.values(districts).map(row => row.area).filter(Boolean)).size, 10);
+  assert.equal(districts['shi-shu'].name, '始州');
+  assert.equal(districts['long-lang'].name, '隆州');
+  assert.equal(districts['yizheng-qiong-shu'].seatAt, 'qiong-shu');
+  assert.equal(districts['linqiong-qiong-shu'].seatAt, undefined);
+  assert.equal(districts['song-min'].area, '陇右道');
+  assert.equal(districts['mao-shu'].area, '剑南道');
+  assert.equal(districts['mao-shu-office'].parent, 'yi-shu-office');
+  assert.equal(districts['wenshan-mao-shu'].parent, 'mao-shu');
+  assert.ok(districts['mao-shu-office'].commandedDistricts.includes('wei-mao'));
+  assert.equal(districts['wei-mao'].administrator, null);
+  assert.equal(districts['dinglian-wei-mao'].administrator, null);
+  assert.equal(seats['wei-mao'], undefined);
+  assert.equal(districts['liang-han'].area, '山南道');
+  assert.ok(districts['liang-han-office'].commandedDistricts.includes('bi-han'));
+  assert.equal(districts['sanquan-li-han'].parent, 'li-han');
+  assert.equal(districts['baocheng-liang-han'].parent, 'liang-han');
+  assert.equal(districts['nanzheng-liang-han'].seatAt, 'liang-han');
+  assert.ok(districts['jing-han-office'].commandedDistricts.includes('yue-chu'));
+  assert.equal(districts['yue-chu'].area, '江南道');
+  assert.equal(districts['kui-ba-office'], undefined);
+  assert.equal(Scenarios.seatForFrontier('阆州', 'tang-639'), 'long-lang');
+  assert.equal(Scenarios.seatForFrontier('阆州', 'tang-626'), undefined);
+  assert.notEqual(seats['qiong-shu'].lon, 103.47);
+  assert.ok(World.valid(late, 'tang-639'));
+});
+
 test('a shared edge establishes adjacency while a common corner does not', () => {
   const {neighbors} = World.topology([
     ['left', [[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]]],

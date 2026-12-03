@@ -203,7 +203,7 @@ jobs:
 
   signed-apk:
     name: Build and verify APK with original signing certificate
-    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/development/v2.3' || (github.ref == 'refs/heads/main' && needs.test-web.outputs.release-ready == 'true'))
+    if: github.event_name != 'pull_request' && needs.test-web.outputs.release-ready == 'true' && (github.ref == 'refs/heads/development/v2.3' || github.ref == 'refs/heads/main')
     needs: [test-web, debug-apk, debug-smoke]
     runs-on: ubuntu-24.04
     steps:

@@ -139,7 +139,7 @@ const TangWorld23 = (() => {
   }
 
   function init(state) {
-    if (state.scenario == null) state.scenario = {id: Scenarios.defaultId, dataVersion: Scenarios.dataVersion, migratedFrom: 'v2.2.1'};
+    if (state.scenario == null) state.scenario = {id: Scenarios.defaultId, dataVersion: Scenarios.versionFor(Scenarios.defaultId), migratedFrom: 'v2.2.1'};
     state.world23 ??= create(state.scenario.id);
     return state.world23;
   }
