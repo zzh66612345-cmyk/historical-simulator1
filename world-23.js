@@ -83,12 +83,13 @@ const TangWorld23 = (() => {
     const historical = Scenarios.seats(scenarioId);
     for (const row of historical) {
       const coordinates = {lon: row.lon, lat: row.lat, geographyId: landAt(row.lon, row.lat)};
-      const detail = {...coordinates, name: row.name, parent: row.parent, source: row.source, confidence: row.confidence};
+      const detail = {...coordinates, name: row.name, parent: row.parent, source: row.source,
+        confidence: row.confidence, note: row.note};
       const owner = {'大唐': 'tang', '梁师都': 'liang', '高昌': 'gao', '高句丽': 'goguryeo',
         '百济': 'baekje', '新罗': 'silla'}[row.polity] ?? null;
       if (owner && !own(nations, owner)) nations[owner] = {name: row.polity, active: true, capital: row.key};
       if (areaLevels.has(row.level)) districts[row.key] = {...detail, level: row.level, administrator: owner,
-        area: Scenarios.areaOf(scenarioId, row.key), note: row.note};
+        area: Scenarios.areaOf(scenarioId, row.key)};
       seats[row.key] = {...detail, level: row.level, jurisdiction: districts[row.key] ? row.key : row.parent,
         sovereign: owner, military: owner};
     }
@@ -161,6 +162,12 @@ const TangWorld23 = (() => {
       if (type === 'occupation') seat.military = nation;
       else if (type === 'return') seat.military = seat.sovereign;
       else seat.sovereign = nation;
+    } else if (type === 'accession') {
+      if (!own(seats, target) || !active(nation)) return false;
+      const seat = seats[target];
+      if (seat.sovereign !== null || seat.military !== null || seat.jurisdiction !== null) return false;
+      seat.sovereign = nation;
+      seat.military = nation;
     } else if (type === 'create-country') {
       if (typeof target !== 'string' || !idPattern.test(target) || own(nations, target) || !validTitle(name)) return false;
       nations[target] = {name, active: true, capital: null};
@@ -180,13 +187,24 @@ const TangWorld23 = (() => {
           || !validTitle(name) || !active(nation) || !areaLevels.has(order.level)) return false;
       districts[target] = {name, level: order.level, parent: parent ?? null, administrator: nation,
         source: Object.hasOwn(Scenarios.sources, order.source) ? order.source : null, confidence: '本局推演'};
+      if (order.atSeat) {
+        const seat = seats[target];
+        if (!own(seats, target) || seat.level !== '地理记名' || seat.jurisdiction !== null
+            || seat.sovereign !== nation) return false;
+        seat.name = name;
+        seat.level = order.level;
+        seat.jurisdiction = target;
+        seat.source = districts[target].source;
+        seat.note = null;
+      }
     } else if (type === 'reassign-seat') {
       if (!own(seats, target) || !own(districts, destination)) return false;
       seats[target].jurisdiction = destination;
     } else {
       if (!own(districts, target)) return false;
       const district = districts[target];
-      if (type === 'rename-district' && validTitle(name)) district.name = name;
+      if (type === 'rename-district' && validTitle(name)
+          && (order.previousName == null || district.name === order.previousName)) district.name = name;
       else if (type === 'reattach-district') district.parent = parent ?? null;
       else if (type === 'appoint-administration' && active(nation)) district.administrator = nation;
       else if (type === 'set-governorate-command' && district.level === '都督府' && Array.isArray(order.commandedDistricts)) {

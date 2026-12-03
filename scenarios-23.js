@@ -2,9 +2,17 @@
 
 const TangScenarios23 = (() => {
   const H = typeof module !== 'undefined' ? require('./historical-626.js') : TangHistory;
-  const dataVersion = 'tang-sources-2026-12-03.4';
-  const readableVersions = new Set(['tang-sources-2026-12-02.1', 'tang-sources-2026-12-02.2', 'tang-sources-2026-12-02.3', dataVersion]);
+  const dataVersion = 'tang-sources-2026-12-03.5';
+  const readableVersions = new Set([
+    'tang-sources-2026-12-02.1', 'tang-sources-2026-12-02.2', 'tang-sources-2026-12-02.3',
+    'tang-sources-2026-12-03.4', dataVersion
+  ]);
   const sources = {
+    longyou: ['《旧唐书》卷四十，陇右道秦、兰、鄯、河、廓等州条', 'https://zh.wikisource.org/wiki/舊唐書/卷40#隴右道'],
+    hexi: ['《旧唐书》卷四十，凉、甘、肃、瓜与沙州条', 'https://zh.wikisource.org/wiki/舊唐書/卷40#河西道'],
+    hexiNew: ['《新唐书》卷四十，凉、沙、瓜、甘、肃等州条', 'https://zh.wikisource.org/wiki/新唐書/卷040#肅州'],
+    yizhou: ['《旧唐书》卷四十，伊州、伊吾、柔远与纳职条', 'https://zh.wikisource.org/wiki/舊唐書/卷40#伊州'],
+    yiwuChronicle: ['《资治通鉴》卷一九三，贞观四年伊吾内附', 'https://zh.wikisource.org/wiki/資治通鑑/卷193'],
     yangzhou: ['《旧唐书》卷四十，扬州及六合条', 'https://zh.wikisource.org/wiki/舊唐書/卷40#揚州'],
     huainan: ['《旧唐书》卷四十，淮南道楚、滁、和、濠、庐、寿、舒等州条', 'https://zh.wikisource.org/wiki/舊唐書/卷40#淮南道'],
     runzhou: ['《旧唐书》卷四十，润州、丹徒及上元条', 'https://zh.wikisource.org/wiki/舊唐書/卷40#潤州'],
@@ -48,9 +56,13 @@ const TangScenarios23 = (() => {
         ['0627', '幽州接收玄州、北义州部分旧县', '废玄州、北义州，潞、渔阳、固安转属幽州。已录被省县与旧州分别记载。', 'youzhou'],
         ['0627', '方州撤销，六合入扬州', '石梁省入六合，六合改属扬州。', 'yangzhou'],
         ['0627', '池州旧县转隶宣州', '初置的池州撤销，秋浦与南陵改隶宣州。', 'xuanzhou'],
+        ['0627', '河西撤府与省县', '肃州罢都督府。神乌县于贞观元年省，《新唐书》亦记玉门在该年省县。', 'hexiNew'],
         ['0628', '梁师都政权终结', '朔方归唐，相应旧政权从现存势力中移除。', 'northern'],
         ['0630', '颉利汗廷瓦解', '突厥部众此后有内附、分散与转投诸部等不同去向。', 'northern'],
+        ['0630', '伊吾归附与置州', '伊吾城主率七城来归，置西伊州。地理志载伊吾、柔远与纳职三县。', 'yiwuChronicle'],
         ['0630', '杭州复置盐官县', '从钱塘析出盐官县，属杭州。', 'jiangnan'],
+        ['0632', '西伊州改名伊州', '贞观六年去西字。', 'yizhou'],
+        ['0633', '西沙州改名沙州', '贞观七年去西字，仍治敦煌。', 'hexi'],
         ['0634', '苏州复置嘉兴县', '嘉兴在武德八年省入吴县，贞观八年恢复。', 'jiangnan'],
         ['0634', '受州四县并入并州', '撤受州，寿阳、盂、乐平、石艾入并州。', 'bingzhou'],
         ['0634', '归义县恢复', '幽州复置归义县。', 'youzhou'],
@@ -183,18 +195,30 @@ const TangScenarios23 = (() => {
     ['hu-south', '湖州', '州', 120.10, 30.89, 'jiangnan', '大唐', null],
     ['hang-south', '杭州', '州', 120.15, 30.26, 'jiangnan', '大唐', null],
     ['yue-south', '越州', '州', 120.58, 30.01, 'yuezhou', '大唐', null],
-    ['xuan-south', '宣州', '州', 118.76, 30.95, 'xuanzhou', '大唐', null]
+    ['xuan-south', '宣州', '州', 118.76, 30.95, 'xuanzhou', '大唐', null],
+    ['gan-hex', '甘州', '州', 100.45, 38.94, 'hexi', '大唐', null],
+    ['su-hex', '肃州', '州', 98.51, 39.74, 'hexi', '大唐', null],
+    ['sha-hex', '西沙州', '州', 94.64, 40.14, 'hexi', '大唐', null, 626, 632],
+    ['sha-hex', '沙州', '州', 94.64, 40.14, 'hexi', '大唐', null, 633],
+    ['shan-long', '鄯州', '州', 102.40, 36.48, 'longyou', '大唐', null],
+    ['he-long', '河州', '州', 103.21, 35.60, 'longyou', '大唐', null],
+    ['yiwu', '伊吾', '地理记名', 93.52, 42.82, 'yiwuChronicle', null, null, 626, 629],
+    ['yiwu', '伊州', '州', 93.52, 42.82, 'yizhou', '大唐', null, 639]
   ];
 
   // Reuse the atlas' approximate prefectural seats. County boundaries and unlocated
   // historic county centres remain separate from these reference points.
   const regionalSites = [
+    ['liang-hex', 0, 'hexi', '陇右道', '治姑臧，参考点取武威旧城一带。河西道另立为后事。'],
     ['bing', 2, 'bingzhou', '河东道', '治所沿用晋阳附近参考点。开元年间方改称太原府。'],
     ['you', 3, 'youzhou', '河北道', '治蓟县，参考点为今北京西南部分旧城区。'],
     ['luo', 4, 'luozhou', '河南道', '以洛阳附近为治所参考点。开局州名采用洛州。'],
     ['yang', 8, 'yangzhou', '淮南道', '参考点取江都附近。邗州改名在武德九年，开局沿用扬州记法，具体月日待考。'],
     ['hong', 9, 'hongzhou', '江南道', '沿用豫章州治的地理参考点。'],
-    ['pu', 16, 'puzhou', '河东道', '武德三年州治由桑泉移至河东县。参考点取蒲坂附近。']
+    ['qin-long', 13, 'longyou', '陇右道', '开局治上邽；开元移治成纪属于后事。'],
+    ['lan-long', 14, 'longyou', '陇右道', '参考点取今兰州旧城一带。州条与县条分别使用金城、五泉。古县名记争议。'],
+    ['pu', 16, 'puzhou', '河东道', '武德三年州治由桑泉移至河东县。参考点取蒲坂附近。'],
+    ['gua-hex', 32, 'hexi', '陇右道', '治晋昌一带，参考点取锁阳城。另有武德初县名及更名年次异文。']
   ];
   function seatForPlace(place) {
     if (place === 1) return 'yong';
@@ -214,7 +238,9 @@ const TangScenarios23 = (() => {
     const commanded = get(id).year === 626
       ? ['yang', 'he-huai', 'chu-ting', 'chu-huai', 'shu-huai', 'lu-huai', 'shou-huai']
       : ['yang', 'chu-ting', 'chang-south', 'run', 'he-huai', 'xuan-south', 'she-south'];
-    return {'yang-governorate': commanded};
+    const offices = {'yang-governorate': commanded};
+    if (get(id).year === 626) offices['su-governorate'] = ['su-hex', 'gua-hex', 'sha-hex'];
+    return offices;
   }
 
   function seats(id) {
@@ -224,7 +250,9 @@ const TangScenarios23 = (() => {
     const dated = selected.map(([key, name, level, lon, lat, source, polity, parent]) => ({
       key, name, level, lon, lat, source, polity, parent: ids.has(parent) ? parent : null,
       confidence: ['hainan', 'taiwan', 'qiongshan'].includes(key) ? '待考或推定' : '治所约定位',
-      note: key === 'qiongshan' ? '按《旧唐书》崖州条取贞观十三年岁末琼州并入崖州。其他记载对设州、设县及归并时间有异。' : null
+      note: key === 'qiongshan' ? '按《旧唐书》崖州条取贞观十三年岁末琼州并入崖州。其他记载对设州、设县及归并时间有异。'
+        : key === 'yiwu' ? (year === 626 ? '唐初由地方城主统领，文献记有对突厥的臣属。点位取哈密一带，未核定古城遗址。'
+          : '贞观四年置西伊州，六年去西字。以哈密一带约定位，未核定古城遗址。') : null
     }));
     return dated.concat(regionalSites.map(([key, index, source, , note]) => {
       const {name, lon, lat} = H.places[index];
@@ -233,6 +261,49 @@ const TangScenarios23 = (() => {
   }
 
   const recordedRegions = [
+    ['陇右道', 'longyou', [
+      ['qin-governorate', '秦州都督府', '都督府', null, null, '治上邽。文献所载督州名单随时段有变，待分期核对。'],
+      ['shanggui-qin', '上邽县', '县', 'qin-long', 'qin-long', '秦州治所。'],
+      ['chengji-qin', '成纪县', '县', 'qin-long', 'qin-long', '开局采用小坑川旧治的时期。'],
+      ['qinling-qin', '秦岭县', '县', 'qin-long', 'qin-long', '武德领县，贞观十七年撤。'],
+      ['qingshui-qin', '清水县', '县', 'qin-long', 'qin-long', '武德六年废邽州后还秦州。'],
+      ['longcheng-qin', '陇城县', '县', 'qin-long', 'qin-long', '武德八年自文州归秦州。'],
+      ['fuqiang-qin', '伏羌县', '县', 'qin-long', 'qin-long', '武德八年废伏州后归秦州。'],
+      ['lan-governorate', '兰州都督府', '都督府', null, null, '武德八年置。卷四十所载部分督州及贞观年间调整已见文献，全表待考。'],
+      ['wuquan-lan', '五泉县', '县', 'lan-long', 'lan-long', '照《旧唐书》县条及《新唐书》沿革采用五泉，州总条另作金城。'],
+      ['guangwu-lan', '广武县', '县', 'lan-long', 'lan-long', '隋置县，唐初仍属兰州。'],
+      ['didao-lan', '狄道县', '县', 'lan-long', 'lan-long', '唐初属兰州，天宝才分出。'],
+      ['huangshui-shan', '湟水县', '县', 'shan-long', 'shan-long', '州治在故乐都城一带。'],
+      ['longzhi-shan', '龙支县', '县', 'shan-long', 'shan-long', '《旧唐书》所列鄯州旧领县。'],
+      ['fuhan-he', '枹罕县', '县', 'he-long', 'he-long', '州治。'],
+      ['daxia-he', '大夏县', '县', 'he-long', 'he-long', '贞观元年省入枹罕，五年复置，两期开局均存。'],
+      ['anxiang-he', '安乡县', '县', undefined, 'he-long', '据《旧唐书》贞观十一年废乌州后置。新志有安昌异文。'],
+      ['kuo-long', '廓州', '州', null, null, '武德二年置。'],
+      ['hualong-kuo', '化隆县', '县', 'kuo-long', 'kuo-long', '先天以后才改化成，天宝改广威。'],
+      ['dahua-kuo', '达化县', '县', 'kuo-long', 'kuo-long', '《旧唐书》所列廓州旧领县。']
+    ]],
+    ['陇右道', 'hexi', [
+      ['liang-governorate', '凉州都督府', '都督府', null, null, '武德七年由总管府改都督府，咸亨方为大都督府。早期督州名单含后置政区，待厘清。'],
+      ['guzang-liang', '姑臧县', '县', 'liang-hex', 'liang-hex', '凉州治。'],
+      ['changsong-liang', '昌松县', '县', 'liang-hex', 'liang-hex', '武德初置凉州时所领。'],
+      ['fanhe-liang', '番禾县', '县', 'liang-hex', 'liang-hex', '武德初置凉州时所领，天宝才改为天宝县。'],
+      ['shenwu-liang', '神乌县', '县', 'liang-hex', undefined, '武德三年置，贞观元年省。'],
+      ['zhangye-gan', '张掖县', '县', 'gan-hex', 'gan-hex', '甘州治。'],
+      ['shandan-gan', '删丹县', '县', 'gan-hex', 'gan-hex', '采用地理志写法删丹。'],
+      ['su-governorate', '肃州都督府', '都督府', null, undefined, '武德八年置，督肃、瓜及沙州一带，贞观元年罢府。'],
+      ['jiuquan-su', '酒泉县', '县', 'su-hex', 'su-hex', '肃州治。'],
+      ['fulu-su', '福禄县', '县', 'su-hex', 'su-hex', '武德二年于乐涫古城另设。'],
+      ['yumen-su', '玉门县', '县', 'su-hex', undefined, '新志记贞观元年省县，旧志仅称贞观中。复置时间待考。'],
+      ['jinchang-gua', '晋昌县', '县', 'gua-hex', 'gua-hex', '采用《旧唐书》武德七年更名说，新志记四年。'],
+      ['changle-gua', '常乐县', '县', 'gua-hex', 'gua-hex', '武德五年由常乐镇改置，与晋昌县分列。'],
+      ['dunhuang-sha', '敦煌县', '县', 'sha-hex', 'sha-hex', '治所参考点取敦煌党河西岸的汉唐沙州古城。'],
+      ['shouchang-sha', '寿昌县', '县', 'sha-hex', 'sha-hex', '两期列为敦煌一带的属县。']
+    ]],
+    ['陇右道', 'yizhou', [
+      ['yiwu-county', '伊吾县', '县', undefined, 'yiwu', '贞观四年置。'],
+      ['rouyuan-yi', '柔远县', '县', undefined, 'yiwu', '贞观四年置，取柔远故城为名。'],
+      ['nazhi-yi', '纳职县', '县', undefined, 'yiwu', '贞观四年置于鄯善故城。']
+    ]],
     ['河北道', 'youzhou', [
       ['xuan-you', '玄州', '州', null, undefined, '武德二年自潞县析置，贞观元年废。'],
       ['beiyi', '北义州', '州', null, undefined, '武德年间置于归义，贞观元年撤州，固安转属幽州。'],
@@ -441,6 +512,7 @@ const TangScenarios23 = (() => {
     if (get(id).year !== 639) return null;
     if (['yong', 'changan', 'wannian', 'xia'].includes(key)) return '关内道';
     if (['hainan', 'ya', 'dan', 'zhen', 'qiongshan', 'yilun', 'ningyuan'].includes(key)) return '岭南道';
+    if (['gan-hex', 'su-hex', 'sha-hex', 'shan-long', 'he-long', 'yiwu'].includes(key)) return '陇右道';
     if (Object.values(southernLandmarks).includes(key)) return '江南道';
     return regionalSites.find(([id]) => id === key)?.[3] ?? null;
   }

@@ -82,7 +82,7 @@ function openSeat23(id) {
   const source = TangScenarios23.sources[seat?.source ?? district?.source];
   const owner = key => nations[key]?.name ?? '未定';
   const note = id === 'taiwan' ? '此处使用现代地理名称定位，开局无据可划为唐直属领土。地方政治归属尚未复原。'
-    : district?.note ?? '已录治所采用现代经纬度约定位。各项归属按本局地图资料显示。';
+    : district?.note ?? seat?.note ?? '已录治所采用现代经纬度约定位。各项归属按本局地图资料显示。';
   const locate = seat ? '<button data-site23="' + esc(id)
     + '" onclick="locateSeat23(this.dataset.site23)">定位治所</button>' : '';
   const children = Object.entries(districts).filter(([, row]) => row.parent === id);

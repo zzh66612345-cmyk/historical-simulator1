@@ -64,6 +64,11 @@ def run(browser, url):
         for (const [key, row] of Object.entries(districts)) if (sources.includes(row.source)) delete districts[key];
         for (const [key, row] of Object.entries(seats)) if (sources.includes(row.source)) delete seats[key];
       };
+      removeSources(['longyou', 'hexi', 'hexiNew', 'yizhou', 'yiwuChronicle']);
+      previous.scenario.dataVersion = 'tang-sources-2026-12-03.4';
+      const fourth = readSave(JSON.stringify(previous));
+      TangWorld23.init(fourth);
+      if (Object.keys(fourth.world23.districts).length !== 177 || fourth.world23.seats.yiwu) return false;
       removeSources(['yangzhou', 'huainan', 'runzhou', 'jiangnan', 'yuezhou', 'xuanzhou', 'hongzhou']);
       previous.scenario.dataVersion = 'tang-sources-2026-12-02.3';
       const third = readSave(JSON.stringify(previous));
@@ -93,6 +98,31 @@ def run(browser, url):
     if screenshots:
         page.screenshot(path=str(screenshots / 'tang-626-yang-command.png'), animations='disabled')
     button(page, '×').click()
+    page.locator('#map-coverage23').click()
+    button(panel, '伊吾').click()
+    expect(panel).to_contain_text('地方城主')
+    expect(panel.locator('tr').filter(has_text='政治归属')).to_contain_text('未定')
+    button(panel, '定位治所').click()
+    page.locator('[data-historical-seat="yiwu"]').locator('circle').tap()
+    expect(panel.get_by_role('heading', name='伊吾')).to_be_visible()
+    if screenshots:
+        page.screenshot(path=str(screenshots / 'tang-626-yiwu.png'), animations='disabled')
+    button(page, '×').click()
+    assert page.evaluate("""() => {
+      const trial = structuredClone(S);
+      trial.date = '0630-09-30';
+      trial.history22.frontiers[0] = '羁縻';
+      trial.events.forEach(event => { event.done = true; });
+      for (const rule of TangHistory22.records) {
+        if (rule.id !== 'yiwu-accession') trial.history22.statuses[rule.id] = {status: '测试已裁'};
+      }
+      govt.advance(trial, 'day');
+      const index = trial.events.findIndex(event => event.decision === 'yiwu-accession');
+      if (index < 0 || !govt.resolve(trial, index, true)) return false;
+      const {districts, seats} = readSave(JSON.stringify(trial)).world23;
+      return districts.yiwu.name === '西伊州' && districts['nazhi-yi'].parent === 'yiwu' &&
+        seats.yiwu.sovereign === 'tang' && seats.yiwu.jurisdiction === 'yiwu' && S.world23.seats.yiwu.sovereign === null;
+    }""")
     assert page.evaluate("""() => {
       const alternate = structuredClone(S);
       alternate.date = '0627-06-30';
@@ -194,6 +224,20 @@ def run(browser, url):
     expect(button(panel, '江宁县')).to_be_visible()
     assert page.evaluate("S.history22.statuses['yang-command-reform'].status === '开局前已发生或已过时'")
     button(page, '×').click()
+    page.locator('#map-coverage23').click()
+    button(panel, '伊州').click()
+    expect(panel.locator('tr').filter(has_text='政治归属')).to_contain_text('大唐')
+    expect(panel).to_contain_text('陇右道')
+    expect(panel.get_by_role('heading', name='已录下辖 (3)')).to_be_visible()
+    button(panel, '定位治所').click()
+    page.locator('[data-historical-seat="yiwu"]').locator('circle').tap()
+    expect(panel.get_by_role('heading', name='伊州', exact=True)).to_be_visible()
+    if screenshots:
+        page.screenshot(path=str(screenshots / 'tang-639-yizhou.png'), animations='disabled')
+    button(panel, '纳职县').click()
+    expect(panel.get_by_role('button', name='查上级 · 伊州')).to_be_visible()
+    button(page, '×').click()
+    assert page.evaluate("S.history22.statuses['yiwu-accession'].status === '开局前已发生或已过时'")
     assert page.evaluate("localStorage.getItem('historySimV1.tang-626')") == earlier
     assert page.evaluate("localStorage.getItem('historySimV1')") == old
 

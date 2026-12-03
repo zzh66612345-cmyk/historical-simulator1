@@ -15,7 +15,9 @@ const TangHistory22 = (() => {
   const sources = {...H.sources, wugong: Scenarios.sources.wugong,
     youzhou: Scenarios.sources.youzhou, bingzhou: Scenarios.sources.bingzhou,
     yangzhou: Scenarios.sources.yangzhou, jiangnan: Scenarios.sources.jiangnan, runzhou: Scenarios.sources.runzhou,
-    xuanzhou: Scenarios.sources.xuanzhou, kaiyuan: ['《旧唐书》卷三十八·地理一，开元二十一年十五道',
+    xuanzhou: Scenarios.sources.xuanzhou, hexi: Scenarios.sources.hexi, hexiNew: Scenarios.sources.hexiNew,
+    yizhou: Scenarios.sources.yizhou, yiwuChronicle: Scenarios.sources.yiwuChronicle,
+    kaiyuan: ['《旧唐书》卷三十八·地理一，开元二十一年十五道',
     'https://zh.wikisource.org/wiki/舊唐書/卷38'],
     xueyantuo: ['《唐会要》卷九十六与《新唐书》卷二一七下，薛延陀',
       'https://zh.wikisource.org/wiki/唐會要/卷096']};
@@ -49,6 +51,18 @@ const TangHistory22 = (() => {
   }, {
     id: 'yang-command-reform', date: '0636-06-01', title: '扬州都督府整编议', source: 'yangzhou',
     detail: '贞观十年调整扬州府衔及督州。批准后同步更新称号和所督七州。月日为模拟。'
+  }, {
+    id: 'hexi-reform', date: '0627-10-01', title: '河西撤府省县议', source: 'hexiNew',
+    detail: '贞观元年肃州罢都督府，神乌与玉门省县。玉门省县采用《新唐书》所记年份。批准后保留肃州州署及其余属县。月日为模拟。'
+  }, {
+    id: 'yiwu-accession', date: '0630-10-01', title: '伊吾归附与置州议', source: 'yiwuChronicle',
+    detail: '颉利汗廷在本局失势后，伊吾城主才可能请附。批准后接收现有治所，设西伊州及伊吾、柔远、纳职三县。月日为模拟。'
+  }, {
+    id: 'yizhou-name', date: '0632-06-01', title: '西伊州改名议', source: 'yizhou',
+    detail: '贞观六年西伊州去西字。已有西伊州时才呈议。月日为模拟。'
+  }, {
+    id: 'shazhou-name', date: '0633-06-01', title: '西沙州改名议', source: 'hexi',
+    detail: '贞观七年西沙州改沙州。批准后两县的州级隶属随同显示为沙州。月日为模拟。'
   }, {
     id: 'xueyantuo', date: '0628-12-01', title: '薛延陀建牙与册命之议', faction: 8,
     source: 'xueyantuo', detail: '夷男与突厥的依附关系逐渐发生变化。史籍对册命的年份有异，本局按东突厥衰势和部族实力判断。', gate: 'steppe-break'
@@ -89,10 +103,31 @@ const TangHistory22 = (() => {
       {type: 'rename-district', target: 'yang-governorate', name: '扬州都督府'},
       {type: 'set-governorate-command', target: 'yang-governorate',
         commandedDistricts: Scenarios.commandsAtOpening('tang-639')['yang-governorate']}
+    ],
+    'hexi-reform': [
+      {type: 'abolish-district', target: 'su-governorate'},
+      {type: 'abolish-district', target: 'shenwu-liang'},
+      {type: 'abolish-district', target: 'yumen-su'}
+    ],
+    'yiwu-accession': [
+      {type: 'accession', target: 'yiwu', nation: 'tang'},
+      {type: 'create-district', target: 'yiwu', nation: 'tang', name: '西伊州', level: '州', source: 'yizhou', atSeat: true},
+      ...[['yiwu-county', '伊吾县'], ['rouyuan-yi', '柔远县'], ['nazhi-yi', '纳职县']].map(([target, name]) =>
+        ({type: 'create-district', target, nation: 'tang', parent: 'yiwu', name, level: '县', source: 'yizhou'}))
+    ],
+    'yizhou-name': [
+      {type: 'rename-district', target: 'yiwu', previousName: '西伊州', name: '伊州'}
+    ],
+    'shazhou-name': [
+      {type: 'rename-district', target: 'sha-hex', previousName: '西沙州', name: '沙州'}
     ]
   };
   const day = 86400000;
   const plus = (date, n) => new Date(Date.parse(date + 'T12:00Z') + n * day).toISOString().slice(0, 10);
+
+  function accessionReady(state) {
+    return state.history22.frontiers?.[0] === '羁縻' || state.foreign[0]?.active === false;
+  }
 
   function tangAdministration(state, orders) {
     const districts = state.world23?.districts;
@@ -129,7 +164,8 @@ const TangHistory22 = (() => {
   function action(state, id, approve) {
     const history = state.history22;
     const orders = reforms[id];
-    if (approve && orders && (!tangAdministration(state, orders) || !World.applyBatch(state, orders))) return false;
+    if (approve && orders && ((id === 'yiwu-accession' && !accessionReady(state))
+        || !tangAdministration(state, orders) || !World.applyBatch(state, orders))) return false;
     history.statuses[id] = {status: approve ? '本局批准' : '本局改案或取消', date: state.date};
     if (!approve) return true;
     if (id === 'circuits') history.system = 10;
@@ -164,6 +200,7 @@ const TangHistory22 = (() => {
     if (reforms[event.id]) {
       applies = tangAdministration(state, reforms[event.id]) && World.canApply(state, reforms[event.id]);
       cancel = !applies;
+      if (event.id === 'yiwu-accession') applies &&= accessionReady(state);
     } else if (event.gate === 'hostile') {
       applies = faction.relation < threshold;
       cancel = !before && faction.relation >= 0;

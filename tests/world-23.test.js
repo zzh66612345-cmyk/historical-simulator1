@@ -278,3 +278,97 @@ test('governorate rosters reject invalid targets and release references to disso
   assert.equal(state.world23.districts['anyi-chu'].parent, 'lu-huai');
   assert.ok(World.valid(state.world23, id));
 });
+
+test('Hexi and Longyou register the two opening states without importing later institutions', () => {
+  const early = World.create('tang-626');
+  const late = World.create('tang-639');
+  assert.deepEqual(early.districts['su-governorate'].commandedDistricts, ['su-hex', 'gua-hex', 'sha-hex']);
+  assert.equal(late.districts['su-governorate'], undefined);
+  assert.equal(early.districts['yumen-su'].parent, 'su-hex');
+  assert.equal(late.districts['yumen-su'], undefined);
+  assert.equal(early.districts['sha-hex'].name, '西沙州');
+  assert.equal(late.districts['sha-hex'].name, '沙州');
+  assert.equal(early.districts['gua-hex'].area, null);
+  assert.equal(late.districts['gua-hex'].area, '陇右道');
+  assert.ok(late.seats['gua-hex'].lon > 96 && late.seats['gua-hex'].geographyId);
+  assert.equal(early.seats.yiwu.sovereign, null);
+  assert.equal(early.districts.yiwu, undefined);
+  assert.equal(late.seats.yiwu.sovereign, 'tang');
+  assert.equal(late.districts['nazhi-yi'].parent, 'yiwu');
+  assert.equal(late.seats.gao.sovereign, 'gao');
+  assert.equal(Object.values(late.districts).some(row => /西州|安西|北庭/.test(row.name)), false);
+});
+
+test('Hexi reforms close the office and counties without dismissing prefectures or changing a held seat', () => {
+  const History = require('../history-22.js');
+  const id = 'tang-626';
+  const state = {date: '0627-10-01', world23: World.create(id), history22: {statuses: {}}, foreign: []};
+  const event = History.records.find(row => row.id === 'hexi-reform');
+  assert.equal(History.evaluate(state, event), '按期呈报');
+  assert.ok(World.apply(state, {type: 'occupation', target: 'su-hex', nation: 'liang'}));
+  assert.equal(History.action(state, event.id, true), true);
+  for (const key of ['su-governorate', 'shenwu-liang', 'yumen-su']) {
+    assert.equal(state.world23.districts[key], undefined);
+  }
+  assert.equal(state.world23.districts['fulu-su'].parent, 'su-hex');
+  assert.equal(state.world23.seats['su-hex'].military, 'liang');
+  state.date = '0633-06-01';
+  assert.equal(History.action(state, 'shazhou-name', true), true);
+  assert.equal(state.world23.districts['sha-hex'].name, '沙州');
+  assert.equal(state.world23.districts['dunhuang-sha'].parent, 'sha-hex');
+  assert.ok(World.valid(state.world23, id));
+});
+
+test('Yiwu submits after a Steppe divergence, then binds the prefecture to the existing map point', () => {
+  const History = require('../history-22.js');
+  const id = 'tang-626';
+  const state = {date: '0630-10-01', world23: World.create(id),
+    history22: {statuses: {}, frontiers: {}}, foreign: [{active: true}]};
+  const event = History.records.find(row => row.id === 'yiwu-accession');
+  assert.equal(History.evaluate(state, event), '待机');
+  assert.equal(History.action(state, event.id, true), false);
+  state.history22.statuses[event.id] = {status: '待机', date: state.date};
+  state.date = '0630-10-02';
+  state.history22.frontiers[0] = '羁縻';
+  assert.equal(History.evaluate(state, event), '延期呈报');
+  const initial = state.world23.seats.yiwu;
+  assert.equal(History.action(state, event.id, true), true);
+  const {seats, districts} = state.world23;
+  assert.deepEqual([seats.yiwu.lon, seats.yiwu.lat, seats.yiwu.geographyId], [initial.lon, initial.lat, initial.geographyId]);
+  assert.deepEqual([seats.yiwu.level, seats.yiwu.sovereign, seats.yiwu.military, seats.yiwu.jurisdiction],
+    ['州', 'tang', 'tang', 'yiwu']);
+  assert.equal(districts.yiwu.name, '西伊州');
+  for (const key of ['yiwu-county', 'rouyuan-yi', 'nazhi-yi']) assert.equal(districts[key].parent, 'yiwu');
+  state.date = '0632-06-01';
+  assert.equal(History.action(state, 'yizhou-name', true), true);
+  assert.equal(state.world23.districts.yiwu.name, '伊州');
+  assert.ok(World.valid(JSON.parse(JSON.stringify(state.world23)), id));
+});
+
+test('Yiwu choices preserve alternate military control and rejected or expired accession', () => {
+  const History = require('../history-22.js');
+  const id = 'tang-626';
+  const state = {date: '0630-10-01', scenario: {id}, world23: World.create(id),
+    history22: {statuses: {}, frontiers: {0: '羁縻'}}, foreign: []};
+  const event = History.records.find(row => row.id === 'yiwu-accession');
+  const initial = state.world23;
+  assert.equal(History.action(state, 'yizhou-name', true), false);
+  assert.equal(History.action(state, event.id, false), true);
+  assert.equal(state.world23, initial);
+  assert.equal(History.evaluate(state, event), null);
+
+  state.history22.statuses = {};
+  assert.ok(World.apply(state, {type: 'occupation', target: 'yiwu', nation: 'gao'}));
+  const occupied = state.world23;
+  assert.equal(History.evaluate(state, event), '本局分歧');
+  assert.equal(History.action(state, event.id, true), false);
+  assert.equal(state.world23, occupied);
+  assert.equal(occupied.seats.yiwu.sovereign, null);
+  assert.equal(occupied.seats.yiwu.military, 'gao');
+
+  state.world23 = initial;
+  state.history22.frontiers = {};
+  state.date = '0632-06-01';
+  assert.equal(History.evaluate(state, event), '本局分歧');
+  assert.equal(state.world23.districts.yiwu, undefined);
+});
