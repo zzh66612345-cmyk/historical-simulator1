@@ -167,6 +167,56 @@ def check_frontier_changes(page, screenshots):
     }''')
 
 
+def check_battle_control(page, screenshots):
+    panel = page.locator('#panel')
+    page.evaluate('''() => {
+      window.frontierFixtureOriginal = S;
+      S = structuredClone(S);
+      S.date = '0626-09-30';
+      S.foreign[3].army = 180000;
+      S.wars = [3];
+      for (const event of S.events) event.done = true;
+      for (const rule of TangHistory22.records) S.history22.statuses[rule.id] = {status: '测试已裁'};
+      for (let seed = 1; seed <= 32; seed++) {
+        const fixture = structuredClone(S);
+        fixture.sim21.seed = seed;
+        TangSimulation.advance(fixture, 'day');
+        if (fixture.regions[3].occupier) {
+          S.sim21.seed = seed;
+          $('step').value = 'day';
+          return;
+        }
+      }
+      throw new Error('The battle fixture did not find an occupation');
+    }''')
+    button(page, '推进时间').tap()
+    if panel.is_visible():
+        button(panel, '×').tap()
+    page.locator('#map-coverage23').tap()
+    button(panel, '幽州').tap()
+    expect(panel.locator('tr').filter(has_text='军事控制')).to_contain_text('高句丽')
+    expect(panel.locator('tr').filter(has_text='政治归属')).to_contain_text('大唐')
+    expect(panel.locator('tr').filter(has_text='行政管理')).to_contain_text('大唐')
+    expect(button(panel, '蓟县')).to_be_visible()
+    if screenshots:
+        button(panel, '定位治所').tap()
+        page.locator('#map-coverage23').tap()
+        button(panel, '幽州').tap()
+        page.screenshot(path=str(screenshots / 'tang-626-youzhou-occupied.png'), animations='disabled')
+    assert page.evaluate('''() => {
+      const saved = readSave(JSON.stringify(S));
+      return saved.regions[3].occupier === '高句丽' && saved.world23.seats.you.military === 'goguryeo' &&
+        saved.world23.seats.you.sovereign === 'tang' && saved.world23.districts['ji-you'].parent === 'you';
+    }''')
+    page.evaluate('''() => {
+      S = window.frontierFixtureOriginal;
+      delete window.frontierFixtureOriginal;
+      refresh();
+      $('panel').hidden = true;
+      persistGame();
+    }''')
+
+
 def run(browser, url):
     context = browser.new_context(viewport={'width': 1170, 'height': 540}, has_touch=True, is_mobile=True)
     context.route('https://**/*', lambda route: route.abort())
@@ -181,6 +231,7 @@ def run(browser, url):
     screenshots = Path(os.environ['HISTSIM_V23_SCREENSHOTS']) if os.getenv('HISTSIM_V23_SCREENSHOTS') else None
     shots(page, screenshots, 'tang-626')
     check_frontier_changes(page, screenshots)
+    check_battle_control(page, screenshots)
     page.locator('#map-coverage23').click()
     page.locator('#atlas-search23').fill('好畤')
     expect(page.locator('#atlas-catalog23 button:visible')).to_have_count(1)

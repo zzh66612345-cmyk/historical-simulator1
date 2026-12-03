@@ -276,11 +276,31 @@ const TangWorld23 = (() => {
     return applyBatch(state, [order]);
   }
 
+  function recordBattleControl(state, region, occupyingFaction) {
+    const world = state.world23;
+    const target = Scenarios.seatForPlace(region);
+    const seat = world?.seats[target];
+    // Older snapshots and some simulation provinces do not have a linked historical seat.
+    if (!seat) return true;
+    if (occupyingFaction === null) {
+      return seat.military === 'tang' || applyBatch(state, [{type: 'occupation', target, nation: 'tang'}]);
+    }
+    const name = state.foreign[occupyingFaction]?.name;
+    if (!validTitle(name)) return false;
+    const known = Object.keys(world.nations).find(id => world.nations[id].name === name && world.nations[id].active);
+    const nation = known ?? 'foreign-' + occupyingFaction;
+    if (seat.military === nation) return true;
+    const orders = [];
+    if (!own(world.nations, nation)) orders.push({type: 'create-country', target: nation, name});
+    orders.push({type: 'occupation', target, nation});
+    return applyBatch(state, orders);
+  }
+
   function canApply(state, orders) {
     return Boolean(draftReform(state.world23, state.date, orders));
   }
 
-  return Object.freeze({geography, level, path, topology, landAt, create, valid, init, apply, applyBatch, canApply});
+  return Object.freeze({geography, level, path, topology, landAt, create, valid, init, apply, applyBatch, canApply, recordBattleControl});
 })();
 
 if (typeof module !== 'undefined') module.exports = TangWorld23;

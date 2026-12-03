@@ -4,6 +4,7 @@ const TangSimulation = (() => {
   const H = typeof module !== 'undefined' ? require('./historical-626.js') : TangHistory;
   const A = typeof module !== 'undefined' ? require('./state-22.js') : TangAccounts22;
   const History = typeof module !== 'undefined' ? require('./history-22.js') : TangHistory22;
+  const World = typeof module !== 'undefined' ? require('./world-23.js') : TangWorld23;
   const Works = typeof module !== 'undefined' ? require('./works-22.js') : TangWorks22;
   const DAY = 86400000;
   const LIMIT = 100;
@@ -756,11 +757,11 @@ const TangSimulation = (() => {
       if (random(sim) < 0.23 * pressure.upkeep) {
         const lost = nation.army * 0.47 > defend;
         if (lost) {
-          border.occupier = nation.name;
+          if (World.recordBattleControl(state, at, index)) border.occupier = nation.name;
           border.morale = bounded(border.morale - 5, 0, 100);
         } else {
           nation.army = Math.round(nation.army * 0.96);
-          border.occupier = null;
+          if (border.occupier === nation.name && World.recordBattleControl(state, at, null)) border.occupier = null;
         }
         message(state, '军事', border.name + (lost ? '边境告急' : '边军击退来敌'),
           nation.name + '军情已呈报。', {region: at, urgent: lost});

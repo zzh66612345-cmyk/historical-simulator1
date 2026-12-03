@@ -189,6 +189,49 @@ test('urgent historical news stops a long advance and choices affect diplomacy',
   assert.ok(!approved.wars.includes(0));
 });
 
+test('monthly battle outcomes change the linked seat without transferring sovereignty or its counties', () => {
+  const opening = scenario('0626-09-30');
+  world.init(opening);
+  opening.foreign[3].name = '高句丽';
+  opening.foreign[3].army = 180000;
+  opening.wars = [3];
+  for (const rule of sim.history.records) opening.history22.statuses[rule.id] = {status: '测试已裁'};
+
+  for (let seed = 1; seed <= 30; seed++) {
+    const state = structuredClone(opening);
+    state.sim21.seed = seed;
+    sim.advance(state, 'day');
+    if (state.regions[3].occupier !== '高句丽') continue;
+    assert.equal(state.world23.seats.you.military, 'goguryeo');
+    assert.equal(state.world23.seats.you.sovereign, 'tang');
+    assert.equal(state.world23.districts.you.administrator, 'tang');
+    assert.equal(state.world23.districts['ji-you'].parent, 'you');
+    const occupation = state.world23.log.find(entry => entry.type === 'occupation' && entry.target === 'you');
+    assert.equal(occupation?.date, state.date);
+    assert.ok(world.valid(state.world23, 'tang-626'));
+    assert.equal(sim.history.action(state, 'yan-liaoxi-abolition', true), false);
+    assert.ok(state.world23.districts['huaiyuan-yan']);
+
+    state.armies[3].size = 160000;
+    state.foreign[3].army = 10000;
+    state.events.forEach(event => { event.done = true; });
+    for (let recoverySeed = 1; recoverySeed <= 30; recoverySeed++) {
+      const trial = structuredClone(state);
+      trial.sim21.seed = recoverySeed;
+      trial.date = '0626-10-31';
+      sim.advance(trial, 'day');
+      if (trial.regions[3].occupier !== null) continue;
+      assert.equal(trial.world23.seats.you.military, 'tang');
+      assert.equal(trial.world23.seats.you.sovereign, 'tang');
+      assert.equal(trial.world23.districts['ji-you'].parent, 'you');
+      assert.ok(world.valid(trial.world23, 'tang-626'));
+      return;
+    }
+    assert.fail('the siege fixture never recovered Youzhou');
+  }
+  assert.fail('the siege fixture never occupied Youzhou');
+});
+
 test('march deducts provincial grain, advances actual positions and arrives at correct garrison', () => {
   const state = scenario('0626-10-01');
   const fromGrain = state.regions[1].grain;
