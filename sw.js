@@ -1,4 +1,4 @@
-const CACHE = 'history-sim-2.3-atlas13';
+const CACHE = 'history-sim-2.3-atlas14';
 const ROOT = new URL('./', self.location.href).href;
 const FILES = ['index.html', 'interface.css', 'interface.js', 'save-system.js', 'resource-update.js',
   'manifest.webmanifest', 'icon.svg', 'tang-palace.svg', 'changan-626.webp',

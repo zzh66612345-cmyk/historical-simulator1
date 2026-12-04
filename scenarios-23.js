@@ -3,9 +3,9 @@
 const TangScenarios23 = (() => {
   const H = typeof module !== 'undefined' ? require('./historical-626.js') : TangHistory;
   const dataVersion626 = 'tang-sources-2026-12-03.8';
-  const dataVersion639 = 'tang-sources-2026-12-04.13';
+  const dataVersion639 = 'tang-sources-2026-12-04.14';
   const readableLateVersions = new Set(['tang-sources-2026-12-03.9', 'tang-sources-2026-12-03.10',
-    'tang-sources-2026-12-04.11', 'tang-sources-2026-12-04.12', dataVersion639]);
+    'tang-sources-2026-12-04.11', 'tang-sources-2026-12-04.12', 'tang-sources-2026-12-04.13', dataVersion639]);
   const readableVersions = new Set([
     'tang-sources-2026-12-02.1', 'tang-sources-2026-12-02.2', 'tang-sources-2026-12-02.3',
     'tang-sources-2026-12-03.4', 'tang-sources-2026-12-03.5', 'tang-sources-2026-12-03.6',
@@ -37,6 +37,8 @@ const TangScenarios23 = (() => {
     linyi: ['《旧唐书》卷一九七·林邑国', 'https://zh.wikisource.org/wiki/舊唐書/卷197#林邑國'],
     yizhouGuan: ['《旧唐书》卷三十八，华原、宜君等县', 'https://zh.wikisource.org/wiki/舊唐書/卷38#華原'],
     henanRegister: ['《旧唐书》卷三十八·河南道沿革', 'https://zh.wikisource.org/wiki/舊唐書/卷38#河南道'],
+    hebeiRegister: ['《旧唐书》卷三十九·河北道沿革', 'https://zh.wikisource.org/wiki/舊唐書/卷39#河北道'],
+    hebeiRevised: ['《新唐书》卷三十九·河北道沿革', 'https://zh.wikisource.org/wiki/新唐書/卷039#河北道'],
     zhengzhouRegister: ['《新唐书》卷三十八·郑州', 'https://zh.wikisource.org/wiki/新唐書/卷038#鄭州'],
     tangzhouRegister: ['《旧唐书》卷三十九·唐州', 'https://zh.wikisource.org/wiki/舊唐書/卷39#唐州'],
     daizhou: ['《旧唐书》卷三十九·代州', 'https://zh.wikisource.org/wiki/舊唐書/卷39#代州'],
@@ -371,6 +373,66 @@ const TangScenarios23 = (() => {
   // The late snapshot is cataloged independently. Grouped counties inherit their
   // prefecture's source and circuit; locality-specific notes override the group note.
   const prefectures639 = [
+    ['xiang-hebei', '相州', 'hebeiRegister', '安阳', [
+      ['anyang', '安阳'], ['ye', '邺'], ['linlu', '林虑'], ['linzhang', '临漳'], ['huanshui', '洹水'], ['yaocheng', '尧城'],
+      ['tangyin', '汤阴'], ['fuyang', '滏阳'], ['chengan', '成安']
+    ], '贞观元年磁州已废。滏阳据磁州条作县名，相州总条用淦阳。内黄、临河至十七年才来属。', '河北道'],
+    ['wei-ji', '魏州', 'hebeiRegister', '贵乡', [
+      ['guixiang', '贵乡'], ['changle', '昌乐'], ['yuancheng', '元城'], ['shen', '莘'], ['wuyang', '武阳'], ['linhuang', '临黄'],
+      ['guancheng', '观城'], ['dunqiu', '顿丘'], ['fanshui', '繁水'], ['wei', '魏'], ['guanshi', '冠氏'], ['guantao', '馆陶']
+    ], '贞观初废莘、毛、澶，保留各县直接辖属。漳阴已省，十七年元城、武阳、观城方省，十八年才省繁水。', '河北道'],
+    ['bo-hebei', '博州', 'hebeiRegister', '聊城', [
+      ['liaocheng', '聊城'], ['wushui', '武水'], ['tangyi', '堂邑'], ['qingping', '清平'], ['boping', '博平'], ['gaotang', '高唐']
+    ], '早期九县中的莘亭、灵泉、茌平已省。武水、堂邑在贞观元年还属博州。', '河北道'],
+    ['ming-hebei', '洺州', 'hebeiRegister', '永年', [
+      ['yongnian', '永年'], ['mingshui', '洺水'], ['pingen', '平恩'], ['qingzhang', '清漳'], ['quzhou', '曲周'],
+      ['jize', '鸡泽'], ['wuan', '武安'], ['linming', '临洺'], ['feixiang', '肥乡'], ['handan', '邯郸']
+    ], '武德末武安、临洺、肥乡来属。邯郸于贞观元年随磁州省并来属。', '河北道'],
+    ['xing-hebei', '邢州', 'hebeiRevised', '龙冈', [
+      ['longgang', '龙冈'], ['bairen', '柏仁'], ['neiqiu', '内丘'], ['nanhe', '南和'], ['shahe', '沙河'],
+      ['pingxiang', '平乡'], ['ren', '任'], ['julu', '钜鹿'], ['qingshan', '青山']
+    ], '柏仁至天宝年间方改尧山。旧志邢州总条倒叙使用尧山。青山据新志龙冈条断代。', '河北道'],
+    ['wei-jiujun', '卫州', 'hebeiRegister', '汲', [
+      ['ji', '汲'], ['wei', '卫'], ['qingqi', '清淇'], ['gongcheng', '共城'], ['xinxiang', '新乡']
+    ], '贞观元年州治迁汲，博望六年已省，清淇十七年方废。', '河北道'],
+    ['li-liyang', '黎州', 'hebeiRevised', '黎阳', [['liyang', '黎阳'], ['linhe', '临河'], ['neihuang', '内黄'], ['chanshui', '澶水']],
+      '本州治黎阳，贞观十七年方撤。营州体系同名羁縻黎州为另一建制。', '河北道'],
+    ['bei-hebei', '贝州', 'hebeiRegister', '清河', [
+      ['qinghe', '清河'], ['wucheng', '武城'], ['zhangnan', '漳南'], ['liting', '历亭'], ['qingyang', '清阳'],
+      ['shu', '鄃'], ['zongcheng', '宗城'], ['jingcheng', '经城'], ['linqing', '临清']
+    ], '武德八年还治清河。武德末省析置的夏津。天宝改鄃为夏津属后事。', '河北道'],
+    ['zhao-hebei', '赵州', 'hebeiRegister', '平棘', [
+      ['pingji', '平棘'], ['gaoyi', '高邑'], ['zanhuang', '赞皇'], ['yuanshi', '元氏'], ['yingtao', '廮陶'],
+      ['luancheng', '栾城'], ['xiangcheng', '象城'], ['baixiang', '柏乡'], ['fangzi', '房子']
+    ], '武德四年大陸更名象城。禋城与邢州钜鹿等异期改隶分别处理。', '河北道'],
+    ['ji-xindu', '冀州', 'hebeiRegister', '信都', [
+      ['xindu', '信都'], ['hengshui', '衡水'], ['wuyi', '武邑'], ['zaoqiang', '枣强'], ['nangong', '南宫'], ['tangyang', '堂阳']
+    ], '贞观元年还治信都。下博和武强到十七年才由深州还属。', '河北道'],
+    ['shen-hebei', '深州', 'hebeiRegister', '饶阳', [
+      ['raoyang', '饶阳'], ['anping', '安平'], ['lucheng', '鹿城'], ['wuqiang', '武强'], ['xiabo', '下博']
+    ], '贞观元年省芜蒌，鹿城、武强、下博来属。贞观十七年方撤。', '河北道'],
+    ['ding-hebei', '定州', 'hebeiRegister', '安喜', [
+      ['anxi', '安喜'], ['yifeng', '义丰'], ['beiping', '北平'], ['shenze', '深泽'], ['wuji', '毋极'],
+      ['tangchang', '唐昌'], ['xinle', '新乐'], ['hengyang', '恒阳'], ['tang', '唐'], ['wangdu', '望都'], ['gucheng', '鼓城']
+    ], '贞观初鼓城来属，五年罢都督府。唐昌至天宝方改陉邑。安平尚属深州。', '河北道'],
+    ['yi-hebei', '易州', 'hebeiRegister', '易', [
+      ['yi', '易'], ['laishui', '涞水'], ['yongle', '永乐'], ['suicheng', '遂城'], ['nai', '乃']
+    ], '乃县早期亦有关联涞水的古称，北义州撤后归易州。永乐和乃分别在天宝、武周年间改名。', '河北道'],
+    ['ying-hebei', '瀛州', 'hebeiRegister', '河间', [
+      ['hejian', '河间'], ['leshou', '乐寿'], ['wenan', '文安'], ['shucheng', '束城'], ['renqiu', '任丘'],
+      ['gaoyang', '高阳'], ['mao', '鄚'], ['pingshu', '平舒'], ['boye', '博野'], ['qingyuan', '清苑']
+    ], '鄚县亦作靺。已经省武垣及丰利，景城已移沧州，景云二年方置鄚州。', '河北道'],
+    ['cang-hebei', '沧州', 'hebeiRegister', '清池', [
+      ['qingchi', '清池'], ['raoan', '饶安'], ['wudi', '无棣'], ['yangxin', '阳信'], ['leling', '乐陵'],
+      ['jingcheng', '景城'], ['changlu', '长芦'], ['nanpi', '南皮'], ['lucheng', '鲁城'], ['yanshan', '盐山']
+    ], '贞观初还治清池。无棣已在贞观八年复置，阳信仍在沧州。', '河北道'],
+    ['de-hebei', '德州', 'hebeiRegister', '安德', [
+      ['ande', '安德'], ['bo', '般'], ['pingyuan', '平原'], ['changhe', '长河'], ['jiangling', '将陵'],
+      ['pingchang', '平昌'], ['dihe', '滴河'], ['yanci', '厌次']
+    ], '滴河亦作滳河，与厌次在贞观十七年才归复置后的棣州。', '河北道'],
+    ['guan-hebei', '观州', 'hebeiRegister', '弓高', [
+      ['gonggao', '弓高'], ['tiao', '蓚'], ['fucheng', '阜城'], ['dongguang', '东光'], ['anling', '安陵'], ['husu', '胡苏']
+    ], '此为弓高的观州，和已省的景州分录。观津已省，胡苏于贞观元年复来属。州于十七年方撤。', '河北道'],
     ['zheng-henan', '郑州', 'zhengzhouRegister', '管城', [
       ['guancheng', '管城'], ['xingyang', '荥阳'], ['xingze', '荥泽'], ['fanshui', '汜水'], ['mi', '密'],
       ['xinzheng', '新郑'], ['yuanwu', '原武'], ['yangwu', '阳武']
@@ -675,6 +737,21 @@ const TangScenarios23 = (() => {
   ];
 
   const prefectureSeats639 = [
+    ['xiang-hebei', [114.34550, 36.09834], '安阳参考点取今安阳旧城一带。', 'tgaz639'],
+    ['wei-ji', [115.11642, 36.41840], '贵乡参考点取今大名一带，具体城址仍待核。', 'tgaz639'],
+    ['bo-hebei', [115.98869, 36.44774], '聊城参考点取今聊城一带。', 'tgaz639'],
+    ['ming-hebei', [114.72307, 36.70103], '永年参考点取今永年广府一带。', 'tgaz639'],
+    ['xing-hebei', 17, '龙冈参考点沿用今邢台旧城一带。'],
+    ['wei-jiujun', [114.07027, 35.41038], '汲县参考点取今卫辉一带。', 'tgaz639'],
+    ['li-liyang', [114.54432, 35.66839], '黎阳参考点取今浚县一带。', 'tgaz639'],
+    ['bei-hebei', [115.58614, 37.08367], '清河参考点取今清河古城一带。', 'tgaz639'],
+    ['zhao-hebei', [114.77218, 37.75293], '平棘参考点取今赵县一带。', 'tgaz639'],
+    ['ji-xindu', [115.56381, 37.56598], '信都参考点取今冀州旧城一带。', 'tgaz639'],
+    ['shen-hebei', [115.73602, 38.24599], '饶阳参考点取今饶阳一带。', 'tgaz639'],
+    ['ding-hebei', [114.97504, 38.52006], '安喜参考点取今定州一带。', 'tgaz639'],
+    ['yi-hebei', [115.49348, 39.34904], '易县参考点取今易县一带。', 'tgaz639'],
+    ['ying-hebei', [116.08553, 38.43570], '河间参考点取今河间一带。', 'tgaz639'],
+    ['de-hebei', [116.57841, 37.33210], '安德参考点取今德州陵城一带。', 'tgaz639'],
     ['zheng-henan', [113.64131, 34.75808], '管城参考点取今郑州古城一带。', 'tgaz639'],
     ['ru-henan', [112.83702, 34.16176], '梁县参考点取今汝州市区一带。', 'tgaz639'],
     ['xu-xuchang', [113.81975, 34.03139], '长社参考点取今许昌旧城一带。', 'tgaz639'],
@@ -725,6 +802,8 @@ const TangScenarios23 = (() => {
   ];
 
   const governorates639 = [
+    ['xiang-hebei-office', '相州都督府', 'xiang-hebei', 'hebeiRegister', null,
+      ['xiang-hebei', 'wei-jiujun', 'li-liyang', 'wei-ji', 'ming-hebei', 'xing-hebei', 'bei-hebei']],
     ['xu-xuchang-office', '许州都督府', 'xu-xuchang', 'henanRegister', null, ['xu-xuchang', 'tang-biyang', 'chen-henan', 'yin-henan']],
     ['xu-peng-office', '徐州都督府', 'xu-peng', 'henanRegister', null, ['xu-peng', 'si-dong', 'qiao-henan']],
     ['qi-henan-office', '齐州都督府', 'qi-henan', 'henanRegister', null, ['qi-henan', 'qing-henan', 'zi-henan', 'lai-henan', 'mi-henan']],
@@ -771,7 +850,7 @@ const TangScenarios23 = (() => {
 
   function seatForPlace(place, scenarioId) {
     if (place === 1) return 'yong';
-    if ([5, 10, 22, 23].includes(place) && scenarioId !== 'tang-639') return undefined;
+    if ([5, 10, 17, 22, 23].includes(place) && scenarioId !== 'tang-639') return undefined;
     if (place === 30 && scenarioId === 'tang-639') return 'jiao-ling';
     return regionalSites.find(([, index]) => index === place)?.[0]
       ?? prefectureSeats639.find(([, index]) => index === place)?.[0];
@@ -785,7 +864,9 @@ const TangScenarios23 = (() => {
   const correctedLandmarks639 = {
     阆州: 'long-lang', 绵州: 'mian-shu', 邛州: 'qiong-shu', 眉州: 'mei-shu', 泸州: 'lu-shu',
     巴州: 'ba-han', 金州: 'jin-han', 渝州: 'yu-ba', 岳州: 'yue-chu', 鄂州: 'e-chu', 澧州: 'li-chu',
-    徐州: 'xu-peng', 海州: 'hai-henan', 兖州: 'yan-henan', 青州: 'qing-henan', 密州: 'mi-henan'
+    徐州: 'xu-peng', 海州: 'hai-henan', 兖州: 'yan-henan', 青州: 'qing-henan', 密州: 'mi-henan',
+    博州: 'bo-hebei', 德州: 'de-hebei', 魏州: 'wei-ji', 相州: 'xiang-hebei', 洺州: 'ming-hebei',
+    定州: 'ding-hebei', 赵州: 'zhao-hebei'
   };
 
   function hostCountyName(key) {

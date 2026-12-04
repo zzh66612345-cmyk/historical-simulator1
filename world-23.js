@@ -250,6 +250,7 @@ const TangWorld23 = (() => {
         removeDistrict(districts, target);
       } else if (type === 'merge-district' && own(districts, destination) && target !== destination
           && (order.previousParent == null || district.parent === order.previousParent)) {
+        if (order.requireNoChildren && Object.values(districts).some(row => row.parent === target)) return false;
         for (const row of Object.values(districts)) if (row.parent === target) row.parent = destination;
         for (const seat of Object.values(seats)) if (seat.jurisdiction === target) seat.jurisdiction = destination;
         removeDistrict(districts, target);

@@ -587,6 +587,13 @@ def run(browser, url):
         page.screenshot(path=str(screenshots / 'tang-639-wendeng.png'), animations='disabled')
     button(panel, '×').tap()
 
+    page.locator('#map-coverage23').tap()
+    button(panel, '相州都督府').tap()
+    expect(panel.get_by_role('heading', name='所督州 (7)')).to_be_visible()
+    button(panel, '黎州').tap()
+    expect(button(panel, '澶水县')).to_be_visible()
+    button(panel, '×').tap()
+
     page.locator('#map-coverage23').click()
     button(page.locator('#panel'), '好畤县').click()
     expect(page.locator('#panel')).to_contain_text('雍州')
@@ -645,6 +652,24 @@ def run(browser, url):
     expect(button(panel, '咸驩县')).to_be_visible()
     if screenshots:
         page.screenshot(path=str(screenshots / 'tang-639-yan-ling-integrated.png'), animations='disabled')
+    button(panel, '×').tap()
+
+    page.evaluate('''() => {
+      S.date = '0643-07-01';
+      delete S.history22.statuses['shen-hebei-division'];
+      $('step').value = 'day';
+    }''')
+    button(page, '推进时间').tap()
+    proposal = panel.locator('article').filter(has=page.get_by_role('heading', name='深州省撤与五县分隶议', exact=True))
+    button(proposal, '批准处置').tap()
+    button(panel, '×').tap()
+    page.locator('#map-coverage23').tap()
+    button(panel, '深州旧治').tap()
+    expect(panel.locator('tr').filter(has_text='分类')).to_contain_text('旧治参考点')
+    button(panel, '查现辖 · 瀛州').tap()
+    expect(button(panel, '饶阳县')).to_be_visible()
+    if screenshots:
+        page.screenshot(path=str(screenshots / 'tang-639-shenzhou-integrated.png'), animations='disabled')
     page.evaluate('''() => {
       S = window.southernCampaign;
       delete window.southernCampaign;

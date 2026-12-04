@@ -329,6 +329,45 @@ test('the 639 Henan register records early names and keeps the later coastal pre
   assert.ok(World.valid(world, 'tang-639'));
 });
 
+test('the 639 Hebei register retains distinct military supervision and county affiliation', () => {
+  const world = World.create('tang-639');
+  const {districts, seats} = world;
+  assert.deepEqual(districts['xiang-hebei-office'].commandedDistricts,
+    ['xiang-hebei', 'wei-jiujun', 'li-liyang', 'wei-ji', 'ming-hebei', 'xing-hebei', 'bei-hebei']);
+  assert.equal(districts['neihuang-li-liyang'].parent, 'li-liyang');
+  assert.equal(districts['chanshui-li-liyang'].parent, 'li-liyang');
+  assert.equal(districts['husu-guan-hebei'].parent, 'guan-hebei');
+  assert.equal(districts['anping-shen-hebei'].parent, 'shen-hebei');
+  assert.equal(districts['bairen-xing-hebei'].name, '柏仁县');
+  assert.equal(seats['xing-hebei'].jurisdiction, 'xing-hebei');
+  assert.equal(Scenarios.seatForPlace(17, 'tang-626'), undefined);
+  assert.ok(Scenarios.valid({scenario: {id: 'tang-639', dataVersion: 'tang-sources-2026-12-04.13'}, date: '0640-01-01'}));
+  assert.ok(World.valid(world, 'tang-639'));
+});
+
+test('Shenzhou reform transfers its five counties only if each original affiliation remains in force', () => {
+  const History = require('../history-22.js');
+  const reform = History.records.find(row => row.id === 'shen-hebei-division');
+  const state = {date: reform.date, world23: World.create('tang-639'), history22: {statuses: {}}, foreign: []};
+  assert.equal(History.evaluate(state, reform), '按期呈报');
+  const alternative = structuredClone(state);
+  assert.ok(World.apply(alternative, {type: 'reattach-district', target: 'raoyang-shen-hebei', parent: 'ding-hebei'}));
+  assert.equal(History.action(alternative, reform.id, true), false);
+  assert.equal(alternative.world23.districts['xiabo-shen-hebei'].parent, 'shen-hebei');
+  const newDistrict = structuredClone(state);
+  assert.ok(World.apply(newDistrict, {type: 'reattach-district', target: 'wuyi-ji-xindu', parent: 'shen-hebei'}));
+  assert.equal(History.action(newDistrict, reform.id, true), false);
+  assert.equal(newDistrict.world23.districts['wuyi-ji-xindu'].parent, 'shen-hebei');
+  assert.ok(History.action(state, reform.id, true));
+  const {districts, seats} = state.world23;
+  assert.equal(districts['shen-hebei'], undefined);
+  assert.equal(seats['shen-hebei'].jurisdiction, 'ying-hebei');
+  assert.equal(districts['raoyang-shen-hebei'].parent, 'ying-hebei');
+  assert.equal(districts['anping-shen-hebei'].parent, 'ding-hebei');
+  for (const slug of ['lucheng', 'xiabo', 'wuqiang']) assert.equal(districts[slug + '-shen-hebei'].parent, 'ji-xindu');
+  assert.ok(World.valid(state.world23, 'tang-639'));
+});
+
 test('a shared edge establishes adjacency while a common corner does not', () => {
   const {neighbors} = World.topology([
     ['left', [[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]]],
