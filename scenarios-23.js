@@ -3,13 +3,14 @@
 const TangScenarios23 = (() => {
   const H = typeof module !== 'undefined' ? require('./historical-626.js') : TangHistory;
   const dataVersion626 = 'tang-sources-2026-12-03.8';
-  const dataVersion639 = 'tang-sources-2026-12-04.27';
+  const dataVersion639 = 'tang-sources-2026-12-04.28';
   const readableLateVersions = new Set(['tang-sources-2026-12-03.9', 'tang-sources-2026-12-03.10',
     'tang-sources-2026-12-04.11', 'tang-sources-2026-12-04.12', 'tang-sources-2026-12-04.13', 'tang-sources-2026-12-04.14',
     'tang-sources-2026-12-04.15', 'tang-sources-2026-12-04.16', 'tang-sources-2026-12-04.17',
     'tang-sources-2026-12-04.18', 'tang-sources-2026-12-04.19', 'tang-sources-2026-12-04.20',
     'tang-sources-2026-12-04.21', 'tang-sources-2026-12-04.22', 'tang-sources-2026-12-04.23',
-    'tang-sources-2026-12-04.24', 'tang-sources-2026-12-04.25', 'tang-sources-2026-12-04.26', dataVersion639]);
+    'tang-sources-2026-12-04.24', 'tang-sources-2026-12-04.25', 'tang-sources-2026-12-04.26',
+    'tang-sources-2026-12-04.27', dataVersion639]);
   const readableVersions = new Set([
     'tang-sources-2026-12-02.1', 'tang-sources-2026-12-02.2', 'tang-sources-2026-12-02.3',
     'tang-sources-2026-12-03.4', 'tang-sources-2026-12-03.5', 'tang-sources-2026-12-03.6',
@@ -1394,7 +1395,52 @@ const TangScenarios23 = (() => {
     ['fu-mianyang', [113.23660, 30.18954], '沔阳参考点取贞观迁治后的旧址一带。', 'tgaz639'],
     ['chao-haiyang', [116.63666, 23.66771], '海阳参考点取今潮州旧城一带。', 'tgaz639'],
     ['rang-rangjiang', [107.71925, 22.01563], '州治参考点沿用地名库约址，具体城址待考。', 'tgaz639'],
-    ['huan-zhengping', [108.23782, 24.83764], '正平参考点取地名库约址，历史范围待考。', 'tgaz639']
+    ['huan-zhengping', [108.23782, 24.83764], '正平参考点取地名库约址，历史范围待考。', 'tgaz639'],
+    ['yan-ling', [107.59183, 37.59266], '五原参考点取 TGAZ 所录贞观复州后的旧址。', 'tgaz639'],
+    ['sui-north', [110.25407, 37.50098], '上县参考点取迁治后的绥德古城一带。', 'tgaz639'],
+    ['kuo-long', [101.97263, 36.04010], '化隆参考点取 TGAZ 所录廓州旧址一带。', 'tgaz639'],
+    ['ping-liao', [118.86195, 39.87732], '卢龙参考点取今卢龙旧城附近。', 'tgaz639'],
+    ['tan-you', [116.84046, 40.37148], '密云参考点取 TGAZ 所录旧址一带。', 'tgaz639'],
+    ['gui-you', [115.72881, 40.32557], '怀戎参考点取按贞观迁治分期记录的旧址。', 'tgaz639'],
+    ['chu-huai', [119.14111, 33.50279], '山阳参考点取今淮安旧城一带。', 'tgaz639'],
+    ['chu-ting', [118.30416, 32.31699], '清流参考点取今滁州旧城一带。', 'tgaz639'],
+    ['he-huai', [118.36112, 31.71422], '历阳参考点取今和县旧城一带。', 'tgaz639'],
+    ['hao-huai', [117.64022, 32.90163], '钟离参考点取 TGAZ 所录旧址一带。', 'tgaz639'],
+    ['lu-huai', [117.27646, 31.86446], '合肥参考点取今合肥旧城一带。', 'tgaz639'],
+    ['shu-huai', [116.56720, 30.63035], '怀宁参考点取今潜山古皖城一带。', 'tgaz639'],
+    ['shou-huai', [116.77711, 32.57575], '寿春参考点取今寿县旧城一带。', 'tgaz639'],
+    ['she-south', [118.43394, 29.86577], '歙县参考点取今歙县旧城一带。', 'tgaz639'],
+    ['qiao-henan', [116.44054, 33.81089], '临涣参考点取地名库所录早期州治，具体旧城范围待考。', 'tgaz639'],
+    ['tang-biyang', [113.31919, 32.72317], '比阳参考点取今泌阳旧城一带。', 'tgaz639'],
+    ['shao-ling', [113.60342, 24.81021], '曲江参考点取今韶州旧城一带。', 'tgaz639'],
+    ['xun-ling', [114.41498, 23.08979], '归善参考点取今惠州旧城一带。', 'tgaz639'],
+    ['gang-ling', [113.03840, 22.52658], '新会参考点取今新会旧城一带。', 'tgaz639'],
+    ['duan-ling', [112.45316, 23.05692], '高要参考点取今肇庆旧城一带。', 'tgaz639'],
+    ['kang-ling', [111.77102, 23.14679], '端溪参考点取今德庆旧城一带。', 'tgaz639'],
+    ['wu-ling', [111.30857, 23.48690], '苍梧参考点取今梧州旧城一带。', 'tgaz639'],
+    ['rong-ling', [110.34752, 22.71418], '北流参考点取迁治普宁之前的旧址。', 'tgaz639'],
+    ['lei-ling', [110.08791, 20.90196], '海康参考点取今雷州旧城一带。', 'tgaz639'],
+    ['shi-shu', [105.46332, 32.03340], '普安参考点取今剑阁普安古城一带。', 'tgaz639'],
+    ['zi-shu', [105.08757, 31.09462], '郪县参考点取 TGAZ 所录旧址一带。', 'tgaz639'],
+    ['sui-shu', [105.57021, 30.50392], '方义参考点取今遂宁旧城一带。', 'tgaz639'],
+    ['pu-shu', [105.32452, 30.11270], '安岳参考点取 TGAZ 所录旧址一带。', 'tgaz639'],
+    ['ling-shu', [104.14377, 30.00445], '仁寿参考点取今仁寿旧城一带。', 'tgaz639'],
+    ['zi-ziyang', [104.84836, 29.78475], '磐石参考点取今资中旧城一带。', 'tgaz639'],
+    ['rong-shu', [104.11562, 29.45124], '大牢参考点取贞观复州期的旧址。', 'tgaz639'],
+    ['jian-yangan', [104.55041, 30.39027], '阳安参考点取今简阳旧城一带。', 'tgaz639'],
+    ['wen-min', [104.67808, 32.94800], '曲水参考点取今文县旧城一带。', 'tgaz639'],
+    ['fu-min', [104.22585, 33.25882], '同昌参考点取 TGAZ 所录旧址一带。', 'tgaz639'],
+    ['long-min', [104.82484, 32.19813], '江油参考点取 TGAZ 所录唐初旧址。', 'tgaz639'],
+    ['yang-han', [107.76037, 32.99027], '贞观州治西乡参考点取迁治前旧址。', 'tgaz639'],
+    ['he-ba', [106.25956, 30.00394], '石镜参考点取今合川旧城一带。', 'tgaz639'],
+    ['kai-ba', [108.41950, 31.18791], '盛山参考点取今开州旧城一带。', 'tgaz639'],
+    ['qu-ba', [106.96224, 30.84433], '流江参考点取今渠县旧城一带。', 'tgaz639'],
+    ['fang-han', [110.72715, 32.05897], '房陵参考点取贞观十年迁治后的旧址。', 'tgaz639'],
+    ['xia-han', [111.28713, 30.70423], '夷陵参考点取贞观九年迁治后宜昌旧城一带。', 'tgaz639'],
+    ['kui-ba', [109.52513, 31.05475], '人复参考点取今奉节旧城一带。', 'tgaz639'],
+    ['lang-chu', [111.69130, 29.03481], '武陵参考点取今常德旧城一带。', 'tgaz639'],
+    ['long-wuqin', [107.90538, 22.64334], '地名库所录早期州治约址。与武勤县共址的记载待核。', 'tgaz639'],
+    ['gu-leyu', [108.51667, 25.92254], '地名库所录早期州治约址。各县分别定位待核。', 'tgaz639']
   ];
 
   const governorates639 = [
@@ -1494,7 +1540,8 @@ const TangScenarios23 = (() => {
     博州: 'bo-hebei', 德州: 'de-hebei', 魏州: 'wei-ji', 相州: 'xiang-hebei', 洺州: 'ming-hebei',
     定州: 'ding-hebei', 赵州: 'zhao-hebei', 潞州: 'lu-hedong', 晋州: 'jin-pingyang',
     郴州: 'chen-chengui', 永州: 'yong-lingling', 泉州: 'quan-min', 黄州: 'huang-huanggang', 蕲州: 'qi-qichun',
-    商州: 'shang-shangluo', 南晋州: 'yong-xuanhua', 钦州: 'qin-qinjiang', 恒州: 'heng-zhending'
+    商州: 'shang-shangluo', 南晋州: 'yong-xuanhua', 钦州: 'qin-qinjiang', 恒州: 'heng-zhending',
+    梧州: 'wu-ling', 容州: 'rong-ling', 端州: 'duan-ling', 循州: 'xun-ling'
   };
 
   function hostCountyName(key) {
@@ -1531,6 +1578,7 @@ const TangScenarios23 = (() => {
 
   function seats(id, includeGazetteer = true) {
     const {year} = get(id);
+    const lateRegister = year === 639 ? new Map(divisions(id).map(row => [row.key, row])) : null;
     const selected = seatBase.filter(row => year >= (row[8] ?? 0) && year <= (row[9] ?? Infinity));
     const ids = new Set(selected.map(row => row[0]));
     const dated = selected.map(([key, name, level, lon, lat, source, polity, parent]) => ({
@@ -1543,8 +1591,8 @@ const TangScenarios23 = (() => {
             : key === 'dai-bing' ? '治雁门，参考点取 TGAZ 所录今代县一带。' : null,
       ...(key === 'dai-bing' ? {locationSource: 'tgaz639'} : {})
     }));
-    const lateSeats = year === 639 ? prefectureSeats639.map(([key, site, note, locationSource]) => {
-      const [, name, source, , , historicalNote] = prefectures639.find(row => row[0] === key);
+    const lateSeats = lateRegister ? prefectureSeats639.map(([key, site, note, locationSource]) => {
+      const {name, source, note: historicalNote} = lateRegister.get(key);
       const [lon, lat] = Array.isArray(site) ? site : [H.places[site].lon, H.places[site].lat];
       return {key, name, level: '州', lon, lat, source, polity: '大唐', parent: null, confidence: '治所约定位', note: note + historicalNote,
         ...(locationSource ? {locationSource} : {})};
@@ -1552,9 +1600,8 @@ const TangScenarios23 = (() => {
     const countyPoints = [];
     if (year === 639 && includeGazetteer) {
       const gazetteer639 = typeof module !== 'undefined' ? require('./assets/atlas-23/tgaz-639.js') : TangGazetteer639;
-      const register = new Map(divisions(id).map(row => [row.key, row]));
       for (const [key, gazetteerRef, lon, lat] of gazetteer639) {
-        const county = register.get(key);
+        const county = lateRegister.get(key);
         if (county?.level !== '县' || county.localCommunity || county.seatAt) continue;
         countyPoints.push({key, gazetteerRef, lon, lat, name: county.name, level: '县',
           parent: county.parent, source: 'tgaz639', polity: '大唐', confidence: '地名库约定位'});
@@ -1916,7 +1963,12 @@ const TangScenarios23 = (() => {
     else Object.assign(sharedSeats, {
       'yanmen-dai': 'dai-bing', 'dai-bing-office': 'dai-bing', 'yuzhang-hong': 'hong', 'hong-governorate': 'hong',
       'shan-long-office': 'shan-long', 'lan-governorate': 'lan-long', 'qin-governorate': 'qin-long', 'liang-governorate': 'liang-hex',
-      'huangshui-shan': 'shan-long', 'fuhan-he': 'he-long', 'shanggui-qin': 'qin-long', 'wuquan-lan': 'lan-long'
+      'huangshui-shan': 'shan-long', 'fuhan-he': 'he-long', 'shanggui-qin': 'qin-long', 'wuquan-lan': 'lan-long',
+      'wuyuan-yan': 'yan-ling', 'shang-sui': 'sui-north', 'hualong-kuo': 'kuo-long',
+      'lulong-ping': 'ping-liao', 'miyun-tan': 'tan-you', 'huairong-gui': 'gui-you',
+      'shanyang-chu': 'chu-huai', 'qingliu-chu': 'chu-ting', 'liyang-he': 'he-huai',
+      'zhongli-hao': 'hao-huai', 'hefei-lu': 'lu-huai', 'huaining-shu': 'shu-huai',
+      'shouchun-shou': 'shou-huai', 'she-she': 'she-south'
     });
     const recorded = previous.concat(regional).flatMap(([key, name, level, source, first, later, note, area]) => {
       const parent = earlier ? first : later;
@@ -1938,7 +1990,8 @@ const TangScenarios23 = (() => {
     if (Object.values(southernLandmarks).includes(key)) return '江南道';
     const latePrefecture = prefectures639.find(([id]) => id === key);
     if (latePrefecture) return latePrefecture[6] ?? '剑南道';
-    return regionalSites.find(([id]) => id === key)?.[3] ?? null;
+    return regionalSites.find(([id]) => id === key)?.[3]
+      ?? recordedRegions.find(([, , rows]) => rows.some(([id]) => id === key))?.[0] ?? null;
   }
 
   return Object.freeze({get, scenarios, defaultId, versionFor, sources: Object.freeze({...H.sources, ...sources}),

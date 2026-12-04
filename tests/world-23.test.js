@@ -554,6 +554,24 @@ test('the 639 affiliated register keeps military supervision separate from resid
   assert.ok(World.valid(world, 'tang-639'));
 });
 
+test('the 639 prefectural seats retain circuit membership and open from existing map markers', () => {
+  const world = World.create('tang-639');
+  const {districts, seats} = world;
+  assert.equal(districts['she-south'].area, '江南道');
+  assert.equal(districts['she-she'].seatAt, 'she-south');
+  assert.equal(districts['lulong-ping'].seatAt, 'ping-liao');
+  assert.equal(districts['ping-liao'].area, '河北道');
+  assert.equal(districts['sui-north'].area, '关内道');
+  assert.equal(districts['lang-chu'].area, '江南道');
+  assert.equal(districts['changyang-xia-han'].parent, 'xia-han');
+  assert.equal(seats['xia-han'].locationSource, 'tgaz639');
+  assert.equal(seats['long-wuqin'].jurisdiction, 'long-wuqin');
+  assert.ok(seats['rong-ling'].geographyId);
+  assert.equal(Scenarios.seatForFrontier('容州', 'tang-639'), 'rong-ling');
+  assert.ok(Scenarios.valid({scenario: {id: 'tang-639', dataVersion: 'tang-sources-2026-12-04.27'}, date: '0640-01-01'}));
+  assert.ok(World.valid(world, 'tang-639'));
+});
+
 test('Shenzhou reform transfers its five counties only if each original affiliation remains in force', () => {
   const History = require('../history-22.js');
   const reform = History.records.find(row => row.id === 'shen-hebei-division');
