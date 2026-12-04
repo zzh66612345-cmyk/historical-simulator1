@@ -460,6 +460,27 @@ test('the 639 Longyou and Shannan register distinguishes early names, county tra
   assert.ok(World.valid(world, 'tang-639'));
 });
 
+test('the 639 Lingnan interior register keeps dated affiliations while Guilin receives military outcomes', () => {
+  const world = World.create('tang-639');
+  const {districts, seats} = world;
+  assert.equal(districts['lingui-gui-ling'].name, '临桂县');
+  assert.equal(districts['chongren-gui-ling'].parent, 'gui-ling');
+  assert.equal(districts['changfeng-xiang-wuhua'].parent, 'xiang-wuhua');
+  assert.equal(districts['ruhe-qin-qinjiang'].parent, 'qin-qinjiang');
+  assert.equal(districts['yong-xuanhua-office'].parent, 'gui-ling-office');
+  assert.equal(Scenarios.seatForFrontier('南晋州', 'tang-639'), 'yong-xuanhua');
+  assert.ok(seats['gui-ling'].geographyId);
+  const state = {world23: world, scenario: {id: 'tang-639'}, date: '0640-01-01', foreign: [{name: '高昌'}]};
+  assert.equal(World.recordBattleControl(state, 11, 0), true);
+  assert.equal(state.world23.seats['gui-ling'].military, 'gao');
+  assert.equal(state.world23.seats['gui-ling'].sovereign, 'tang');
+  assert.equal(state.world23.districts['gui-ling'].administrator, 'tang');
+  assert.equal(World.recordBattleControl(state, 11, null), true);
+  assert.equal(state.world23.seats['gui-ling'].military, 'tang');
+  assert.ok(Scenarios.valid({scenario: {id: 'tang-639', dataVersion: 'tang-sources-2026-12-04.21'}, date: '0640-01-01'}));
+  assert.ok(World.valid(state.world23, 'tang-639'));
+});
+
 test('Shenzhou reform transfers its five counties only if each original affiliation remains in force', () => {
   const History = require('../history-22.js');
   const reform = History.records.find(row => row.id === 'shen-hebei-division');

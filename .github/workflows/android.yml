@@ -37,7 +37,7 @@ jobs:
         with:
           node-version: '24'
       - run: node tools/report_atlas_639.js --639-only
-      - run: node --test --test-isolation=none --test-name-pattern='639 (gazetteer|Hedong|Jiangnan|Qian and Huai|Guannei|Longyou and Shannan)' tests/world-23.test.js
+      - run: node --test --test-isolation=none --test-name-pattern='639 (gazetteer|Hedong|Jiangnan|Qian and Huai|Guannei|Longyou and Shannan|Lingnan interior)' tests/world-23.test.js
 
   test-web:
     name: Web tests

@@ -3,11 +3,12 @@
 const TangScenarios23 = (() => {
   const H = typeof module !== 'undefined' ? require('./historical-626.js') : TangHistory;
   const dataVersion626 = 'tang-sources-2026-12-03.8';
-  const dataVersion639 = 'tang-sources-2026-12-04.21';
+  const dataVersion639 = 'tang-sources-2026-12-04.22';
   const readableLateVersions = new Set(['tang-sources-2026-12-03.9', 'tang-sources-2026-12-03.10',
     'tang-sources-2026-12-04.11', 'tang-sources-2026-12-04.12', 'tang-sources-2026-12-04.13', 'tang-sources-2026-12-04.14',
     'tang-sources-2026-12-04.15', 'tang-sources-2026-12-04.16', 'tang-sources-2026-12-04.17',
-    'tang-sources-2026-12-04.18', 'tang-sources-2026-12-04.19', 'tang-sources-2026-12-04.20', dataVersion639]);
+    'tang-sources-2026-12-04.18', 'tang-sources-2026-12-04.19', 'tang-sources-2026-12-04.20',
+    'tang-sources-2026-12-04.21', dataVersion639]);
   const readableVersions = new Set([
     'tang-sources-2026-12-02.1', 'tang-sources-2026-12-02.2', 'tang-sources-2026-12-02.3',
     'tang-sources-2026-12-03.4', 'tang-sources-2026-12-03.5', 'tang-sources-2026-12-03.6',
@@ -161,6 +162,8 @@ const TangScenarios23 = (() => {
     longRegister: ['《新唐书》卷四十，陇右道成、渭、洮、岷、叠、宕州及早期县名', 'https://zh.wikisource.org/wiki/新唐書/卷040#隴右道'],
     shanWest: ['《旧唐书》卷三十九，山南道凤、兴、通、集、蓬、壁、商、归、万、忠州条', 'https://zh.wikisource.org/wiki/舊唐書/卷39#山南道'],
     shanWestNew: ['《新唐书》卷四十，涪州及早期沿革', 'https://zh.wikisource.org/wiki/新唐書/卷040#涪州'],
+    lingRegister: ['《旧唐书》卷四十一，岭南道桂管与相关州县', 'https://zh.wikisource.org/wiki/舊唐書/卷41#嶺南道'],
+    lingRegisterNew: ['《新唐书》卷四十三上，岭南道及州县沿革', 'https://zh.wikisource.org/wiki/新唐書/卷043上#嶺南道'],
     youzhou: ['《旧唐书》卷三十九，幽州、涿州、蓟州、檀州、妫州条', 'https://zh.wikisource.org/wiki/舊唐書/卷39#幽州'],
     bingzhou: ['《旧唐书》卷三十九，北京太原府、代州及汾州条', 'https://zh.wikisource.org/wiki/舊唐書/卷39#北京'],
     puzhou: ['《旧唐书》卷三十九，河中府条', 'https://zh.wikisource.org/wiki/舊唐書/卷39#河中府'],
@@ -966,6 +969,56 @@ const TangScenarios23 = (() => {
     ['fu-fuling', '涪州', 'shanWestNew', '涪陵', [
       ['fuling', '涪陵'], ['wulong', '武龙'], ['lewen', '乐温'], ['yongan', '永安'], ['longhua', '隆化']
     ], '治涪陵。贞观十一年已置隆化，先天才改宾化。温山转入涪州的确年续考。', '山南道'],
+    ['gui-ling', '桂州', 'lingRegisterNew', '临桂', [
+      ['lingui', '临桂', '采用新志贞观八年省福禄后改始安为临桂的记法。'],
+      ['xingan', '兴安'], ['chunhua', '纯化'], ['linyuan', '临源'], ['yongfu', '永福'], ['yangshuo', '阳朔'],
+      ['xiang', '象'], ['jianling', '建陵'], ['lipu', '荔浦'], ['chongren', '崇仁']
+    ], '开局取荔州已废后的县属。灵川有武德四年和龙朔二年两种置县记载，暂取新志较晚的记法。', '岭南道'],
+    ['he-linhe', '贺州', 'lingRegister', '临贺', [
+      ['linhe', '临贺'], ['guiling', '桂岭'], ['fengcheng', '冯乘'], ['fengyang', '封阳'], ['fuchuan', '富川']
+    ], '治临贺。封阳按新志贞观九年复置，绥越已转梧州。', '岭南道'],
+    ['zhao-pingle', '昭州', 'lingRegister', '平乐', [['pingle', '平乐'], ['gongcheng', '恭城'], ['yongfeng', '永丰']],
+      '治平乐，贞观八年由乐州改称昭州。永丰后转桂州，藤州永平后转昭州。', '岭南道'],
+    ['fu-longping', '富州', 'lingRegisterNew', '龙平', [['longping', '龙平']],
+      '治龙平，贞观八年由静州改富州。采用新志武德末省安乐、归化和博劳的记法，旧志旧领三县的口径存疑。', '岭南道'],
+    ['meng-lishan', '蒙州', 'lingRegisterNew', '立山', [['lishan', '立山'], ['dongqu', '东区'], ['chunyi', '纯义']],
+      '治立山。南恭州已改蒙州，立山析置的县于贞观十二年撤，纯义尚未改称正义。', '岭南道'],
+    ['xiang-wuhua', '象州', 'lingRegisterNew', '武化', [
+      ['wuhua', '武化'], ['yangshou', '阳寿'], ['guilin', '桂林'], ['wuxian', '武仙'], ['wude', '武德'], ['changfeng', '长风']
+    ], '治武化。贞观十二年与十三年两种迁治记载在这一岁末开局均处于迁治之后。', '岭南道'],
+    ['liu-maping', '柳州', 'lingRegisterNew', '马平', [
+      ['maping', '马平'], ['longcheng', '龙城'], ['xiude', '修德'], ['yashan', '崖山']
+    ], '治马平。贞观八年改南昆州，十二年省新平。洛容、洛封确切置年及象县转属待核。', '岭南道'],
+    ['rong-rongshui', '融州', 'lingRegister', '融水', [['rongshui', '融水'], ['linzang', '临牂'], ['huangshui', '黄水']],
+      '治融水，贞观十三年省安修。临牂、黄水后来才并为武阳。', '岭南道'],
+    ['yong-xuanhua', '邕州', 'lingRegisterNew', '宣化', [
+      ['xuanhua', '宣化'], ['wuyuan', '武缘'], ['jinxing', '晋兴'], ['langning', '朗宁'], ['hengshan', '横山']
+    ], '治宣化。贞观六年或八年改南晋州的异文均早于本期开局。如和仍属钦州。', '岭南道'],
+    ['gui-yuping', '贵州', 'lingRegister', '郁平', [
+      ['yuping', '郁平'], ['yulin', '郁林'], ['huaize', '怀泽'], ['chaoshui', '潮水'], ['madu', '马度']
+    ], '治郁平，旧南尹州府已罢。马度为马岭武德年间更名，后废年代待核。石南、兴德转隶及州治迁移另考。', '岭南道'],
+    ['heng-ningpu', '横州', 'lingRegisterNew', '宁浦', [
+      ['ningpu', '宁浦'], ['leshan', '乐山'], ['lingshan', '岭山'], ['chunfeng', '淳风']
+    ], '治宁浦，由南简州改称横州，贞观十二年省蒙泽。从旧志与新志异文中取淳风仍为开局旧名。', '岭南道'],
+    ['bin-lingfang', '宾州', 'lingRegisterNew', '岭方', [['lingfang', '岭方'], ['langya', '琅邪'], ['ancheng', '安城']],
+      '治岭方，贞观十二年省思干。安城至德才改保城。', '岭南道'],
+    ['cheng-shanglin', '澄州', 'lingRegisterNew', '上林', [
+      ['shanglin', '上林'], ['wuyu', '无虞'], ['zhige', '止戈'], ['heshui', '贺水']
+    ], '治上林，采用旧领四县及新志逐县沿革。旧志州条对上林、止戈曾隶宾州另有叙述。', '岭南道'],
+    ['xiu-changlin', '绣州', 'lingRegister', '常林', [['changlin', '常林'], ['alin', '阿林'], ['luoxiu', '罗绣']],
+      '治常林，采用省归诚以后移至归诚旧城的记载。皇化已转出。', '岭南道'],
+    ['qin-qinjiang', '钦州', 'lingRegisterNew', '钦江', [
+      ['qinjiang', '钦江'], ['anjing', '安京'], ['neiting', '内亭'], ['zunhua', '遵化'], ['lingshan', '灵山'], ['ruhe', '如和']
+    ], '治钦江。南宾在贞观十年改灵山，如和至景龙才转邕州。海平贞观十年已省。', '岭南道'],
+    ['yi-longcheng', '义州', 'lingRegister', '龙城', [
+      ['longcheng', '龙城'], ['anyi', '安义'], ['liancheng', '连城'], ['yicheng', '义城']
+    ], '治龙城，贞观六年复置州。与柳州龙城县及其他同名州分别记录。', '岭南道'],
+    ['luo-shicheng', '罗州', 'lingRegisterNew', '石城', [
+      ['shicheng', '石城'], ['wuchuan', '吴川'], ['nanhe', '南河'], ['zhaoyi', '招义'], ['linglv', '零绿']
+    ], '治石城。武德六年徙治，旧治石龙等县已转南石州。', '岭南道'],
+    ['dou-xinyi', '窦州', 'lingRegisterNew', '信义', [
+      ['xinyi', '信义'], ['huaide', '怀德'], ['tane', '潭峨'], ['teliang', '特亮']
+    ], '治信义。贞观六年复置南扶州，取新志八年改窦州的记法。旧志旧领五县与可识别的县名数有异。', '岭南道'],
   ];
 
   // These communities retained local civil administration. A governorate's recorded
@@ -1170,10 +1223,32 @@ const TangScenarios23 = (() => {
     ['gui-zigui', [110.69416, 30.99962], '秭归参考点取旧县城遗址一带。', 'tgaz639'],
     ['wan-nanpu', [108.37360, 30.81286], '南浦参考点取今万州旧城一带。', 'tgaz639'],
     ['zhong-linjiang', [108.03158, 30.29858], '临江参考点取今忠县旧城一带。', 'tgaz639'],
-    ['fu-fuling', [107.39096, 29.70278], '涪陵参考点取今涪陵旧城一带。', 'tgaz639']
+    ['fu-fuling', [107.39096, 29.70278], '涪陵参考点取今涪陵旧城一带。', 'tgaz639'],
+    ['gui-ling', [110.28626, 25.28006], '临桂参考点取今桂林旧城一带。', 'tgaz639'],
+    ['he-linhe', [111.65885, 24.33682], '临贺参考点取临贺故城一带。', 'tgaz639'],
+    ['zhao-pingle', [110.63487, 24.64235], '平乐参考点取今平乐旧城一带。', 'tgaz639'],
+    ['fu-longping', [110.80361, 24.16912], '龙平参考点取 TGAZ 所录旧址一带。', 'tgaz639'],
+    ['meng-lishan', [110.57577, 24.11503], '立山参考点取 TGAZ 所录旧址一带。', 'tgaz639'],
+    ['xiang-wuhua', [109.88030, 24.07734], '武化参考点取迁治后的州治一带。', 'tgaz639'],
+    ['liu-maping', [109.40440, 24.30999], '马平参考点取今柳州旧城一带。', 'tgaz639'],
+    ['rong-rongshui', [109.24854, 25.06544], '融水参考点取今融水旧城一带。', 'tgaz639'],
+    ['yong-xuanhua', [108.31185, 22.79288], '宣化参考点取今南宁旧城一带。', 'tgaz639'],
+    ['heng-ningpu', [109.25940, 22.67920], '宁浦参考点取 TGAZ 所录旧址一带。', 'tgaz639'],
+    ['bin-lingfang', [108.83554, 23.18870], '岭方参考点取 TGAZ 所录旧址一带。', 'tgaz639'],
+    ['cheng-shanglin', [108.59114, 23.44216], '上林参考点取 TGAZ 所录旧址一带。', 'tgaz639'],
+    ['xiu-changlin', [110.07166, 23.39457], '常林参考点取贞观迁治后的归诚故城一带。', 'tgaz639'],
+    ['qin-qinjiang', [108.62, 21.97], '钦江参考点沿用旧图的钦州治所位置，城址范围待核。'],
+    ['yi-longcheng', [111.00085, 22.92906], '龙城参考点取 TGAZ 所录旧址一带。', 'tgaz639'],
+    ['luo-shicheng', [110.32371, 21.74403], '石城参考点取今廉江一带。', 'tgaz639'],
+    ['dou-xinyi', [110.87321, 22.20830], '信义参考点取 TGAZ 所录旧址一带。', 'tgaz639']
   ];
 
   const governorates639 = [
+    ['gui-ling-office', '桂州都督府', 'gui-ling', 'lingRegister', null, [
+      'gui-ling', 'zhao-pingle', 'he-linhe', 'fu-longping', 'wu-ling', 'rong-ling', 'lian-ling', 'xiu-changlin',
+      'qin-qinjiang', 'heng-ningpu', 'yong-xuanhua', 'rong-rongshui', 'liu-maping', 'gui-yuping', 'xiang-wuhua', 'bin-lingfang'
+    ]],
+    ['yong-xuanhua-office', '邕州都督府', 'yong-xuanhua', 'lingRegister', 'gui-ling-office', ['yong-xuanhua']],
     ['die-hechuan-office', '叠州都督府', 'die-hechuan', 'longyou', null,
       ['die-hechuan', 'min-yile', 'tao-lintan', 'dang-huaidao']],
     ['yuan-pinggao-office', '原州都督府', 'yuan-pinggao', 'guanRegister', null,
@@ -1238,7 +1313,7 @@ const TangScenarios23 = (() => {
     if (place === 1) return 'yong';
     if ([5, 10, 17, 22, 23].includes(place) && scenarioId !== 'tang-639') return undefined;
     if (scenarioId === 'tang-639') {
-      const site = {12: 'long-qianyuan', 24: 'jiang-xunyang', 25: 'tan-changsha', 26: 'heng-linzheng', 30: 'jiao-ling'}[place];
+      const site = {11: 'gui-ling', 12: 'long-qianyuan', 24: 'jiang-xunyang', 25: 'tan-changsha', 26: 'heng-linzheng', 30: 'jiao-ling'}[place];
       if (site) return site;
     }
     return regionalSites.find(([, index]) => index === place)?.[0]
@@ -1257,7 +1332,7 @@ const TangScenarios23 = (() => {
     博州: 'bo-hebei', 德州: 'de-hebei', 魏州: 'wei-ji', 相州: 'xiang-hebei', 洺州: 'ming-hebei',
     定州: 'ding-hebei', 赵州: 'zhao-hebei', 潞州: 'lu-hedong', 晋州: 'jin-pingyang',
     郴州: 'chen-chengui', 永州: 'yong-lingling', 泉州: 'quan-min', 黄州: 'huang-huanggang', 蕲州: 'qi-qichun',
-    商州: 'shang-shangluo'
+    商州: 'shang-shangluo', 南晋州: 'yong-xuanhua', 钦州: 'qin-qinjiang'
   };
 
   function hostCountyName(key) {
