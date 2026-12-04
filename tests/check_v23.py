@@ -572,6 +572,21 @@ def run(browser, url):
         page.screenshot(path=str(screenshots / 'tang-639-jiaozhou.png'), animations='disabled')
     button(panel, '×').tap()
 
+    page.locator('#map-coverage23').tap()
+    button(panel, '齐州都督府').tap()
+    expect(panel.get_by_role('heading', name='所督州 (5)')).to_be_visible()
+    button(panel, '莱州').tap()
+    button(panel, '文登县').tap()
+    expect(panel.locator('tr').filter(has_text='记载上级')).to_contain_text('莱州')
+    expect(panel.get_by_role('link', name='TGAZ 坐标出处 · hvd_85428')).to_be_attached()
+    button(panel, '定位治所').tap()
+    expect(page.get_by_role('button', name='文登 · 登州', exact=True)).to_have_count(0)
+    page.locator('[data-historical-seat="wendeng-lai-henan"] circle').tap()
+    expect(panel.get_by_role('heading', name='文登县', exact=True)).to_be_visible()
+    if screenshots:
+        page.screenshot(path=str(screenshots / 'tang-639-wendeng.png'), animations='disabled')
+    button(panel, '×').tap()
+
     page.locator('#map-coverage23').click()
     button(page.locator('#panel'), '好畤县').click()
     expect(page.locator('#panel')).to_contain_text('雍州')

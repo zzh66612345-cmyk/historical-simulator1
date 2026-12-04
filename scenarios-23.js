@@ -3,9 +3,9 @@
 const TangScenarios23 = (() => {
   const H = typeof module !== 'undefined' ? require('./historical-626.js') : TangHistory;
   const dataVersion626 = 'tang-sources-2026-12-03.8';
-  const dataVersion639 = 'tang-sources-2026-12-04.12';
+  const dataVersion639 = 'tang-sources-2026-12-04.13';
   const readableLateVersions = new Set(['tang-sources-2026-12-03.9', 'tang-sources-2026-12-03.10',
-    'tang-sources-2026-12-04.11', dataVersion639]);
+    'tang-sources-2026-12-04.11', 'tang-sources-2026-12-04.12', dataVersion639]);
   const readableVersions = new Set([
     'tang-sources-2026-12-02.1', 'tang-sources-2026-12-02.2', 'tang-sources-2026-12-02.3',
     'tang-sources-2026-12-03.4', 'tang-sources-2026-12-03.5', 'tang-sources-2026-12-03.6',
@@ -36,6 +36,9 @@ const TangScenarios23 = (() => {
     fengzhouSouthSite: ['TGAZ · 峰州参考点', 'https://tgaz.fudan.edu.cn/tgaz/placename/hvd_111086'],
     linyi: ['《旧唐书》卷一九七·林邑国', 'https://zh.wikisource.org/wiki/舊唐書/卷197#林邑國'],
     yizhouGuan: ['《旧唐书》卷三十八，华原、宜君等县', 'https://zh.wikisource.org/wiki/舊唐書/卷38#華原'],
+    henanRegister: ['《旧唐书》卷三十八·河南道沿革', 'https://zh.wikisource.org/wiki/舊唐書/卷38#河南道'],
+    zhengzhouRegister: ['《新唐书》卷三十八·郑州', 'https://zh.wikisource.org/wiki/新唐書/卷038#鄭州'],
+    tangzhouRegister: ['《旧唐书》卷三十九·唐州', 'https://zh.wikisource.org/wiki/舊唐書/卷39#唐州'],
     daizhou: ['《旧唐书》卷三十九·代州', 'https://zh.wikisource.org/wiki/舊唐書/卷39#代州'],
     baekjeMireuksa: ['韩国国史编纂委员会·益山弥勒寺址西塔舍利奉安记', 'https://db.history.go.kr/ancient/level.do?levelId=gskh_002_0070_0060_0010'],
     unescoBaekje: ['联合国教科文组织·百济历史遗迹坐标', 'https://whc.unesco.org/en/list/1477/maps/'],
@@ -368,6 +371,63 @@ const TangScenarios23 = (() => {
   // The late snapshot is cataloged independently. Grouped counties inherit their
   // prefecture's source and circuit; locality-specific notes override the group note.
   const prefectures639 = [
+    ['zheng-henan', '郑州', 'zhengzhouRegister', '管城', [
+      ['guancheng', '管城'], ['xingyang', '荥阳'], ['xingze', '荥泽'], ['fanshui', '汜水'], ['mi', '密'],
+      ['xinzheng', '新郑'], ['yuanwu', '原武'], ['yangwu', '阳武']
+    ], '贞观七年从虎牢移治管城，旧志武德初另见成皋。中牟于龙朔二年才入郑州。', '河南道'],
+    ['ru-henan', '汝州', 'henanRegister', '梁', [['liang', '梁'], ['jiacheng', '郏城'], ['lushan', '鲁山']],
+      '贞观八年由伊州改称汝州。梁县为承休更名后的建制。', '河南道'],
+    ['xu-xuchang', '许州', 'henanRegister', '长社', [
+      ['changshe', '长社'], ['changge', '长葛'], ['xuchang', '许昌'], ['yanling', '鄢陵'], ['fugou', '扶沟'],
+      ['linying', '临颍'], ['xiangcheng', '襄城'], ['yangdi', '阳翟'], ['ye', '叶']
+    ], '贞观十三年九县名录，长社为州治，许昌另为所领县。', '河南道'],
+    ['bian-henan', '汴州', 'henanRegister', '浚仪', [
+      ['junyi', '浚仪'], ['fengqiu', '封丘'], ['yongqiu', '雍丘'], ['chenliu', '陈留'], ['zhongmu', '中牟'], ['weishi', '尉氏']
+    ], '贞观元年开封并入浚仪，延和年间才复置为县。', '河南道'],
+    ['chen-henan', '陈州', 'henanRegister', '宛丘', [['wanqiu', '宛丘'], ['taikang', '太康'], ['xiangcheng', '项城'], ['yinshui', '溵水']],
+      '贞观元年省扶乐、箕城及新平，项城、溵水来属。', '河南道'],
+    ['song-henan', '宋州', 'henanRegister', '宋城', [
+      ['songcheng', '宋城'], ['ningling', '宁陵'], ['gushu', '谷熟'], ['xiayi', '下邑'], ['dangshan', '砀山'],
+      ['yucheng', '虞城'], ['xiangyi', '襄邑']
+    ], '柘城已省，永淳方复置。单父、楚丘至贞观十七年方转入。', '河南道'],
+    ['cao-henan', '曹州', 'henanRegister', '济阴', [['jiyin', '济阴'], ['yuanju', '冤句'], ['lihu', '离狐'], ['chengshi', '乘氏'], ['kaocheng', '考城']],
+      '贞观元年省定陶、蒙泽归济阴，成武在贞观十七年方来属。', '河南道'],
+    ['pu-henan', '濮州', 'henanRegister', '鄄城', [['juancheng', '鄄城'], ['leize', '雷泽'], ['linpu', '临濮'], ['puyang', '濮阳'], ['fan', '范']],
+      '范县于贞观八年改属。府州总条与雷泽县条的廪城省废年次有异，两说下 639 年均已省。州级点位继续核查。', '河南道'],
+    ['si-dong', '泗州', 'henanRegister', '宿预', [['suyu', '宿预'], ['xucheng', '徐城'], ['xiapi', '下邳'], ['lianshui', '涟水'], ['hong', '虹']],
+      '从贞观八年虹县来属后的记法。开元二十三年方移治临淮。', '河南道'],
+    ['hai-henan', '海州', 'henanRegister', '朐山', [['qushan', '朐山'], ['donghai', '东海'], ['muyang', '沐阳'], ['huairen', '怀仁']],
+      '唐初东海县治郁州。沐阳在总章年间才转隶泗州。', '河南道'],
+    ['yan-henan', '兖州', 'henanRegister', '瑕丘', [
+      ['xiaqiu', '瑕丘'], ['rencheng', '任城'], ['pinglu', '平陆'], ['gongqiu', '龚丘'], ['qufu', '曲阜'], ['zou', '邹'],
+      ['sishui', '泗水'], ['bocheng', '博城']
+    ], '曲阜已复置，博城尚未改称乾封。贞观十四年始置兖州都督府。', '河南道'],
+    ['xu-peng', '徐州', 'henanRegister', '彭城', [['pengcheng', '彭城'], ['xiao', '萧'], ['pei', '沛'], ['feng', '丰'], ['teng', '滕'], ['fuli', '符离']],
+      '贞观元年诸阳入符离，贞观十七年谯州撤并后蕲县才来属。', '河南道'],
+    ['yi-henan', '沂州', 'henanRegister', '临沂', [['linyi', '临沂'], ['fei', '费'], ['cheng', '承'], ['xintai', '新泰'], ['yishui', '沂水']],
+      '贞观初承县来属，八年增新泰、沂水。都督府与营令异文待核。', '河南道'],
+    ['mi-henan', '密州', 'henanRegister', '诸城', [['zhucheng', '诸城'], ['anqiu', '安丘'], ['gaomi', '高密'], ['ju', '莒']],
+      '贞观八年莒州废，莒县转隶。安丘尚未改称辅唐。', '河南道'],
+    ['qi-henan', '齐州', 'henanRegister', '历城', [
+      ['licheng', '历城'], ['shancha', '山茌'], ['zhue', '祝阿'], ['linyi', '临邑'], ['pingling', '平陵'],
+      ['linji', '临济'], ['tingshan', '亭山'], ['zhangqiu', '章丘']
+    ], '贞观元年废源阳及谭州。贞观十七年前长清仍属济州。', '河南道'],
+    ['qing-henan', '青州', 'henanRegister', '益都', [
+      ['yidu', '益都'], ['linqu', '临朐'], ['linzi', '临淄'], ['beihai', '北海'], ['qiancheng', '千乘'],
+      ['shouguang', '寿光'], ['bochang', '博昌']
+    ], '贞观元年已罢青州都督府，此处按武德末改隶后县名。', '河南道'],
+    ['zi-henan', '淄州', 'henanRegister', '淄川', [['zichuan', '淄川'], ['changshan', '长山'], ['gaoyuan', '高苑'], ['putai', '蒲台'], ['zouping', '邹平']],
+      '淄州武德末所省的莱芜尚未重置，蒲台在贞观十七年棣州复置时转隶。', '河南道'],
+    ['lai-henan', '莱州', 'henanRegister', '掖', [
+      ['ye', '掖'], ['jiaoshui', '胶水'], ['jimo', '即墨'], ['changyang', '昌阳'], ['wendeng', '文登'], ['huang', '黄']
+    ], '文登、黄县已来属。如意元年新设的登州尚未出现。', '河南道'],
+    ['yin-henan', '颍州', 'henanRegister', '汝阴', [['ruyin', '汝阴'], ['yingshang', '颍上'], ['xiacai', '下蔡'], ['qinqiu', '寝丘']],
+      '信州于武德六年改颍州。下蔡已来属，寝丘在神龙年间才改沈丘。', '河南道'],
+    ['qiao-henan', '谯州', 'henanRegister', '临涣', [['linhuan', '临涣'], ['yongcheng', '永城'], ['shansang', '山桑'], ['qi', '蕲']],
+      '谯州与亳州所领谯县分记。十七年才废谯州，三县入亳，蕲入徐。县治銍城与州治确切范围待考。', '河南道'],
+    ['tang-biyang', '唐州', 'tangzhouRegister', '比阳', [
+      ['biyang', '比阳'], ['ciqiu', '慈丘'], ['pingshi', '平氏'], ['tongbai', '桐柏'], ['huyang', '湖阳'], ['fangcheng', '方城']
+    ], '州条记贞观三年已省显冈，九年显州改名唐州。比阳县条有更名年次异文。至德后才割属山南东道。', '河南道'],
     ['yi-guan', '宜州', 'yizhouGuan', '华原', [['huayuan', '华原'], ['yijun', '宜君'], ['tongguan', '同官'], ['tumen', '土门']],
       '贞观十三年仍有宜州。十七年省州及土门，华原、同官始入雍州。宜君改隶和重置有异文。', '关内道'],
     ['guang-ling', '广州', 'guangzhou', '南海', [
@@ -615,6 +675,24 @@ const TangScenarios23 = (() => {
   ];
 
   const prefectureSeats639 = [
+    ['zheng-henan', [113.64131, 34.75808], '管城参考点取今郑州古城一带。', 'tgaz639'],
+    ['ru-henan', [112.83702, 34.16176], '梁县参考点取今汝州市区一带。', 'tgaz639'],
+    ['xu-xuchang', [113.81975, 34.03139], '长社参考点取今许昌旧城一带。', 'tgaz639'],
+    ['bian-henan', 22, '浚仪参考点取今开封旧城一带。'],
+    ['chen-henan', [114.88245, 33.73398], '宛丘参考点取今淮阳古城一带。', 'tgaz639'],
+    ['song-henan', [115.64607, 34.44766], '宋城参考点取今商丘古城一带。', 'tgaz639'],
+    ['cao-henan', [115.56662, 35.07399], '济阴参考点取今菏泽西南一带。', 'tgaz639'],
+    ['si-dong', 23, '宿预大概位于今宿迁一带。河道变迁，早期州治确址待考。'],
+    ['hai-henan', [119.12601, 34.58221], '朐山参考点取今连云港海州古城一带。', 'tgaz639'],
+    ['yan-henan', [116.82370, 35.55670], '瑕丘参考点取今兖州古城一带。', 'tgaz639'],
+    ['xu-peng', [117.18768, 34.26963], '彭城参考点取今徐州古城一带。', 'tgaz639'],
+    ['yi-henan', [118.34095, 35.07156], '临沂参考点取今临沂旧城一带。', 'tgaz639'],
+    ['mi-henan', [119.40398, 35.99336], '诸城参考点取今诸城旧城一带。', 'tgaz639'],
+    ['qi-henan', 5, '历城参考点沿用今济南旧城一带。'],
+    ['qing-henan', [118.47236, 36.68287], '益都参考点取今青州古城一带。', 'tgaz639'],
+    ['zi-henan', [118.01110, 36.69828], '淄川参考点取今淄川旧城一带。', 'tgaz639'],
+    ['lai-henan', [119.93800, 37.17543], '掖县参考点取今莱州旧城一带。', 'tgaz639'],
+    ['yin-henan', [115.80901, 32.90306], '汝阴参考点取今阜阳颍州一带。', 'tgaz639'],
     ['guang-ling', 10, '治南海，参考点取今广州古城一带。'],
     ['jiao-ling', [105.850, 21.034], '取今河内一带参考点。', 'jiaozhouSite'],
     ['ai-ling', [105.813, 19.852], '取今清化一带参考点。', 'aizhouSite'],
@@ -647,6 +725,9 @@ const TangScenarios23 = (() => {
   ];
 
   const governorates639 = [
+    ['xu-xuchang-office', '许州都督府', 'xu-xuchang', 'henanRegister', null, ['xu-xuchang', 'tang-biyang', 'chen-henan', 'yin-henan']],
+    ['xu-peng-office', '徐州都督府', 'xu-peng', 'henanRegister', null, ['xu-peng', 'si-dong', 'qiao-henan']],
+    ['qi-henan-office', '齐州都督府', 'qi-henan', 'henanRegister', null, ['qi-henan', 'qing-henan', 'zi-henan', 'lai-henan', 'mi-henan']],
     ['guang-ling-office', '广州都督府', 'guang-ling', 'guangzhou', null,
       ['guang-ling', 'shao-ling', 'xun-ling', 'gang-ling', 'duan-ling', 'kang-ling', 'lei-ling', 'dan']],
     ['jiao-ling-office', '交州都督府', 'jiao-ling', 'jiaozhou', null, ['jiao-ling', 'feng-ling-south', 'ai-ling', 'huan-ling']],
@@ -690,7 +771,7 @@ const TangScenarios23 = (() => {
 
   function seatForPlace(place, scenarioId) {
     if (place === 1) return 'yong';
-    if (place === 10 && scenarioId !== 'tang-639') return undefined;
+    if ([5, 10, 22, 23].includes(place) && scenarioId !== 'tang-639') return undefined;
     if (place === 30 && scenarioId === 'tang-639') return 'jiao-ling';
     return regionalSites.find(([, index]) => index === place)?.[0]
       ?? prefectureSeats639.find(([, index]) => index === place)?.[0];
@@ -703,7 +784,8 @@ const TangScenarios23 = (() => {
 
   const correctedLandmarks639 = {
     阆州: 'long-lang', 绵州: 'mian-shu', 邛州: 'qiong-shu', 眉州: 'mei-shu', 泸州: 'lu-shu',
-    巴州: 'ba-han', 金州: 'jin-han', 渝州: 'yu-ba', 岳州: 'yue-chu', 鄂州: 'e-chu', 澧州: 'li-chu'
+    巴州: 'ba-han', 金州: 'jin-han', 渝州: 'yu-ba', 岳州: 'yue-chu', 鄂州: 'e-chu', 澧州: 'li-chu',
+    徐州: 'xu-peng', 海州: 'hai-henan', 兖州: 'yan-henan', 青州: 'qing-henan', 密州: 'mi-henan'
   };
 
   function hostCountyName(key) {

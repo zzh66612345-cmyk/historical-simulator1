@@ -20,6 +20,9 @@ TABLE = re.compile(rb"INSERT INTO `(mv_pn_srch|part_of|placename)` VALUES ")
 UNESCAPE = re.compile(rb"\\(.)")
 TABLE_WIDTHS = {b'mv_pn_srch': 16, b'part_of': 5, b'placename': 20}
 COORDINATE_SOURCES = {'FROM_AC', 'FROM_FD'}
+# The two Tang histories establish that Wendeng belonged to Lai in 639.
+# TGAZ's dated point has no parent link for that year.
+COUNTIES_WITH_INDEPENDENT_PARENT = {'wendeng-lai-henan': ('lai-henan', 'hvd_85428')}
 
 
 def unescape(match):
@@ -140,6 +143,15 @@ def match_catalog(world, places, placements, prefectures, counties):
             matches = by_name[row['name']]
             if key not in seats and not row.get('seatAt') and len(matches) == 1:
                 located[key] = matches[0]
+    for key, (parent, reference) in COUNTIES_WITH_INDEPENDENT_PARENT.items():
+        row = districts[key]
+        matches = [point for ident, (ref, name, level, kind, point) in places.items()
+                   if ref == reference and name == row['name'] and level == '县' and kind == 'POINT'
+                   and point and ident in placements]
+        if len(matches) != 1 or row['parent'] != parent or row.get('localCommunity') or key in seats:
+            raise ValueError(f'The cited county reference no longer matches {key}')
+        located[key] = (reference, *matches[0])
+
     locations = Counter((lon, lat) for _, lon, lat in located.values())
     return sorted([key, ref, lon, lat] for key, (ref, lon, lat) in located.items() if locations[lon, lat] == 1)
 

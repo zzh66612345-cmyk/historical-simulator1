@@ -228,6 +228,7 @@ draw = function () {
       id === 1 ? 'capital211' : [15, 28].includes(id) ? 'gate211' : site.simulated ? 'prefecture211' : 'minor211');
   });
   Frontiers211.seats.forEach(([name, seat, lon, lat], i) => {
+    if (!legacyBoundaries && name === '登州') return;
     const key = TangScenarios23.seatForFrontier(name, S.scenario?.id);
     const historical = S.scenario?.id === 'tang-639' ? S.world23.seats[key] : null;
     const point = historical ? projectPair211([historical.lon, historical.lat]) : TangHistory.project({lon, lat});

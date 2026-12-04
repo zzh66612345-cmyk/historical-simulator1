@@ -308,6 +308,27 @@ test('the Yan prefecture reform follows approval and current control without rem
   assert.ok(World.valid(state.world23, id));
 });
 
+test('the 639 Henan register records early names and keeps the later coastal prefecture out of the opening', () => {
+  const world = World.create('tang-639');
+  const {districts, seats} = world;
+  assert.deepEqual(districts['xu-xuchang-office'].commandedDistricts,
+    ['xu-xuchang', 'tang-biyang', 'chen-henan', 'yin-henan']);
+  assert.equal(districts['tang-biyang'].area, '河南道');
+  assert.equal(districts['xianggang-tang-biyang'], undefined);
+  assert.deepEqual(districts['qi-henan-office'].commandedDistricts,
+    ['qi-henan', 'qing-henan', 'zi-henan', 'lai-henan', 'mi-henan']);
+  assert.equal(districts['zhongmu-bian-henan'].parent, 'bian-henan');
+  assert.equal(districts['kaifeng-bian-henan'], undefined);
+  assert.equal(districts['wendeng-lai-henan'].parent, 'lai-henan');
+  assert.equal(seats['wendeng-lai-henan'].gazetteerRef, 'hvd_85428');
+  assert.ok(seats['wendeng-lai-henan'].geographyId);
+  assert.equal(districts['yan-henan-office'], undefined);
+  assert.equal(Scenarios.seatForPlace(5, 'tang-639'), 'qi-henan');
+  assert.equal(Scenarios.seatForPlace(5, 'tang-626'), undefined);
+  assert.equal(World.create('tang-626').districts['wendeng-lai-henan'], undefined);
+  assert.ok(World.valid(world, 'tang-639'));
+});
+
 test('a shared edge establishes adjacency while a common corner does not', () => {
   const {neighbors} = World.topology([
     ['left', [[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]]],
