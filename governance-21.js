@@ -8,6 +8,7 @@ const upgradeLegacy = upgrade;
 upgrade = function () {
   upgradeLegacy();
   govt.initialize(S);
+  TangWorld23.init(S);
   for (const official of S.people) {
     if (!official.office21.ranked) {
       official.office21.grade = Math.max(1, officialRanks.find(([pattern]) => pattern.test(official.job))?.[1] ?? 9);
@@ -69,6 +70,42 @@ people = function () {
   $('panel').classList.add('officers21');
 };
 
+const openingPalace = palace;
+const openingClan = clan;
+palace = function () {
+  if (S.scenario.id === 'tang-639') return showRoyalHousehold23(true);
+  openingPalace();
+};
+clan = function () {
+  if (S.scenario.id === 'tang-639') return showRoyalHousehold23(false);
+  openingClan();
+};
+
+function showRoyalHousehold23(consorts) {
+  const members = S.people.map((member, id) => ({member, id, family: TangScenarios23.family639[member.name]}))
+    .filter(({member, family}) => family ? Boolean(family.consort) === consorts : !consorts && member.generated && member.group === '皇室');
+  const listed = alive => members.filter(({member}) => member.alive === alive).map(({member, id, family}) => [
+    '<button onclick="showRoyalMember23(' + id + ')">' + esc(member.name) + '</button>',
+    esc(alive ? member.job : '已故') + ' · ' + esc(family?.relationship ?? '本局出生')
+  ]);
+  const living = listed(true), deceased = listed(false);
+  panel(consorts ? '后宫' : '皇室宗亲', '<h3>在世</h3>' + (living.length ? table(living) : '<p>暂无已录在世人物。</p>')
+    + (deceased.length ? '<h3>已故档案</h3>' + table(deceased) : ''));
+}
+
+function showRoyalMember23(id) {
+  const member = S.people[id];
+  if (!member || member.group !== '皇室') return;
+  const family = TangScenarios23.family639[member.name];
+  const source = family && TangScenarios23.sources[family.source];
+  panel(member.name, table([
+    [family ? '与李世民的关系' : '来源', esc(family?.relationship ?? '本局出生')],
+    ['生年', member.born ? String(member.born) + '年' : '待考'],
+    ['本局身份', esc(member.alive ? member.job : '已故')],
+    ...(member.alive ? [['健康', fmt(member.health) + ' / 100']] : [])
+  ]) + (source ? atlasSourceLink23(source) : ''));
+}
+
 court = function () {
   const active = S.people.map((person, i) => ({person, i})).filter(({person}) =>
     person.alive && person.name !== S.ruler && person.group !== '皇室' && !/未任命|罢免|在野/.test(person.job));
@@ -110,7 +147,7 @@ function regionOptions21() {
   return S.regions.map((region, i) => '<option value="' + i + '">' + esc(region.name + ' · ' + region.city) + '</option>').join('');
 }
 function factionOptions21() {
-  return S.foreign.map((nation, i) => '<option value="' + i + '">' + esc(nation.name) + '</option>').join('');
+  return S.foreign.map((nation, i) => nation.active === false ? '' : '<option value="' + i + '">' + esc(nation.name) + '</option>').join('');
 }
 
 function audience21(i) {
@@ -287,15 +324,27 @@ region = function (i) {
 
 const originalNation21 = nation;
 nation = function (i) {
-  if (moved) return;
+  if (moved || !S.foreign[i] || S.foreign[i].active === false) return;
   originalNation21(i);
   const state = S.foreign[i];
   const local = state.realm21;
   const wars = S.sim21.wars.filter(war => war.a === i || war.b === i).length;
-  $('panel').insertAdjacentHTML('beforeend', '<h3>独立势力动态</h3>' + table([
+  const autonomous = S.history22.frontiers[i] === '羁縻';
+  $('panel').insertAdjacentHTML('beforeend', '<h3>' + (autonomous ? '漠南诸部' : '独立势力动态') + '</h3>' + table([
+    ...(autonomous ? [['对唐政治关系', '羁縻 · 部落自治'], ['活动范围', '界线待考，地图标示关系位置']] : []),
     ['内部稳定、议政', fmt(local.stability) + ' / ' + fmt(local.council)], ['政务方向', esc(local.policy)],
     ['人口、库藏', fmt(state.population) + ' / ' + fmt(local.treasury) + ' 贯'], ['贸易、战事', fmt(local.trade) + ' / ' + wars]
   ]));
+  if (S.scenario.id !== 'tang-639') return;
+  const source = TangScenarios23.sources[state.source];
+  if (source) $('panel').insertAdjacentHTML('beforeend',
+    (state.confidence ? '<p class="muted">' + esc(state.confidence) + '</p>' : '') + atlasSourceLink23(source));
+  const owner = Object.keys(S.world23.nations).find(id => S.world23.nations[id].active && S.world23.nations[id].name === state.name);
+  if (!owner) return;
+  const places = Object.entries(S.world23.seats).filter(([, seat]) => seat.sovereign === owner);
+  if (!places.length) return;
+  $('panel').insertAdjacentHTML('beforeend', '<h3>已录城址与治所</h3><div class="atlas-seats23">'
+    + places.map(([id, seat]) => atlasRecordButton23(id, seat.name)).join('') + '</div>');
 };
 
 const oldArmy21 = army;

@@ -4,9 +4,10 @@ const worldWidth211 = 950;
 const worldHeight211 = 530;
 const layerControls211 = [
   ['realms', '势力疆域'], ['districts', '行政区域'], ['resources', '资源分布'],
-  ['armies', '军队部署'], ['disaster', '受灾范围']
+  ['armies', '军队部署'], ['geography', '自然地理'], ['terrain', '地形地貌'], ['disaster', '受灾范围']
 ];
-const defaultLayers211 = {realms: true, districts: true, resources: false, armies: true, disaster: false};
+const defaultLayers211 = {realms: true, districts: true, resources: false, armies: true,
+  geography: false, terrain: true, disaster: false};
 const atlasRoot211 = 'assets/atlas-211/';
 const sitePoints211 = TangHistory.places.map(TangHistory.project);
 const terrainLabels211 = [
@@ -82,8 +83,9 @@ const mapArt211 = `<defs>
   <path d="M10 17Q12 14 14 17V22H10Z" fill="#493324"/>
  </symbol>
  </defs>
- <image href="${atlasRoot211}asia.webp" width="950" height="530" preserveAspectRatio="none"/>
+ <image id="relief-background23" href="${atlasRoot211}asia.webp" width="950" height="530" preserveAspectRatio="none"/>
  <g id="relief-tiles211" pointer-events="none"></g>
+ <g id="geography23"></g>
  <g id="atlas-overlays211"></g>`;
 world211.innerHTML = mapArt211;
 
@@ -159,31 +161,41 @@ function overlay211(key, markup) {
 
 draw = function () {
   if (!S?.sim21) return;
+  const legacyBoundaries = S.scenario.id === 'tang-626';
+  $('mini-frontier211').style.display = legacyBoundaries ? '' : 'none';
   const foreignFills = [];
   const enclaves = [];
   const foreignLabels = [];
   for (const [i, spec] of realms211) {
     if (!S.foreign[i]) continue;
     const major = [0, 1, 2, 3, 8].includes(i);
-    const sovereignty = S.history22.frontiers[i];
-    if (i === 8 && sovereignty !== '自立') {
+    const status = S.history22.frontiers[i];
+    if (i === 8 && status !== '自立') {
       foreignLabels.push(mapLabel211('薛延陀诸部', spec.point, 'distant-name211', 70, 1.2));
       continue;
     }
-    if (sovereignty && i !== 8) {
-      enclaves.push('<path class="tang-realm211" d="' + spec.path + '"/>');
-      foreignLabels.push(mapLabel211(sovereignty === '唐' ? '唐 · 朔方' : '唐 · 漠南羁縻', spec.point,
-        'realm-name211', 89, 1));
+    if (status === '唐') {
+      if (legacyBoundaries) {
+        const site = Object.hasOwn(S.world23.seats, 'xia') ? 'xia' : 'liang';
+        foreignLabels.push(mapLabel211('唐 · 朔方', spec.point, 'realm-name211', 89, 1,
+          'role="button" onclick="openSeat23(\'' + site + '\')"'));
+      }
       continue;
     }
-    (i === 7 ? enclaves : foreignFills).push('<path class="foreign-realm211" style="--realm-fill:' + spec.fill +
-      '" d="' + spec.path + '" onclick="nation(' + i + ')"/>');
+    if (S.foreign[i].active === false) continue;
+    if (status === '羁縻') {
+      foreignLabels.push(mapLabel211('漠南诸部 · 羁縻', spec.point, 'frontier-relation211 realm-name211', 89, 1,
+        'role="button" data-frontier-relation="autonomous" onclick="nation(' + i + ')"'));
+      continue;
+    }
+    if (legacyBoundaries) (i === 7 ? enclaves : foreignFills).push('<path class="foreign-realm211" style="--realm-fill:' + spec.fill +
+      '" d="' + spec.path + '" data-realm="' + i + '" onclick="nation(' + i + ')"/>');
     foreignLabels.push(mapLabel211(S.foreign[i].name, spec.point, 'realm-name211' + (major ? ' major-realm211' : ''),
-      major ? 91 - i * .35 : 84 - i * .3, i >= 12 ? 2.05 : 1));
+      major ? 91 - i * .35 : 84 - i * .3, i >= 12 ? 2.05 : 1, 'onclick="nation(' + i + ')"'));
   }
   for (let i = 0; i < S.foreign.length; i++) {
-    if (!realms211.has(i) && atlas.points[i + S.regions.length]) foreignLabels.push(
-      mapLabel211(S.foreign[i].name, atlas.points[i + S.regions.length], 'distant-name211', 50, 1.0));
+    if (S.foreign[i].active !== false && !realms211.has(i) && atlas.points[i + S.regions.length]) foreignLabels.push(
+      mapLabel211(S.foreign[i].name, atlas.points[i + S.regions.length], 'distant-name211', 50, 1.0, 'onclick="nation(' + i + ')"'));
   }
 
   const districts = [];
@@ -207,20 +219,32 @@ draw = function () {
       ' onclick="selectRegion211(' + i + ')"><title>' + esc(region.name + ' · ' + region.disaster) + '</title></path>');
   }
 
-  const seats = TangHistory.places.map((site, id) => landmark211(site, id, sitePoints211[id],
-    site.simulated ? 'selectRegion211(' + id + ')' : 'siteInfo21(' + id + ')',
-    id === 1 ? 'capital211' : [15, 28].includes(id) ? 'gate211' : site.simulated ? 'prefecture211' : 'minor211'));
-  Frontiers211.seats.forEach(([name, seat, lon, lat], i) => seats.push(landmark211({name, seat},
-    i + sitePoints211.length, TangHistory.project({lon, lat}), 'seatInfo211(' + i + ')', 'minor211')));
+  const seats = TangHistory.places.map((site, id) => {
+    const key = TangScenarios23.seatForPlace(id, S.scenario.id);
+    const historical = !legacyBoundaries && !site.simulated && S.world23.seats[key];
+    const point = historical ? projectPair211([historical.lon, historical.lat]) : sitePoints211[id];
+    const label = historical ? {...site, name: atlasName23(key, historical), seat: TangScenarios23.hostCountyName(key) ?? site.seat} : site;
+    return landmark211(label, id, point, site.simulated ? 'selectRegion211(' + id + ')' : 'siteInfo21(' + id + ')',
+      id === 1 ? 'capital211' : [15, 28].includes(id) ? 'gate211' : site.simulated ? 'prefecture211' : 'minor211');
+  });
+  Frontiers211.seats.forEach(([name, seat, lon, lat], i) => {
+    if (!legacyBoundaries && name === '登州') return;
+    const key = TangScenarios23.seatForFrontier(name, S.scenario?.id);
+    const historical = S.scenario?.id === 'tang-639' ? S.world23.seats[key] : null;
+    const point = historical ? projectPair211([historical.lon, historical.lat]) : TangHistory.project({lon, lat});
+    const label = historical ? {name: historical.name, seat: TangScenarios23.hostCountyName(key) ?? seat} : {name, seat};
+    seats.push(landmark211(label, i + sitePoints211.length, point, 'seatInfo211(' + i + ')', 'minor211'));
+  });
   const physicalLabels = terrainLabels211.map(([name, lon, lat, type]) => mapLabel211(name,
     TangHistory.project({lon, lat}), type + '-name211', type === 'sea' ? 40 : 30, type === 'sea' ? .8 : 2.2));
 
   $('atlas-overlays211').innerHTML = overlay211('realms',
-    '<g clip-path="url(#physical-land211)"><path class="tang-realm211" d="' + tangPath211 + '"/>' +
+    '<g clip-path="url(#physical-land211)">' + (legacyBoundaries
+      ? '<path class="tang-realm211" d="' + tangPath211 + '"/>' : '') +
     '<g clip-path="url(#outside-tang211)">' + foreignFills.join('') + '</g>' + enclaves.join('') +
     occupation.join('') + '</g>' +
     mapLabel211('大唐', projectPair211(Frontiers211.tangLabel), 'tang-name211', 100, .75) + foreignLabels.join('')) +
-    overlay211('districts', '<g clip-path="url(#physical-land211)">' + districts.join('') + '</g>') +
+    overlay211('districts', '<g clip-path="url(#physical-land211)">' + districts.join('') + '</g>' + historicalMarks23()) +
     overlay211('resources', resourceFigures211()) +
     overlay211('disaster', '<g clip-path="url(#physical-land211)">' + hazard.join('') + '</g>') +
     overlay211('armies', armyFigures211()) + '<g class="terrain-names211">' + physicalLabels.join('') +
@@ -259,7 +283,7 @@ function syncTiles211(visible) {
   const rowHeight = tileSize * worldHeight211 / pixelHeight;
   const cols = Math.ceil(pixelWidth / tileSize);
   const rows = Math.ceil(pixelHeight / tileSize);
-  const bounds = scale >= 1.85 && preferences.detail !== 'low'
+  const bounds = scale >= 1.85 && layerState211.terrain && preferences.detail !== 'low'
     ? [clamp(Math.floor(visible.left / colWidth), 0, cols - 1), clamp(Math.floor(visible.top / rowHeight), 0, rows - 1),
       clamp(Math.floor(visible.right / colWidth), 0, cols - 1), clamp(Math.floor(visible.bottom / rowHeight), 0, rows - 1)]
     : null;
@@ -402,6 +426,7 @@ transform = function () {
     if (gesture) return;
     const visible = visibleRect211(position);
     syncMinimap211(visible);
+    updateGeography23();
     syncTiles211(visible);
     arrangeMapLabels211(position);
   });
@@ -474,8 +499,9 @@ $('layers211').addEventListener('change', event => {
   const input = event.target;
   if (!Object.hasOwn(defaultLayers211, input.value)) return;
   layerState211[input.value] = input.checked;
-  const group = world211.querySelector('[data-atlas-layer="' + input.value + '"]');
-  if (group) group.style.display = input.checked ? '' : 'none';
+  for (const group of world211.querySelectorAll('[data-atlas-layer="' + input.value + '"]')) {
+    group.style.display = input.checked ? '' : 'none';
+  }
   transform();
   saveView21();
 });
@@ -500,6 +526,9 @@ const nativeMapContacts211 = new Set();
 
 if (nativeMap211) {
   const overlays = [...mapSurface211.parentElement.children].filter(element => element !== mapSurface211);
+  const warringSurface = $('warring-surface');
+  const warringOverlays = warringSurface ? [...warringSurface.parentElement.children].filter(
+    element => element !== warringSurface) : [];
   let scheduled = false;
   let sent;
   const dialogObservers = new WeakSet();
@@ -508,6 +537,12 @@ if (nativeMap211) {
   for (const element of [mapSurface211, ...overlays]) resize.observe(element);
   for (const element of [$('game'), mapSurface211, ...overlays]) {
     layout.observe(element, {attributes: true, attributeFilter: ['hidden', 'inert', 'class', 'style']});
+  }
+  if (warringSurface) {
+    for (const element of [warringSurface, ...warringOverlays]) resize.observe(element);
+    for (const element of [$('warring-screen'), ...warringOverlays]) {
+      layout.observe(element, {attributes: true, attributeFilter: ['hidden', 'inert', 'class', 'style']});
+    }
   }
   layout.observe(document.body, {childList: true});
   window.addEventListener('resize', scheduleMapTouchRegions);
@@ -530,8 +565,9 @@ if (nativeMap211) {
         return [rect.left / innerWidth, rect.top / innerHeight,
           rect.right / innerWidth, rect.bottom / innerHeight].map(value => clamp(value, 0, 1));
       };
-      const map = bounds(mapSurface211);
-      const regions = map && !dialogs.some(dialog => dialog.open) ? [map, ...overlays
+      const warringMap = warringSurface && bounds(warringSurface);
+      const map = warringMap || bounds(mapSurface211);
+      const regions = map && !dialogs.some(dialog => dialog.open) ? [map, ...(warringMap ? warringOverlays : overlays)
         .filter(element => !element.hidden && !element.inert && getComputedStyle(element).pointerEvents !== 'none')
         .map(bounds).filter(Boolean)] : [];
       const json = JSON.stringify(regions);
@@ -623,6 +659,7 @@ function endMapTouch211(end, time = performance.now()) {
 // Android forwards MotionEvents before Chromium can take over part of a gesture.
 // Hit-test the initial contact in the DOM to leave sidebars and dialogs interactive.
 if (nativeMap211) window.receiveNativeMapTouch = (action, id, time, width, height, rawPoints) => {
+  if (typeof WarringMapView !== 'undefined' && WarringMapView.receiveNativeTouch(action, id, time, width, height, rawPoints)) return;
   const down = action === 0;
   const joined = action === 5;
   const lifted = action === 1 || action === 6;
@@ -755,18 +792,30 @@ document.fonts?.ready.then(transform);
 
 function siteInfo21(i) {
   if (moved) return;
+  const historicalKey = TangScenarios23.seatForPlace(i, S.scenario.id);
+  if (S.scenario.id === 'tang-639' && S.world23.seats[historicalKey]) {
+    openSeat23(historicalKey);
+    return;
+  }
   const site = TangHistory.places[i];
   panel(site.name, table([['州治或节点', esc(site.seat)], ['地理', esc(site.terrain)],
     ['经纬度参考', site.lon + '，' + site.lat]]) + '<p class="muted">' + esc(TangHistory.siteNotes[i] ||
-    '地名见史籍，点位取今地换算。疆域为推定。') + '</p><button onclick="showSources21()">查看史料</button>');
+    '地名见史籍，点位取今地换算。疆域为推定。') + '</p><button onclick="showSources21()">查看史料</button>' +
+    historicalDivisionLink23(i));
 }
 
 function seatInfo211(i) {
   if (moved) return;
   const [name, seat, lon, lat, source, region] = Frontiers211.seats[i];
+  const historicalKey = TangScenarios23.seatForFrontier(name, S.scenario?.id);
+  if (S.scenario?.id === 'tang-639' && S.world23.districts[historicalKey]) {
+    openSeat23(historicalKey);
+    return;
+  }
   const [title, url] = TangHistory.sources[source];
   panel(name + ' · ' + seat, table([['朝代', '唐'], ['治所近似坐标', lon + '，' + lat],
     ['模拟管辖区', esc(S.regions[region].name)]]) + '<p class="muted">州治沿革据地理志。精确界线与具体改名日仍待考。</p>' +
     '<p><a data-history-reference21 href="' + url + '" target="_blank" rel="noopener noreferrer">' + esc(title) +
-    '</a></p><button onclick="selectRegion211(' + region + ')">定位模拟辖区</button>');
+    '</a></p><button onclick="selectRegion211(' + region + ')">定位模拟辖区</button>' +
+    divisionRecordLink23(TangScenarios23.seatForFrontier(name)));
 }

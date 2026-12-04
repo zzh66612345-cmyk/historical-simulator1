@@ -4,6 +4,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const history = require('../historical-626.js');
 const sim = require('../simulation-21.js');
+const manifest = require('../scenarios-23.js');
+const world = require('../world-23.js');
 
 function scenario(date = '0626-09-04') {
   const state = {
@@ -48,6 +50,131 @@ test('civil calendar enables day, ten-day, month, quarter, half-year and year', 
   assert.equal(sim.targetDate('0626-09-04', '12'), '0627-09-04');
 });
 
+test('Shuofang submission builds Xia from the recorded seat and follows alternate county changes', () => {
+  const state = scenario('0628-06-30');
+  world.init(state);
+  const point = state.world23.seats.liang;
+  for (const record of sim.history.records) {
+    if (record.id !== 'shuofang') state.history22.statuses[record.id] = {status: '测试排除'};
+  }
+  state.wars = [7];
+  sim.advance(state, 'day');
+  const agenda = state.events.findIndex(event => event.decision === 'shuofang');
+  assert.ok(agenda >= 0);
+  const refused = structuredClone(state);
+  assert.ok(sim.resolve(refused, agenda, false));
+  assert.equal(refused.world23.nations.liang.active, true);
+  assert.equal(refused.world23.districts.xia, undefined);
+
+  assert.ok(sim.resolve(state, agenda, true));
+  const {nations, seats, districts} = state.world23;
+  assert.equal(seats.liang, undefined);
+  assert.equal(nations.liang.active, false);
+  assert.equal(nations.liang.capital, 'xia');
+  assert.equal(state.foreign[7].active, false);
+  assert.deepEqual(state.wars, []);
+  assert.deepEqual([seats.xia.lon, seats.xia.lat, seats.xia.geographyId], [point.lon, point.lat, point.geographyId]);
+  assert.deepEqual([seats.xia.sovereign, seats.xia.military, seats.xia.jurisdiction], ['tang', 'tang', 'xia']);
+  assert.equal(districts.xia.administrator, 'tang');
+  assert.deepEqual(districts['xia-governorate'].commandedDistricts, ['xia', 'sui-north', 'yin-north']);
+  assert.equal(districts['sui-governorate'], undefined);
+  assert.equal(districts['south-xia'], undefined);
+  assert.equal(districts['ningshuo-xia'], undefined);
+  assert.equal(districts['funing-yin'].parent, 'sui-north');
+  assert.equal(districts['kaiguang-yin'].parent, 'sui-north');
+
+  state.date = '0631-06-01';
+  assert.ok(sim.history.action(state, 'ningshuo-restore', true));
+  assert.equal(state.world23.districts['ningshuo-xia'].parent, 'xia');
+  state.date = '0634-09-01';
+  assert.ok(sim.history.action(state, 'yin-reform', true));
+  assert.equal(state.world23.districts['funing-yin'].parent, 'yin-north');
+  assert.equal(state.world23.districts['kaiguang-yin'].parent, 'zhe-north');
+  state.date = '0639-07-01';
+  assert.ok(sim.history.action(state, 'zhe-reform', true));
+  assert.equal(state.world23.districts['zhe-north'], undefined);
+  assert.equal(state.world23.districts['kaiguang-yin'].parent, 'yin-north');
+  assert.ok(world.valid(JSON.parse(JSON.stringify(state.world23)), 'tang-626'));
+});
+
+test('Shuofang approval is atomic under occupation and still works from an earlier data snapshot', () => {
+  const state = scenario('0628-07-01');
+  const record = sim.history.records.find(record => record.id === 'shuofang');
+  state.events = [{decision: record.id, title: record.title, done: false}];
+  assert.ok(world.apply(state, {type: 'occupation', target: 'liang', nation: 'gao'}));
+  const before = JSON.stringify(state);
+  assert.equal(sim.history.evaluate(state, record), '待机');
+  assert.equal(sim.resolve(state, 0, true), false);
+  assert.equal(JSON.stringify(state), before);
+
+  const old = scenario('0628-07-01');
+  world.init(old);
+  old.scenario.dataVersion = 'tang-sources-2026-12-03.5';
+  assert.ok(manifest.valid(old));
+  const later = ['suizhou', 'xiazhou', 'ningshuo', 'lingzhou', 'lingzhouNew', 'yanzhou', 'yanzhouNew', 'huizhou'];
+  for (const group of [old.world23.districts, old.world23.seats]) {
+    for (const [key, row] of Object.entries(group)) {
+      if (later.includes(row.source)) delete group[key];
+    }
+  }
+  assert.ok(world.valid(old.world23, 'tang-626'));
+  assert.equal(sim.history.evaluate(old, record), '按期呈报');
+  old.events = [{decision: record.id, title: record.title, done: false}];
+  assert.ok(sim.resolve(old, 0, true));
+  assert.equal(old.world23.districts['yanfu-sui'].parent, 'sui-north');
+  assert.equal(old.world23.districts['kaiguang-yin'].parent, 'sui-north');
+  assert.equal(old.scenario.dataVersion, 'tang-sources-2026-12-03.5');
+
+  const changed = scenario('0628-07-01');
+  world.init(changed);
+  changed.scenario.dataVersion = 'tang-sources-2026-12-03.6';
+  changed.events = [{decision: record.id, title: record.title, done: false}];
+  assert.ok(world.apply(changed, {type: 'merge-district', target: 'sui-north', destination: 'yong'}));
+  assert.equal(sim.resolve(changed, 0, true), false);
+  assert.equal(changed.world23.districts['sui-north'], undefined);
+  assert.equal(changed.world23.nations.liang.active, true);
+});
+
+test('Yanzhou awaits Shuofang and transfers command without replacing civil records', () => {
+  const state = scenario('0627-11-01');
+  world.init(state);
+  const resolve = id => {
+    state.events = [{title: id, decision: id, done: false}];
+    return sim.resolve(state, 0, true);
+  };
+  assert.ok(resolve('yan-abolition'));
+  assert.equal(state.world23.districts['yan-ling'], undefined);
+  assert.equal(state.world23.districts['huile-ling'].parent, 'ling');
+
+  const petition = sim.history.records.find(row => row.id === 'yan-restore');
+  state.date = petition.date;
+  assert.equal(sim.history.evaluate(state, petition), '待机');
+  assert.equal(resolve(petition.id), false);
+  const alternative = structuredClone(state);
+  sim.history.action(alternative, 'shuofang', false);
+  assert.equal(sim.history.evaluate(alternative, petition), '本局分歧');
+  assert.ok(resolve('shuofang'));
+  state.date = '0628-08-02';
+  assert.equal(sim.history.evaluate(state, petition), '延期呈报');
+  assert.ok(resolve(petition.id));
+  assert.ok(state.world23.districts['xia-governorate'].commandedDistricts.includes('yan-ling'));
+  assert.equal(state.world23.districts['yan-ling'].seatAt, undefined);
+  const beforeTransfer = structuredClone(state.world23.districts['yan-ling']);
+  assert.equal(state.world23.districts['xingning-yan'].parent, 'yan-ling');
+
+  state.date = '0628-11-01';
+  const rival = structuredClone(state);
+  assert.ok(world.apply(rival, {type: 'appoint-administration', target: 'ling-governorate', nation: 'gao'}));
+  assert.equal(sim.history.action(rival, 'yan-transfer', true), false);
+  assert.ok(rival.world23.districts['xia-governorate'].commandedDistricts.includes('yan-ling'));
+  assert.ok(resolve('yan-transfer'));
+  assert.deepEqual(state.world23.districts['xia-governorate'].commandedDistricts, ['xia', 'sui-north', 'yin-north']);
+  assert.deepEqual(state.world23.districts['ling-governorate'].commandedDistricts, ['ling', 'yan-ling']);
+  assert.deepEqual(state.world23.districts['yan-ling'], beforeTransfer);
+  assert.equal(state.world23.districts['wuyuan-yan'].parent, 'yan-ling');
+  assert.ok(world.valid(JSON.parse(JSON.stringify(state.world23)), 'tang-626'));
+});
+
 test('urgent historical news stops a long advance and choices affect diplomacy', () => {
   const state = scenario();
   assert.deepEqual(sim.advance(state, '12'), {days: 4, interrupted: true});
@@ -60,6 +187,49 @@ test('urgent historical news stops a long advance and choices affect diplomacy',
   assert.ok(approved.foreign[0].relation > state.foreign[0].relation);
   assert.ok(state.wars.includes(0));
   assert.ok(!approved.wars.includes(0));
+});
+
+test('monthly battle outcomes change the linked seat without transferring sovereignty or its counties', () => {
+  const opening = scenario('0626-09-30');
+  world.init(opening);
+  opening.foreign[3].name = '高句丽';
+  opening.foreign[3].army = 180000;
+  opening.wars = [3];
+  for (const rule of sim.history.records) opening.history22.statuses[rule.id] = {status: '测试已裁'};
+
+  for (let seed = 1; seed <= 30; seed++) {
+    const state = structuredClone(opening);
+    state.sim21.seed = seed;
+    sim.advance(state, 'day');
+    if (state.regions[3].occupier !== '高句丽') continue;
+    assert.equal(state.world23.seats.you.military, 'goguryeo');
+    assert.equal(state.world23.seats.you.sovereign, 'tang');
+    assert.equal(state.world23.districts.you.administrator, 'tang');
+    assert.equal(state.world23.districts['ji-you'].parent, 'you');
+    const occupation = state.world23.log.find(entry => entry.type === 'occupation' && entry.target === 'you');
+    assert.equal(occupation?.date, state.date);
+    assert.ok(world.valid(state.world23, 'tang-626'));
+    assert.equal(sim.history.action(state, 'yan-liaoxi-abolition', true), false);
+    assert.ok(state.world23.districts['huaiyuan-yan']);
+
+    state.armies[3].size = 160000;
+    state.foreign[3].army = 10000;
+    state.events.forEach(event => { event.done = true; });
+    for (let recoverySeed = 1; recoverySeed <= 30; recoverySeed++) {
+      const trial = structuredClone(state);
+      trial.sim21.seed = recoverySeed;
+      trial.date = '0626-10-31';
+      sim.advance(trial, 'day');
+      if (trial.regions[3].occupier !== null) continue;
+      assert.equal(trial.world23.seats.you.military, 'tang');
+      assert.equal(trial.world23.seats.you.sovereign, 'tang');
+      assert.equal(trial.world23.districts['ji-you'].parent, 'you');
+      assert.ok(world.valid(trial.world23, 'tang-626'));
+      return;
+    }
+    assert.fail('the siege fixture never recovered Youzhou');
+  }
+  assert.fail('the siege fixture never occupied Youzhou');
 });
 
 test('march deducts provincial grain, advances actual positions and arrives at correct garrison', () => {

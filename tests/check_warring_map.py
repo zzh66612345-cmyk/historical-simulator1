@@ -1,0 +1,195 @@
+"""Landscape touch, map render, dynamic controls and save isolation in Chromium."""
+
+import os
+
+from playwright.sync_api import expect, sync_playwright
+
+from check_web import button, server
+
+
+def run(browser, url, native=False):
+    context = browser.new_context(viewport={"width": 920, "height": 410}, has_touch=True, is_mobile=True,
+                                  device_scale_factor=2, service_workers="block")
+    if native:
+        context.add_init_script("""window.NativeGame = {
+            supportsNativeMapTouch: () => true,
+            setMapTouchRegions: regions => { window.warringTouchRegions = JSON.parse(regions); }
+        };""")
+    page = context.new_page()
+    errors = []
+    page.on('pageerror', lambda error: errors.append(str(error)))
+    page.goto(url + '/index.html')
+    button(page, '开始游戏').click()
+    button(page, '战国 · 地图开发预览').click()
+    expect(page.locator('#warring-screen')).to_be_visible()
+    expect(page.locator('#warring-world .warring-land [data-cell]')).to_have_count(45)
+    expect(page.locator('#warring-legend span')).to_have_count(16)
+    if native:
+        page.wait_for_function('window.warringTouchRegions?.length === 2')
+    page.get_by_label('今河谷参考').check()
+    expect(page.locator('.warring-rivers path')).to_have_count(6)
+    expect(page.locator('.warring-rivers path').first).to_be_visible()
+    page.get_by_label('今河谷参考').uncheck()
+    expect(page.locator('.warring-terrain')).to_be_hidden()
+    page.get_by_label('今地势参考').check()
+    expect(page.locator('.warring-terrain path')).to_have_count(5)
+    expect(page.locator('.warring-terrain [data-elevation="1600"]')).to_be_visible()
+    page.get_by_label('今地势参考').uncheck()
+    expect(page.locator('.warring-terrain')).to_be_hidden()
+    borders = page.locator('[data-boundary="political"]').get_attribute('d')
+    button(page, '古地理证据').click()
+    expect(button(page, '古地理证据')).to_have_attribute('aria-pressed', 'true')
+    expect(page.locator('#warring-screen')).to_have_attribute('data-zoom', 'city')
+    expect(page.locator('.warring-paleogeography path[data-basin]')).to_have_count(2)
+    expect(page.locator('.warring-paleogeography [data-basin="west"]')).to_be_in_viewport()
+    expect(page.locator('.warring-paleogeography [data-basin="east"]')).to_be_in_viewport()
+    expect(page.locator('.warring-paleogeography [data-remnant="wei-huayin"]')).to_be_in_viewport()
+    expect(page.locator('.warring-paleogeography [data-channel="old-luo"]')).to_be_in_viewport()
+    expect(page.locator('.warring-paleogeography [data-channel="modern-luo"]')).to_be_hidden()
+    page.get_by_label('今洛河对照').check()
+    expect(page.locator('.warring-paleogeography [data-channel="modern-luo"]')).to_be_in_viewport()
+    page.get_by_label('今洛河对照').uncheck()
+    expect(page.locator('.warring-paleogeography [data-channel="modern-luo"]')).to_be_hidden()
+    expect(page.locator('.warring-paleogeography circle')).to_have_count(9)
+    expect(page.locator('#warring-detail')).to_contain_text('前361年水岸与秦魏界线仍待考证')
+    assert page.locator('[data-boundary="political"]').get_attribute('d') == borders
+    button(page, '古地理证据').click()
+    expect(page.locator('.warring-paleogeography')).to_be_hidden()
+    button(page, '全图').click()
+    expect(page.locator('#warring-screen')).to_have_attribute('data-zoom', 'country')
+    button(page, '政区名录').click()
+    expect(page.locator('#warring-register-list li')).to_have_count(10)
+    button(page, '关闭政区名录').click()
+    if native:
+        page.wait_for_function('window.warringTouchRegions?.length === 2')
+    cdp = context.new_cdp_session(page)
+    timestamp = 0
+    previous = []
+
+    def touch(kind, points=()):
+        nonlocal timestamp, previous
+        timestamp += 40
+        if native:
+            events = {'touchStart': 5 if previous else 0, 'touchMove': 2, 'touchEnd': 1}
+            changed = (previous[-1][0] if kind == 'touchEnd' else points[-1][0])
+            page.evaluate('args => receiveNativeMapTouch(...args)', [
+                events[kind], changed, timestamp, 1840, 820,
+                [[i, x * 2, y * 2] for i, x, y in (points or previous)]
+            ])
+        else:
+            cdp.send('Input.dispatchTouchEvent', {'type': kind,
+                     'touchPoints': [{'id': i, 'x': x, 'y': y} for i, x, y in points]})
+        previous = points
+
+    def svg_point(x, y):
+        p = page.locator('#warring-world').evaluate(
+            '(svg, [x, y]) => new DOMPoint(x, y).matrixTransform(svg.getScreenCTM()).toJSON()', [x, y])
+        return p['x'], p['y']
+
+    origin = svg_point(380, 450)
+    touch('touchStart', [(1, *origin)])
+    touch('touchMove', [(1, origin[0] + 38, origin[1] - 25)])
+    touch('touchEnd')
+    page.wait_for_function("""document.getElementById('warring-world').getAttribute('transform') !==
+        'translate(0 0) scale(1)'""")
+    moved = svg_point(380, 450)
+    assert abs(moved[0] - origin[0] - 38) < 2
+    assert abs(moved[1] - origin[1] + 25) < 2
+    expect(page.locator('#warring-detail')).to_be_hidden()
+
+    button(page, '全图').click()
+    page.wait_for_function("document.querySelector('#warring-world').getAttribute('transform') === 'translate(0 0) scale(1)'")
+    expect(page.locator('#warring-screen')).to_have_attribute('data-zoom', 'country')
+    (x, y) = svg_point(590, 440)
+    touch('touchStart', [(1, x - 34, y)])
+    touch('touchStart', [(1, x - 34, y), (2, x + 34, y)])
+    touch('touchMove', [(1, x - 70, y), (2, x + 70, y)])
+    touch('touchEnd')
+    expect(page.locator('#warring-screen')).to_have_attribute('data-zoom', 'region')
+    expect(page.locator('#warring-detail')).to_be_hidden()
+    if native:
+        # Android sends ACTION_POINTER_UP followed by ACTION_UP.
+        page.evaluate('([x, y]) => receiveNativeMapTouch(1, 1, 1000, 1840, 820, [[1, x*2, y*2]])', [x-70,y])
+
+    button(page, '全图').click()
+    expect(page.locator('#warring-screen')).to_have_attribute('data-zoom', 'country')
+    qin = svg_point(420, 485)
+    touch('touchStart', [(1, *qin)])
+    touch('touchEnd')
+    expect(page.locator('#warring-detail h2')).to_have_text('栎阳')
+    expect(page.locator('#warring-detail summary')).to_have_text('秦魏河西与上郡')
+    page.locator('#warring-detail summary').click()
+    expect(page.locator('#warring-detail details')).to_have_attribute('open', '')
+    expect(button(page, '定位阳华古湖')).to_be_visible()
+    original_path = page.locator('path.warring-selection').get_attribute('d')
+    expect(page.locator('[data-cell="r002"]').first).to_have_attribute('fill', '#b59a69')
+
+    assert page.evaluate("""() => {
+        localStorage.setItem('historySimV1.tang-626', '{"old":626}');
+        localStorage.setItem('historySimV1.tang-639', '{"old":639}');
+        return WarringMapView.apply([{type:'cede-cell', target:'r002', country:'wei'}]);
+    }""")
+    expect(page.locator('[data-cell="r002"]').first).to_have_attribute('fill', '#7299c4')
+    assert page.locator('path.warring-selection').get_attribute('d') == original_path
+    page.reload()
+    button(page, '开始游戏').click()
+    button(page, '战国 · 地图开发预览').click()
+    expect(page.locator('[data-cell="r002"]').first).to_have_attribute('fill', '#7299c4')
+    button(page, '政区名录').click()
+    expect(page.locator('#warring-register-list')).to_contain_text('《秦本纪》秦孝公元年 · 开局当年见于史料')
+    button(page, '查看上郡原型区域').click()
+    expect(page.locator('#warring-detail h2')).to_have_text('上郡')
+    expect(page.locator('#warring-detail')).to_contain_text('游戏地理单元')
+    button(page, '政区名录').click()
+    expect(page.locator('#warring-location-list li')).to_have_count(5)
+    button(page, '定位雍').click()
+    expect(page.locator('#warring-screen')).to_have_attribute('data-zoom', 'city')
+    expect(page.locator('#warring-detail h2')).to_have_text('雍')
+    expect(page.locator('#warring-detail')).to_contain_text('遗址落在原型分区 r004，城邑仍关联分区 r001')
+    expect(page.locator('circle.warring-selection')).to_have_attribute('visibility', 'visible')
+    assert not page.locator('path.warring-selection').get_attribute('d')
+    p = page.locator('[data-site="yong"] circle.warring-city-target')
+    center = p.bounding_box()
+    painted = svg_point(315.207772, 443.317228)
+    assert abs(center['x'] + center['width'] / 2 - painted[0]) < 2
+    assert abs(center['y'] + center['height'] / 2 - painted[1]) < 2
+    assert page.evaluate("""() => ['tang-626','tang-639'].map(id =>
+        JSON.parse(localStorage.getItem('historySimV1.' + id)).old)""") == [626, 639]
+    button(page, '返回剧本').click()
+    expect(page.locator('#scenario')).to_be_visible()
+    expect(page.locator('#scenario-year23 option')).to_have_count(2)
+    assert not errors, errors
+    context.close()
+    print('PASS: landscape pan, pinch, tap, live cession, saved state and Tang isolation'
+          + (' (native bridge dispatch)' if native else ' (touchscreen pointer dispatch)'))
+
+
+if __name__ == '__main__':
+    with server() as url, sync_playwright() as playwright:
+        browser = playwright.chromium.launch(executable_path=os.getenv('HISTSIM_CHROMIUM'), args=['--no-sandbox'])
+        run(browser, url)
+        run(browser, url, native=True)
+        context = browser.new_context(viewport={"width": 920, "height": 410}, has_touch=True)
+        page = context.new_page()
+        page.goto(url + '/index.html')
+        page.wait_for_function('navigator.serviceWorker.controller !== null')
+        context.set_offline(True)
+        page.reload()
+        button(page, '开始游戏').click()
+        button(page, '战国 · 地图开发预览').click()
+        page.get_by_label('今河谷参考').check()
+        page.get_by_label('今地势参考').check()
+        expect(page.locator('#warring-world .warring-land [data-cell]')).to_have_count(45)
+        expect(page.locator('.warring-rivers path').first).to_be_visible()
+        expect(page.locator('.warring-terrain [data-elevation="1600"]')).to_be_visible()
+        button(page, '古地理证据').click()
+        expect(page.locator('.warring-paleogeography [data-basin="east"]')).to_be_visible()
+        page.get_by_label('今洛河对照').check()
+        expect(page.locator('.warring-paleogeography [data-channel="modern-luo"]')).to_be_visible()
+        button(page, '古地理证据').click()
+        button(page, '政区名录').click()
+        button(page, '定位雍').click()
+        expect(page.locator('#warring-detail h2')).to_have_text('雍')
+        context.close()
+        print('PASS: Warring map and reference layer reopen from the offline cache')
+        browser.close()

@@ -1,0 +1,485 @@
+'use strict';
+
+const WarringMapView = (() => {
+  const atlas = Warring361Atlas;
+  const model = WarringStatesMap;
+  const screen = document.getElementById('warring-screen');
+  const svg = document.getElementById('warring-surface');
+  const world = document.getElementById('warring-world');
+  const legend = document.getElementById('warring-legend');
+  const detail = document.getElementById('warring-detail');
+  const register = document.getElementById('warring-register-dialog');
+  const riverToggle = document.getElementById('warring-rivers');
+  const terrainToggle = document.getElementById('warring-terrain');
+  const paleogeographyButton = document.getElementById('warring-paleogeography');
+  const status = document.getElementById('warring-status');
+  const saveButton = document.getElementById('warring-save');
+  const native = typeof window.NativeGame?.supportsNativeMapTouch === 'function';
+  const contacts = new Map();
+  const [mapX, mapY, mapWidth, mapHeight] = atlas.viewBox;
+  const visibleHeight = mapHeight - 150;
+  svg.setAttribute('viewBox', [mapX, mapY + 52, mapWidth, visibleHeight].join(' '));
+
+  let state;
+  let selected;
+  let camera = {scale: 1, x: 0, y: 0};
+  let gesture;
+  let frame = 0;
+  let storageBlocked = false;
+
+  function element(tag, attributes, text) {
+    const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
+    if (text) node.textContent = text;
+    return node;
+  }
+
+  function append(parent, tag, text, className) {
+    const child = document.createElement(tag);
+    child.textContent = text;
+    if (className) child.className = className;
+    parent.append(child);
+    return child;
+  }
+
+  const cellPaths = Object.fromEntries(Object.entries(atlas.geometry).map(([id, {rings}]) =>
+    [id, TangWorld23.path(rings, point => point)]));
+  const labelGroup = element('g', {class: 'warring-labels'});
+  const selectionPath = element('path', {class: 'warring-selection', 'fill-rule': 'evenodd'});
+  const selectionPoint = element('circle', {class: 'warring-selection', r: 6, visibility: 'hidden'});
+  const terrainClip = element('clipPath', {id: 'warring-terrain-clip'});
+  terrainClip.append(element('path', {d: Object.values(cellPaths).join(''), 'clip-rule': 'evenodd'}));
+  svg.querySelector('defs').append(terrainClip);
+  const terrain = element('g', {class: 'warring-terrain', 'clip-path': 'url(#warring-terrain-clip)',
+    'aria-label': '现代地势参考 · 500至3500米等高线'});
+  for (const {level, lines} of Warring361Terrain) {
+    terrain.append(element('path', {'data-elevation': level, d: TangWorld23.path(lines, point => point, false)}));
+  }
+  const rivers = element('g', {class: 'warring-rivers', 'aria-label': '现代河谷参考 · 古河道待复原'});
+  for (const {name, lines} of Warring361Rivers) {
+    const longest = lines.reduce((a, b) => a.length > b.length ? a : b);
+    const [x, y] = longest[Math.floor(longest.length / 2)];
+    rivers.append(element('path', {d: TangWorld23.path(lines, point => point, false)}),
+      element('text', {x, y: y - 3}, name));
+  }
+  const study = atlas.paleogeography;
+  const paleo = element('g', {class: 'warring-paleogeography', 'aria-label': study.title});
+  for (const basin of study.basins) {
+    const path = element('path', {d: TangWorld23.path([basin.points], point => point), 'data-basin': basin.id});
+    path.append(element('title', {}, basin.name));
+    paleo.append(path);
+  }
+  for (const channel of study.channels) {
+    const path = element('path', {d: TangWorld23.path([channel.points], point => point, false), 'data-channel': channel.id});
+    path.append(element('title', {}, channel.name));
+    paleo.append(path);
+  }
+  const remnant = element('path', {d: TangWorld23.path([study.remnant.points], point => point, false),
+    'data-remnant': study.remnant.id});
+  remnant.append(element('title', {}, study.remnant.name));
+  paleo.append(remnant);
+  for (const sample of study.boreholes) {
+    const [x, y] = sample.point;
+    const mark = element('circle', {cx: x, cy: y, r: .8, 'data-sediments': sample.sediments});
+    mark.append(element('title', {}, sample.name));
+    paleo.append(mark);
+  }
+  const studyFocus = [0, 1].map(axis => {
+    const points = study.boreholes.map(sample => sample.point[axis]);
+    return (Math.min(...points) + Math.max(...points)) / 2;
+  });
+  const countryName = id => state.countries[id]?.name ?? '未定';
+  const edgePath = keys => keys.map(key => 'M' + key.replace('|', 'L')).join('');
+  const sitePoint = id => atlas.siteLocations[id]?.point ?? state.sites[id]?.point;
+  const locationKinds = {'index': '遗址参考点', 'bounds-midpoint': '遗址范围中点',
+    'survey-point': '考古实测点', 'candidate': '候选郢址'};
+  const locationConfidence = {'high': '较高', 'medium': '中等', 'low': '较低'};
+  const openingStatus = {attested: '开局当年见于史料', continuity: '此前有记载，开局沿置待核',
+    disputed: '开局归属有争议'};
+
+  function resetView() {
+    camera = {scale: 1, x: 0, y: 0};
+    scheduleCamera();
+  }
+
+  function scheduleCamera() {
+    if (frame) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      const {x, y, scale} = camera;
+      world.setAttribute('transform', `translate(${x} ${y}) scale(${scale})`);
+      screen.dataset.zoom = scale < 1.4 ? 'country' : scale < 2.25 ? 'region' : 'city';
+    });
+  }
+
+  function cameraBetween(from, to, factor = 1) {
+    const scale = Math.min(8, Math.max(0.85, camera.scale * factor));
+    const ratio = scale / camera.scale;
+    const limit = (value, size) => Math.max(size * (0.7 - scale), Math.min(size * 0.3, value));
+    camera = {scale,
+      x: limit(to.x - (from.x - camera.x) * ratio, mapWidth),
+      y: limit(to.y - (from.y - camera.y) * ratio, visibleHeight)};
+    scheduleCamera();
+  }
+
+  function select(target) {
+    selected = target;
+    const {cell, site} = selected ?? {};
+    const cellState = state.cells[cell];
+    const row = state.sites[site];
+    const location = atlas.siteLocations[site];
+    selectionPath.setAttribute('d', cellState && !row ? edgePath(model.regionBoundary(atlas, state, cellState.region)) : '');
+    selectionPoint.setAttribute('visibility', row ? 'visible' : 'hidden');
+    if (row) {
+      const [x, y] = sitePoint(site);
+      selectionPoint.setAttribute('cx', x);
+      selectionPoint.setAttribute('cy', y);
+    }
+    const content = detail.querySelector('.warring-detail-content');
+    content.replaceChildren();
+    detail.hidden = !cellState && !target?.paleogeography;
+    if (target?.paleogeography) {
+      append(content, 'h2', study.title);
+      append(content, 'p', study.period, 'warring-muted');
+      append(content, 'p', study.note);
+      for (const basin of study.basins) append(content, 'p', `${basin.name} · 论文估计约 ${basin.publishedAreaKm2} 平方公里`);
+      const [oldChannel, modernChannel] = study.channels;
+      const comparison = append(content, 'details', '');
+      comparison.open = true;
+      append(comparison, 'summary', '洛河河道对照');
+      append(comparison, 'p', `${oldChannel.name} · ${oldChannel.note}`);
+      const label = append(comparison, 'label', '', 'warring-modern-comparison');
+      const compare = append(label, 'input', '');
+      compare.type = 'checkbox';
+      compare.checked = paleo.hasAttribute('data-show-modern');
+      compare.addEventListener('change', () => paleo.toggleAttribute('data-show-modern', compare.checked));
+      label.append(document.createTextNode(modernChannel.name));
+      append(comparison, 'p', modernChannel.note, 'warring-muted');
+      append(content, 'p', `${study.remnant.name} · ${study.remnant.note}`);
+      const samples = append(content, 'details', '');
+      append(samples, 'summary', '9 处全新世沉积钻孔');
+      append(samples, 'p', '实点见湖沼相沉积，空心点在钻孔中未见该类沉积。', 'warring-muted');
+      const list = append(samples, 'ul', '');
+      for (const sample of study.boreholes) {
+        append(list, 'li', `${sample.name} · ${sample.sediments ? '见湖沼相沉积' : '未见湖沼相沉积'}`);
+      }
+      append(content, 'small', `${atlas.sources[study.source].title} · 图 1、图 5(b)、表 1 · CC BY 3.0`, 'warring-muted');
+      return;
+    }
+    if (!cellState) return;
+    const region = state.regions[cellState.region];
+    append(content, 'h2', row?.name ?? region.name);
+    append(content, 'p', row ? `城邑 · ${cell}` : `${region.level} · ${cell}`, 'warring-muted');
+    const values = {
+      '政治归属': countryName((row ?? cellState).sovereign),
+      '军事控制': countryName((row ?? cellState).controller),
+      '行政管理': countryName(region.administrator),
+      '所属势力都城': state.sites[state.countries[(row ?? cellState).sovereign]?.capital]?.name ?? '未定',
+      '所属势力宗主': state.countries[state.countries[(row ?? cellState).sovereign]?.overlord]?.name ?? '暂无设定',
+      '上级建制': state.regions[region.parent]?.name ?? '未定',
+      '治所': state.sites[region.seat]?.name ?? '待考',
+      '相邻区域': model.adjacentRegions(atlas, state, cellState.region).map(id => state.regions[id].name).join('、')
+    };
+    if (location) {
+      values['经纬度参考'] = location.coordinate.join('，');
+      values['定位依据'] = locationKinds[location.kind];
+      values['地点对应可信度'] = locationConfidence[location.confidence];
+    }
+    const list = append(content, 'dl', '');
+    for (const [label, value] of Object.entries(values)) {
+      append(list, 'dt', label);
+      append(list, 'dd', value);
+    }
+    const evidence = row?.evidence ?? atlas.geometry[cell].evidence;
+    append(content, 'p', evidence.note);
+    append(content, 'p', evidence.sources.map(id => atlas.sources[id].title).join(' · '), 'warring-muted');
+    if (location) {
+      append(content, 'p', location.note);
+      if (!location.matchingCells.includes(cell)) {
+        append(content, 'p', `遗址落在原型分区 ${location.matchingCells.join('、')}，城邑仍关联分区 ${cell}。`, 'warring-muted');
+      }
+      append(content, 'p', location.sources.map(id => atlas.sources[id].title).join(' · '), 'warring-muted');
+    } else if (row) {
+      append(content, 'p', '城邑标记沿用示意锚点，精确坐标待核。', 'warring-muted');
+    }
+    for (const research of atlas.frontierNotes) {
+      if (!research.cells.includes(cell)) continue;
+      const notes = append(content, 'details', '');
+      append(notes, 'summary', research.title);
+      const confidence = research.confidence === 'medium' ? '有依据的地理范围' : '范围待考';
+      append(notes, 'small', `${confidence} · ${research.broadLocation}`, 'warring-muted');
+      append(notes, 'p', research.note);
+      append(notes, 'small', research.sources.map(id => atlas.sources[id].title).join(' · '), 'warring-muted');
+      if (research.paleogeography) {
+        const showStudy = append(notes, 'button', '定位阳华古湖', 'warring-details-locate');
+        showStudy.type = 'button';
+        showStudy.addEventListener('click', () => togglePaleogeography(true));
+      }
+    }
+  }
+
+  function draw() {
+    const land = element('g', {class: 'warring-land'});
+    const lines = element('g', {class: 'warring-lines', 'aria-hidden': 'true'});
+    const armies = element('g', {class: 'warring-armies', 'pointer-events': 'none'});
+    const occupationPattern = 'url(#warring-occupation)';
+    const countryLabels = new Map();
+    const regionLabels = new Set();
+    labelGroup.replaceChildren();
+    legend.replaceChildren();
+    for (const [id, {region, sovereign, controller}] of Object.entries(state.cells)) {
+      const {name} = state.regions[region];
+      const point = atlas.geometry[id].point;
+      const d = cellPaths[id];
+      land.append(element('path', {d, fill: state.countries[sovereign]?.color ?? '#d1c7b2',
+        'fill-rule': 'evenodd', 'data-cell': id, 'aria-label': `${countryName(sovereign)} · ${name}`}));
+      if (controller !== sovereign) land.append(element('path', {d, fill: occupationPattern,
+        'fill-rule': 'evenodd', 'pointer-events': 'none'}));
+      if (!countryLabels.has(sovereign)) countryLabels.set(sovereign, point);
+      if (!regionLabels.has(region)) {
+        regionLabels.add(region);
+        const nameMatchesCity = Object.values(state.sites).some(
+          site => state.cells[site.cell].region === region && site.name === name);
+        labelGroup.append(element('text', {x: point[0], y: point[1],
+          class: nameMatchesCity ? 'warring-region-name warring-overlaps-city' : 'warring-region-name'}, name));
+      }
+    }
+    for (const [kind, keys] of Object.entries(model.boundaries(atlas, state))) {
+      lines.append(element('path', {d: edgePath(keys), 'data-boundary': kind}));
+    }
+    for (const [id, country] of Object.entries(state.countries)) {
+      const point = sitePoint(country.capital) ?? countryLabels.get(id);
+      if (!country.active || !point) continue;
+      labelGroup.append(element('text', {x: point[0], y: point[1], class: 'warring-country-name'}, country.name));
+      const badge = append(legend, 'span', country.name);
+      badge.style.setProperty('--warring-swatch', country.color);
+    }
+    for (const [id, site] of Object.entries(state.sites)) {
+      const [x, y] = sitePoint(id);
+      const capital = Object.values(state.countries).some(country => country.capital === id);
+      const group = element('g', {class: capital ? 'warring-city warring-capital' : 'warring-city',
+        'data-cell': site.cell, 'data-site': id, 'aria-label': site.name});
+      group.append(element('circle', {cx: x, cy: y, r: 8, class: 'warring-city-target'}),
+        element('circle', {cx: x, cy: y, r: capital ? 3.8 : 2.65}),
+        element('text', {x, y: y - 7}, capital ? site.name + ' · 都' : site.name));
+      labelGroup.append(group);
+    }
+    for (const army of Object.values(state.armies)) {
+      const [ax, ay] = atlas.geometry[army.cell].point;
+      const [bx, by] = atlas.geometry[army.next ?? army.cell].point;
+      const x = ax + (bx - ax) * army.progress;
+      const y = ay + (by - ay) * army.progress;
+      armies.append(element('path', {d: `M${x},${y}v-13h13l-3,3 3,3h-13`,
+        fill: state.countries[army.country].color, class: 'warring-army'}));
+      armies.append(element('text', {x, y: y + 8}, army.name));
+    }
+    world.replaceChildren(land, terrain, rivers, paleo, lines, labelGroup, armies, selectionPath, selectionPoint);
+    select(selected);
+    scheduleCamera();
+  }
+
+  function mapTarget(x, y) {
+    return document.elementFromPoint(x, y)?.closest('[data-cell]');
+  }
+
+  function mapPoint(contact, inverse) {
+    return new DOMPoint(contact.x, contact.y).matrixTransform(inverse);
+  }
+
+  function updateGesture(time, released) {
+    const points = [...contacts.values()].slice(0, 2);
+    if (!points.length) {
+      if (released && gesture && !gesture.dragged && time - gesture.start <= 550) {
+        const target = mapTarget(released.x, released.y);
+        if (target === gesture.target) select(target ? {cell: target.dataset.cell, site: target.dataset.site} : null);
+      }
+      gesture = null;
+      return;
+    }
+    if (!gesture) {
+      const first = points[0];
+      const inverse = svg.getScreenCTM()?.inverse();
+      if (inverse) gesture = {points, start: time, inverse, dragged: points.length > 1,
+        target: mapTarget(first.x, first.y)};
+      return;
+    }
+    const last = gesture.points;
+    if (points.length !== last.length || points.some((p, i) => p.id !== last[i].id)) {
+      gesture.points = points;
+      gesture.dragged = true;
+      return;
+    }
+    if (!gesture.dragged && Math.hypot(points[0].x - last[0].x, points[0].y - last[0].y) < 5) return;
+    gesture.dragged = true;
+    gesture.points = points;
+    const [from, otherFrom] = last.map(point => mapPoint(point, gesture.inverse));
+    const [to, otherTo] = points.map(point => mapPoint(point, gesture.inverse));
+    if (otherTo) {
+      const distance = Math.hypot(from.x - otherFrom.x, from.y - otherFrom.y);
+      const next = Math.hypot(to.x - otherTo.x, to.y - otherTo.y);
+      if (distance > .5 && next > .5) cameraBetween(
+        {x: (from.x + otherFrom.x) / 2, y: (from.y + otherFrom.y) / 2},
+        {x: (to.x + otherTo.x) / 2, y: (to.y + otherTo.y) / 2}, next / distance);
+    } else cameraBetween(from, to);
+  }
+
+  function cancelGesture() {
+    contacts.clear();
+    gesture = null;
+  }
+
+  if (!native) {
+    svg.addEventListener('pointerdown', event => {
+      if (event.button !== 0 || contacts.size >= 2) return;
+      svg.setPointerCapture(event.pointerId);
+      contacts.set(event.pointerId, {id: event.pointerId, x: event.clientX, y: event.clientY});
+      updateGesture(event.timeStamp);
+    });
+  }
+  for (const type of ['pointermove', 'pointerup', 'pointercancel', 'lostpointercapture']) {
+    svg.addEventListener(type, event => {
+      const p = {id: event.pointerId, x: event.clientX, y: event.clientY};
+      if (!contacts.has(p.id) || native) return;
+      if (type === 'pointercancel' || type === 'lostpointercapture') return cancelGesture();
+      contacts.set(p.id, p);
+      updateGesture(event.timeStamp);
+      if (type === 'pointerup') {
+        contacts.delete(p.id);
+        updateGesture(event.timeStamp, p);
+      }
+    });
+  }
+
+  function receiveNativeTouch(action, id, time, width, height, rawPoints) {
+    if (screen.hidden) return false;
+    if (action === 0 || action === 3) cancelGesture();
+    if (action === 3 || !width || !height) return true;
+    let changed;
+    for (const [pointer, x, y] of rawPoints) {
+      const p = {id: pointer, x: x * innerWidth / width, y: y * innerHeight / height};
+      if (pointer === id) changed = p;
+      if (contacts.has(pointer) || (action === 0 || action === 5) && pointer === id && contacts.size < 2) {
+        contacts.set(pointer, p);
+      }
+    }
+    updateGesture(time);
+    if ((action === 1 || action === 6) && contacts.delete(id)) updateGesture(time, changed);
+    return true;
+  }
+
+  svg.addEventListener('wheel', event => {
+    event.preventDefault();
+    const p = mapPoint({x: event.clientX, y: event.clientY}, svg.getScreenCTM().inverse());
+    cameraBetween(p, p, event.deltaY < 0 ? 1.2 : 1 / 1.2);
+  }, {passive: false});
+
+  function zoom(factor) {
+    const center = {x: mapWidth / 2, y: 52 + visibleHeight / 2};
+    cameraBetween(center, center, factor);
+  }
+
+  function focusPoint([x, y], zoomLevel) {
+    const center = {x: mapWidth / 2, y: 52 + visibleHeight / 2};
+    cameraBetween({x: x * camera.scale + camera.x, y: y * camera.scale + camera.y}, center, zoomLevel / camera.scale);
+  }
+
+  function locate(point, target, zoomLevel) {
+    focusPoint(point, zoomLevel);
+    select(target);
+    register.close();
+  }
+
+  function togglePaleogeography(active) {
+    screen.classList.toggle('warring-show-paleogeography', active);
+    paleogeographyButton.setAttribute('aria-pressed', String(active));
+    if (active) {
+      focusPoint(studyFocus, 7);
+      select({paleogeography: true});
+    } else if (selected?.paleogeography) {
+      select(null);
+    }
+  }
+
+  function enter() {
+    status.textContent = '';
+    storageBlocked = false;
+    try {
+      state = model.readSave(atlas, localStorage) ?? model.create(atlas);
+    } catch {
+      storageBlocked = true;
+      state = model.create(atlas);
+      status.textContent = '原有战国地图存档需要恢复，当前仅查看初始地图。';
+    }
+    saveButton.disabled = storageBlocked;
+    document.getElementById('setup').hidden = true;
+    screen.hidden = false;
+    selected = null;
+    resetView();
+    draw();
+  }
+
+  function persist(value) {
+    if (storageBlocked) return false;
+    try {
+      model.writeSave(atlas, value, localStorage);
+      status.textContent = '地图已保存';
+      return true;
+    } catch {
+      status.textContent = '地图保存失败';
+      return false;
+    }
+  }
+
+  function apply(orders) {
+    if (screen.hidden) return false;
+    const next = model.apply(atlas, state, orders);
+    if (!next || !persist(next)) return false;
+    state = next;
+    draw();
+    return true;
+  }
+
+  document.getElementById('warring-open').addEventListener('click', enter);
+  document.getElementById('warring-back').addEventListener('click', () => {
+    cancelGesture();
+    screen.hidden = true;
+    show('setup');
+  });
+  document.getElementById('warring-close-detail').addEventListener('click', () => select(null));
+  document.getElementById('warring-zoom-in').addEventListener('click', () => zoom(1.25));
+  document.getElementById('warring-zoom-out').addEventListener('click', () => zoom(.8));
+  document.getElementById('warring-overview').addEventListener('click', resetView);
+  riverToggle.addEventListener('change', () => screen.classList.toggle('warring-show-rivers', riverToggle.checked));
+  terrainToggle.addEventListener('change', () => screen.classList.toggle('warring-show-terrain', terrainToggle.checked));
+  paleogeographyButton.addEventListener('click', () =>
+    togglePaleogeography(!screen.classList.contains('warring-show-paleogeography')));
+  const records = document.getElementById('warring-register-list');
+  for (const row of atlas.administration) {
+    const item = append(records, 'li', '');
+    append(item, 'strong', `${atlas.opening.countries[row.country].name} · ${row.name} · ${row.level}`);
+    append(item, 'p', `${row.attestation} · ${openingStatus[row.openingStatus]}`, 'warring-muted');
+    append(item, 'p', row.location);
+    append(item, 'small', row.sources.map(id => atlas.sources[id].title).join(' · '), 'warring-muted');
+    if (row.referenceCell) {
+      const link = append(item, 'button', `查看${row.name}原型区域`, 'warring-register-locate');
+      link.type = 'button';
+      link.addEventListener('click', () => locate(atlas.geometry[row.referenceCell].point, {cell: row.referenceCell}, 1.9));
+    }
+  }
+  const locations = document.getElementById('warring-location-list');
+  document.getElementById('warring-register').addEventListener('click', () => {
+    locations.replaceChildren();
+    for (const [id, location] of Object.entries(atlas.siteLocations)) {
+      if (!state.sites[id]) continue;
+      const item = append(locations, 'li', '');
+      const link = append(item, 'button', `定位${state.sites[id].name}`);
+      link.type = 'button';
+      link.addEventListener('click', () => locate(sitePoint(id), {cell: state.sites[id].cell, site: id}, 2.6));
+      append(item, 'small', locationKinds[location.kind], 'warring-muted');
+    }
+    register.showModal();
+  });
+  saveButton.addEventListener('click', () => persist(state));
+
+  return Object.freeze({apply, receiveNativeTouch});
+})();

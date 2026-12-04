@@ -60,6 +60,9 @@ public final class MainActivity extends Activity {
             "historical-626.js", "simulation-21.js", "map-21.js", "governance-21.js", "controls-21.js",
             "state-22.js", "history-22.js", "works-22.js", "court-22.js", "interface-22.js",
             "court-ai-21.js", "court-dialog-21.js", "frontiers-211.js", "atlas-ui-211.js", "atlas-ui-211.css",
+            "scenarios-23.js", "world-23.js", "atlas-23.js", "assets/atlas-23/geography.js", "assets/atlas-23/tgaz-639.js",
+            "warring-map.js", "warring-map.css", "warring-map-view.js", "assets/warring-361/prototype.js", "assets/warring-361/atlas.js",
+            "assets/warring-361/hydrography.js", "assets/warring-361/terrain.js", "assets/warring-361/yanghua.js",
             "assets/atlas-211/data.js", "assets/atlas-211/asia.webp", "assets/atlas-211/overview.webp",
             "assets/fonts/MaShanZheng-Atlas.woff"));
     private static final Pattern MAP_TILES = Pattern.compile("assets/atlas-211/r[0-8]-c(?:[0-9]|1[0-4])\\.webp");
@@ -70,7 +73,8 @@ public final class MainActivity extends Activity {
     }
     private static final Set<String> HISTORY_HOSTS = new HashSet<>(Arrays.asList(
             "zh.wikisource.org", "skqs.dazhishi.com", "www11.ihp.sinica.edu.tw",
-            "jtyst.shaanxi.gov.cn", "tohoku-gakuin.repo.nii.ac.jp"));
+            "jtyst.shaanxi.gov.cn", "tohoku-gakuin.repo.nii.ac.jp",
+            "lsx.jnu.edu.cn", "www.iranicaonline.org", "www.britannica.com", "dfz.shaanxi.gov.cn"));
     private static final int IMPORT_SAVE = 2;
     private static final int INSTALL_PERMISSION = 3;
     private static final int EXPORT_SAVE = 4;
