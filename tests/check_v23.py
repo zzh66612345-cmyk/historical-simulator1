@@ -541,6 +541,9 @@ def run(browser, url):
     for seat, title, holder, coordinate_source in (
         ('mireuksa', '益山弥勒寺', '百济', '联合国教科文组织·百济历史遗迹坐标'),
         ('ctesiphon', '泰西封', '阿拉伯哈里发国', 'Pleiades · 泰西封古城与遗址'),
+        ('medina', '麦地那', '阿拉伯哈里发国', '英国永久地名委员会·沙特阿拉伯地名资料'),
+        ('my-son', '美山圣地', '林邑', '联合国教科文组织·美山遗址坐标'),
+        ('kibi-ike', '吉备池废寺', '倭国', '日本国立信息学研究所 Geoshape · 吉备池废寺'),
     ):
         page.locator('#map-coverage23').tap()
         button(panel, title).tap()

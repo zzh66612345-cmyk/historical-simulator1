@@ -88,7 +88,7 @@ const TangWorld23 = (() => {
         ...(row.gazetteerRef ? {gazetteerRef: row.gazetteerRef} : {}),
         ...(row.locationSource ? {locationSource: row.locationSource} : {})};
       const owner = {'大唐': 'tang', '梁师都': 'liang', '高昌': 'gao', '高句丽': 'goguryeo',
-        '百济': 'baekje', '新罗': 'silla', '阿拉伯哈里发国': 'caliphate'}[row.polity] ?? null;
+        '百济': 'baekje', '新罗': 'silla', '阿拉伯哈里发国': 'caliphate', '林邑': 'champa', '倭国': 'yamato'}[row.polity] ?? null;
       if (owner && !own(nations, owner)) nations[owner] = {name: row.polity, active: true, capital: null};
       if (owner && ['国都', '割据政权治所'].includes(row.level)) nations[owner].capital = row.key;
       if (areaLevels.has(row.level) && !row.gazetteerRef) districts[row.key] = {...detail, level: row.level, administrator: owner,

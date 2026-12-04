@@ -3,9 +3,9 @@
 const TangScenarios23 = (() => {
   const H = typeof module !== 'undefined' ? require('./historical-626.js') : TangHistory;
   const dataVersion626 = 'tang-sources-2026-12-03.8';
-  const dataVersion639 = 'tang-sources-2026-12-04.14';
+  const dataVersion639 = 'tang-sources-2026-12-04.15';
   const readableLateVersions = new Set(['tang-sources-2026-12-03.9', 'tang-sources-2026-12-03.10',
-    'tang-sources-2026-12-04.11', 'tang-sources-2026-12-04.12', 'tang-sources-2026-12-04.13', dataVersion639]);
+    'tang-sources-2026-12-04.11', 'tang-sources-2026-12-04.12', 'tang-sources-2026-12-04.13', 'tang-sources-2026-12-04.14', dataVersion639]);
   const readableVersions = new Set([
     'tang-sources-2026-12-02.1', 'tang-sources-2026-12-02.2', 'tang-sources-2026-12-02.3',
     'tang-sources-2026-12-03.4', 'tang-sources-2026-12-03.5', 'tang-sources-2026-12-03.6',
@@ -46,6 +46,12 @@ const TangScenarios23 = (() => {
     unescoBaekje: ['联合国教科文组织·百济历史遗迹坐标', 'https://whc.unesco.org/en/list/1477/maps/'],
     ctesiphon: ['Encyclopædia Iranica, Ctesiphon', 'https://www.iranicaonline.org/articles/ctesiphon/'],
     ctesiphonLocation: ['Pleiades · 泰西封古城与遗址', 'https://pleiades.stoa.org/places/893976'],
+    naraKibi: ['奈良县·吉备池废寺史迹', 'https://www.pref.nara.lg.jp/ikasu-nara/bunkashigen/main10626.html'],
+    kibiCoordinate: ['日本国立信息学研究所 Geoshape · 吉备池废寺', 'https://geoshape.ex.nii.ac.jp/nrct-poi/resource/30/300000184000.html'],
+    mySon: ['联合国教科文组织·美山圣地', 'https://whc.unesco.org/en/list/949/'],
+    mySonLocation: ['联合国教科文组织·美山遗址坐标', 'https://whc.unesco.org/en/list/0949/maps'],
+    medina: ['埃及旅游与文物部·正统哈里发时期', 'https://egymonuments.gov.eg/historical-periods/rashidun-caliphs-dynasty/'],
+    medinaLocation: ['英国永久地名委员会·沙特阿拉伯地名资料', 'https://assets.publishing.service.gov.uk/media/6634ea881c82a7597d4f313e/Saudi_Arabia_Toponymic_Factfile.pdf#page=9'],
     shanLiang: ['《旧唐书》卷三十九·梁州', 'https://zh.wikisource.org/wiki/舊唐書/卷39#梁州'],
     shanFeng: ['《旧唐书》卷三十九·鳳州', 'https://zh.wikisource.org/wiki/舊唐書/卷39#鳳州'],
     shanXing: ['《旧唐书》卷三十九·興州', 'https://zh.wikisource.org/wiki/舊唐書/卷39#興州'],
@@ -199,6 +205,7 @@ const TangScenarios23 = (() => {
         ['0637', '泰西封陷落', '欧麦尔在位时，哈里发国军队攻克萨珊都城。伊嗣俟三世东撤，萨珊王朝仍然延续。', 'ctesiphon'],
         ['0639', '结社率之变与思摩册命', '思摩受立为可汗，受立与部众渡河的时间应分别处理。', 'reign'],
         ['0639', '益山弥勒寺西塔舍利奉安', '西塔所出铭文纪年，记录百济武王时期的王室营建。', 'baekjeMireuksa'],
+        ['0639', '倭国兴建百济大寺', '舒明十一年见百济宫与大寺营建。奈良县吉备池废寺被认为可能是百济大寺遗址。', 'naraKibi'],
         ['0639', '海南琼州并入崖州', '史载贞观十三年废琼州，其县属崖州。具体月日待考。', 'hainan'],
         ['0639', '柘州撤销', '开光县转属银州。具体月日待考。', 'yinzhou'],
         ['0639', '演州相景并入扶演', '演州仍存，相景县省入扶演。采用《旧唐书》怀驩县条的贞观十三年记法。', 'huanzhou'],
@@ -351,7 +358,16 @@ const TangScenarios23 = (() => {
       note: '西塔铭文纪年为639年。百济国都仍为泗沘，益山记录为王室营建地点。'},
     {key: 'ctesiphon', name: '泰西封', level: '萨珊故都', lon: 44.581, lat: 33.094,
       source: 'ctesiphon', locationSource: 'ctesiphonLocation', polity: '阿拉伯哈里发国',
-      note: '637年陷落。坐标参考萨勒曼帕克的拱门遗址。萨珊残余政权保留在本剧本中，639年驻跸确地待考。'}
+      note: '637年陷落。坐标参考萨勒曼帕克的拱门遗址。萨珊残余政权保留在本剧本中，639年驻跸确地待考。'},
+    {key: 'medina', name: '麦地那', level: '国都', lon: 39.61083, lat: 24.46833,
+      source: 'medina', locationSource: 'medinaLocation', polity: '阿拉伯哈里发国', confidence: '国都约定位',
+      note: '欧麦尔在位时的哈里发政权治所。以今先知清真寺位置标注古城附近。'},
+    {key: 'my-son', name: '美山圣地', level: '王室宗教遗址', lon: 108.10917, lat: 15.77384,
+      source: 'mySon', locationSource: 'mySonLocation', polity: '林邑',
+      note: '位于今越南广南。占婆王室圣地的考古范围跨越多个世纪。639年的王廷常驻地和当时各寺塔范围待考。'},
+    {key: 'kibi-ike', name: '吉备池废寺', level: '百济大寺推定址', lon: 135.834024, lat: 34.504562,
+      source: 'naraKibi', locationSource: 'kibiCoordinate', polity: '倭国', confidence: '遗址存在 · 古名推定',
+      note: '舒明十一年记有倭国百济大寺的营建。吉备池废寺是推定寺址，百济宫和舒明当年实际驻跸地点另考。'}
   ];
 
   // Reuse the atlas' approximate prefectural seats. County boundaries and unlocated
@@ -914,7 +930,7 @@ const TangScenarios23 = (() => {
       const [lon, lat] = Array.isArray(site) ? site : [H.places[site].lon, H.places[site].lat];
       return {key, name, level: '州', lon, lat, source, polity: '大唐', parent: null, confidence: '治所约定位', note: note + historicalNote,
         ...(locationSource ? {locationSource} : {})};
-    }).concat(foreignSeats639.map(seat => ({...seat, parent: null, confidence: '考古遗址参考点'}))) : [];
+    }).concat(foreignSeats639.map(seat => ({confidence: '考古遗址参考点', ...seat, parent: null}))) : [];
     const countyPoints = [];
     if (year === 639 && includeGazetteer) {
       const gazetteer639 = typeof module !== 'undefined' ? require('./assets/atlas-23/tgaz-639.js') : TangGazetteer639;

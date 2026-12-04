@@ -256,10 +256,18 @@ test('639 Asian historical sites remain distinct from the current capitals', () 
   assert.equal(world.seats.mireuksa.sovereign, 'baekje');
   assert.equal(world.nations.baekje.capital, 'baekje');
   assert.equal(world.seats.ctesiphon.sovereign, 'caliphate');
-  assert.equal(world.nations.caliphate.capital, null);
+  assert.equal(world.nations.caliphate.capital, 'medina');
   assert.equal(world.seats.ctesiphon.locationSource, 'ctesiphonLocation');
   assert.ok(world.seats.ctesiphon.geographyId);
   assert.ok(world.seats.mireuksa.geographyId);
+  assert.equal(world.seats.medina.sovereign, 'caliphate');
+  assert.equal(world.seats['my-son'].sovereign, 'champa');
+  assert.equal(world.nations.champa.capital, null);
+  assert.equal(world.seats['kibi-ike'].sovereign, 'yamato');
+  assert.equal(world.seats['kibi-ike'].confidence, '遗址存在 · 古名推定');
+  assert.equal(world.nations.yamato.capital, null);
+  assert.ok(['medina', 'my-son', 'kibi-ike'].every(key => world.seats[key].geographyId));
+  assert.ok(Scenarios.valid({scenario: {id: 'tang-639', dataVersion: 'tang-sources-2026-12-04.14'}, date: '0640-01-01'}));
   assert.equal(World.create('tang-626').seats.ctesiphon, undefined);
   assert.ok(Scenarios.get('tang-639').archives.some(row => row[1] === '泰西封陷落'));
 
