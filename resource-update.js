@@ -3,7 +3,7 @@
 (() => {
   const native = window.NativeGame;
   const keys = ['historySimV1', 'historySimBackup18', 'historySimRecovery21',
-    'historySimSettings20', 'historySimCourtModel21', 'historySimScenario23',
+    'historySimSettings20', 'historySimCourtModel21', 'historySimScenario23', 'historySimWarringMap.v1',
     ...['tang-626', 'tang-639'].flatMap(id =>
       ['historySimV1', 'historySimBackup18', 'historySimRecovery21'].map(key => key + '.' + id))];
   let startup = {};

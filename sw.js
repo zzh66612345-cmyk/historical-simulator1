@@ -1,4 +1,4 @@
-const CACHE = 'history-sim-2.3-atlas30';
+const CACHE = 'history-sim-2.3-warring-prototype1';
 const ROOT = new URL('./', self.location.href).href;
 const FILES = ['index.html', 'interface.css', 'interface.js', 'save-system.js', 'resource-update.js',
   'manifest.webmanifest', 'icon.svg', 'tang-palace.svg', 'changan-626.webp',
@@ -6,6 +6,7 @@ const FILES = ['index.html', 'interface.css', 'interface.js', 'save-system.js', 
   'state-22.js', 'history-22.js', 'works-22.js', 'court-22.js', 'interface-22.js',
   'court-ai-21.js', 'court-dialog-21.js', 'frontiers-211.js', 'atlas-ui-211.js', 'atlas-ui-211.css',
   'scenarios-23.js', 'world-23.js', 'atlas-23.js', 'assets/atlas-23/geography.js', 'assets/atlas-23/tgaz-639.js',
+  'warring-map.js', 'warring-map.css', 'warring-map-view.js', 'assets/warring-361/prototype.js', 'assets/warring-361/atlas.js',
   'assets/atlas-211/data.js', 'assets/atlas-211/asia.webp', 'assets/atlas-211/overview.webp',
   'assets/fonts/MaShanZheng-Atlas.woff',
   ...['li-shimin', 'fang-xuanling', 'du-ruhui', 'wei-zheng', 'zhangsun-wuji', 'li-jing',

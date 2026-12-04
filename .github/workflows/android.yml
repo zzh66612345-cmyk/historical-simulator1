@@ -27,6 +27,18 @@ env:
   APK_CERT_SHA256: 12eb100e2bb41d8354cabed1847b35ea736ddbe58f96ff82854086acbfcae4a9
 
 jobs:
+  warring-map:
+    name: Validate the Warring States map
+    if: github.event_name != 'workflow_dispatch' && (github.ref == 'refs/heads/development/v2.3' || github.head_ref == 'development/v2.3')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: python3 tools/import_warring_361.py --check
+      - run: node --test --test-isolation=none tests/warring-map.test.js
+
   atlas-catalog:
     name: Validate the 639 atlas catalog
     if: github.event_name != 'workflow_dispatch' && (github.ref == 'refs/heads/development/v2.3' || github.head_ref == 'development/v2.3')

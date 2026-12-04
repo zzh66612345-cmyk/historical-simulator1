@@ -1,0 +1,315 @@
+'use strict';
+
+const WarringMapView = (() => {
+  const atlas = Warring361Atlas;
+  const model = WarringStatesMap;
+  const screen = document.getElementById('warring-screen');
+  const svg = document.getElementById('warring-surface');
+  const world = document.getElementById('warring-world');
+  const legend = document.getElementById('warring-legend');
+  const detail = document.getElementById('warring-detail');
+  const status = document.getElementById('warring-status');
+  const saveButton = document.getElementById('warring-save');
+  const native = typeof window.NativeGame?.supportsNativeMapTouch === 'function';
+  const contacts = new Map();
+  const [mapX, mapY, mapWidth, mapHeight] = atlas.viewBox;
+  const visibleHeight = mapHeight - 150;
+  svg.setAttribute('viewBox', [mapX, mapY + 52, mapWidth, visibleHeight].join(' '));
+
+  let state;
+  let selected;
+  let camera = {scale: 1, x: 0, y: 0};
+  let gesture;
+  let frame = 0;
+  let storageBlocked = false;
+
+  function element(tag, attributes, text) {
+    const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
+    if (text) node.textContent = text;
+    return node;
+  }
+
+  function append(parent, tag, text, className) {
+    const child = document.createElement(tag);
+    child.textContent = text;
+    if (className) child.className = className;
+    parent.append(child);
+    return child;
+  }
+
+  const cellPaths = Object.fromEntries(Object.entries(atlas.geometry).map(([id, {rings}]) =>
+    [id, TangWorld23.path(rings, point => point)]));
+  const labelGroup = element('g', {class: 'warring-labels'});
+  const selectionPath = element('path', {class: 'warring-selection', 'fill-rule': 'evenodd'});
+  const countryName = id => state.countries[id]?.name ?? '未定';
+
+  function resetView() {
+    camera = {scale: 1, x: 0, y: 0};
+    scheduleCamera();
+  }
+
+  function scheduleCamera() {
+    if (frame) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      const {x, y, scale} = camera;
+      world.setAttribute('transform', `translate(${x} ${y}) scale(${scale})`);
+      screen.dataset.zoom = scale < 1.4 ? 'country' : scale < 2.25 ? 'region' : 'city';
+    });
+  }
+
+  function cameraBetween(from, to, factor = 1) {
+    const scale = Math.min(8, Math.max(0.85, camera.scale * factor));
+    const ratio = scale / camera.scale;
+    const limit = (value, size) => Math.max(size * (0.7 - scale), Math.min(size * 0.3, value));
+    camera = {scale,
+      x: limit(to.x - (from.x - camera.x) * ratio, mapWidth),
+      y: limit(to.y - (from.y - camera.y) * ratio, visibleHeight)};
+    scheduleCamera();
+  }
+
+  function select(target) {
+    selected = target;
+    const {cell, site} = selected ?? {};
+    const cellState = state.cells[cell];
+    selectionPath.setAttribute('d', cellState ? cellPaths[cell] : '');
+    detail.querySelector('.warring-detail-content').replaceChildren();
+    detail.hidden = !cellState;
+    if (!cellState) return;
+    const row = site ? state.sites[site] : null;
+    const region = state.regions[cellState.region];
+    const content = detail.querySelector('.warring-detail-content');
+    append(content, 'h2', row?.name ?? region.name);
+    append(content, 'p', row ? `城邑 · ${cell}` : `${region.level} · ${cell}`, 'warring-muted');
+    const values = {
+      '政治归属': countryName((row ?? cellState).sovereign),
+      '军事控制': countryName((row ?? cellState).controller),
+      '行政管理': countryName(region.administrator),
+      '上级建制': state.regions[region.parent]?.name ?? '未定',
+      '治所': state.sites[region.seat]?.name ?? '待考',
+      '相邻区域': model.adjacentRegions(atlas, state, cellState.region).map(id => state.regions[id].name).join('、')
+    };
+    if (row?.coordinate) values['经纬度'] = row.coordinate.join('，');
+    const list = append(content, 'dl', '');
+    for (const [label, value] of Object.entries(values)) {
+      append(list, 'dt', label);
+      append(list, 'dd', value);
+    }
+    const evidence = row?.evidence ?? atlas.geometry[cell].evidence;
+    append(content, 'p', evidence.note);
+    if (row && row.coordinate === null) append(content, 'p', '城邑标记沿用示意锚点，精确坐标待核。', 'warring-muted');
+    append(content, 'p', evidence.sources.map(id => atlas.sources[id].title).join(' · '), 'warring-muted');
+  }
+
+  function draw() {
+    const land = element('g', {class: 'warring-land'});
+    const lines = element('g', {class: 'warring-lines', 'aria-hidden': 'true'});
+    const armies = element('g', {class: 'warring-armies', 'pointer-events': 'none'});
+    const occupationPattern = 'url(#warring-occupation)';
+    const countryLabels = new Map();
+    const regionLabels = new Set();
+    labelGroup.replaceChildren();
+    legend.replaceChildren();
+    for (const [id, {region, sovereign, controller}] of Object.entries(state.cells)) {
+      const {name} = state.regions[region];
+      const point = atlas.geometry[id].point;
+      const d = cellPaths[id];
+      land.append(element('path', {d, fill: state.countries[sovereign]?.color ?? '#d1c7b2',
+        'fill-rule': 'evenodd', 'data-cell': id, 'aria-label': `${countryName(sovereign)} · ${name}`}));
+      if (controller !== sovereign) land.append(element('path', {d, fill: occupationPattern,
+        'fill-rule': 'evenodd', 'pointer-events': 'none'}));
+      if (!countryLabels.has(sovereign)) countryLabels.set(sovereign, point);
+      if (!regionLabels.has(region)) {
+        regionLabels.add(region);
+        labelGroup.append(element('text', {x: point[0], y: point[1], class: 'warring-region-name'}, name));
+      }
+    }
+    for (const [kind, keys] of Object.entries(model.boundaries(atlas, state))) {
+      const d = keys.map(key => 'M' + key.replace('|', 'L')).join('');
+      lines.append(element('path', {d, 'data-boundary': kind}));
+    }
+    for (const [id, country] of Object.entries(state.countries)) {
+      const point = state.sites[country.capital]?.point ?? countryLabels.get(id);
+      if (!country.active || !point) continue;
+      labelGroup.append(element('text', {x: point[0], y: point[1], class: 'warring-country-name'}, country.name));
+      const badge = append(legend, 'span', country.name);
+      badge.style.setProperty('--warring-swatch', country.color);
+    }
+    for (const [id, site] of Object.entries(state.sites)) {
+      const [x, y] = site.point;
+      const capital = Object.values(state.countries).some(country => country.capital === id);
+      const group = element('g', {class: capital ? 'warring-city warring-capital' : 'warring-city',
+        'data-cell': site.cell, 'data-site': id, 'aria-label': site.name});
+      group.append(element('circle', {cx: x, cy: y, r: 8, class: 'warring-city-target'}),
+        element('circle', {cx: x, cy: y, r: capital ? 3.8 : 2.65}),
+        element('text', {x, y: y - 7}, capital ? site.name + ' · 都' : site.name));
+      labelGroup.append(group);
+    }
+    for (const army of Object.values(state.armies)) {
+      const [ax, ay] = atlas.geometry[army.cell].point;
+      const [bx, by] = atlas.geometry[army.next ?? army.cell].point;
+      const x = ax + (bx - ax) * army.progress;
+      const y = ay + (by - ay) * army.progress;
+      armies.append(element('path', {d: `M${x},${y}v-13h13l-3,3 3,3h-13`,
+        fill: state.countries[army.country].color, class: 'warring-army'}));
+      armies.append(element('text', {x, y: y + 8}, army.name));
+    }
+    world.replaceChildren(land, lines, labelGroup, armies, selectionPath);
+    select(selected);
+    scheduleCamera();
+  }
+
+  function mapTarget(x, y) {
+    return document.elementFromPoint(x, y)?.closest('[data-cell]');
+  }
+
+  function mapPoint(contact, inverse) {
+    return new DOMPoint(contact.x, contact.y).matrixTransform(inverse);
+  }
+
+  function updateGesture(time, released) {
+    const points = [...contacts.values()].slice(0, 2);
+    if (!points.length) {
+      if (released && gesture && !gesture.dragged && time - gesture.start <= 550) {
+        const target = mapTarget(released.x, released.y);
+        if (target === gesture.target) select(target ? {cell: target.dataset.cell, site: target.dataset.site} : null);
+      }
+      gesture = null;
+      return;
+    }
+    if (!gesture) {
+      const first = points[0];
+      const inverse = svg.getScreenCTM()?.inverse();
+      if (inverse) gesture = {points, start: time, inverse, dragged: points.length > 1,
+        target: mapTarget(first.x, first.y)};
+      return;
+    }
+    const last = gesture.points;
+    if (points.length !== last.length || points.some((p, i) => p.id !== last[i].id)) {
+      gesture.points = points;
+      gesture.dragged = true;
+      return;
+    }
+    if (!gesture.dragged && Math.hypot(points[0].x - last[0].x, points[0].y - last[0].y) < 5) return;
+    gesture.dragged = true;
+    gesture.points = points;
+    const [from, otherFrom] = last.map(point => mapPoint(point, gesture.inverse));
+    const [to, otherTo] = points.map(point => mapPoint(point, gesture.inverse));
+    if (otherTo) {
+      const distance = Math.hypot(from.x - otherFrom.x, from.y - otherFrom.y);
+      const next = Math.hypot(to.x - otherTo.x, to.y - otherTo.y);
+      if (distance > .5 && next > .5) cameraBetween(
+        {x: (from.x + otherFrom.x) / 2, y: (from.y + otherFrom.y) / 2},
+        {x: (to.x + otherTo.x) / 2, y: (to.y + otherTo.y) / 2}, next / distance);
+    } else cameraBetween(from, to);
+  }
+
+  function cancelGesture() {
+    contacts.clear();
+    gesture = null;
+  }
+
+  if (!native) {
+    svg.addEventListener('pointerdown', event => {
+      if (event.button !== 0 || contacts.size >= 2) return;
+      svg.setPointerCapture(event.pointerId);
+      contacts.set(event.pointerId, {id: event.pointerId, x: event.clientX, y: event.clientY});
+      updateGesture(event.timeStamp);
+    });
+  }
+  for (const type of ['pointermove', 'pointerup', 'pointercancel', 'lostpointercapture']) {
+    svg.addEventListener(type, event => {
+      const p = {id: event.pointerId, x: event.clientX, y: event.clientY};
+      if (!contacts.has(p.id) || native) return;
+      if (type === 'pointercancel' || type === 'lostpointercapture') return cancelGesture();
+      contacts.set(p.id, p);
+      updateGesture(event.timeStamp);
+      if (type === 'pointerup') {
+        contacts.delete(p.id);
+        updateGesture(event.timeStamp, p);
+      }
+    });
+  }
+
+  function receiveNativeTouch(action, id, time, width, height, rawPoints) {
+    if (screen.hidden) return false;
+    if (action === 0 || action === 3) cancelGesture();
+    if (action === 3 || !width || !height) return true;
+    let changed;
+    for (const [pointer, x, y] of rawPoints) {
+      const p = {id: pointer, x: x * innerWidth / width, y: y * innerHeight / height};
+      if (pointer === id) changed = p;
+      if (contacts.has(pointer) || (action === 0 || action === 5) && pointer === id && contacts.size < 2) {
+        contacts.set(pointer, p);
+      }
+    }
+    updateGesture(time);
+    if ((action === 1 || action === 6) && contacts.delete(id)) updateGesture(time, changed);
+    return true;
+  }
+
+  svg.addEventListener('wheel', event => {
+    event.preventDefault();
+    const p = mapPoint({x: event.clientX, y: event.clientY}, svg.getScreenCTM().inverse());
+    cameraBetween(p, p, event.deltaY < 0 ? 1.2 : 1 / 1.2);
+  }, {passive: false});
+
+  function zoom(factor) {
+    const center = {x: mapWidth / 2, y: 52 + visibleHeight / 2};
+    cameraBetween(center, center, factor);
+  }
+
+  function enter() {
+    status.textContent = '';
+    storageBlocked = false;
+    try {
+      state = model.readSave(atlas, localStorage) ?? model.create(atlas);
+    } catch {
+      storageBlocked = true;
+      state = model.create(atlas);
+      status.textContent = '原有战国地图存档需要恢复，当前仅查看初始地图。';
+    }
+    saveButton.disabled = storageBlocked;
+    document.getElementById('setup').hidden = true;
+    screen.hidden = false;
+    selected = null;
+    resetView();
+    draw();
+  }
+
+  function persist(value) {
+    if (storageBlocked) return false;
+    try {
+      model.writeSave(atlas, value, localStorage);
+      status.textContent = '地图已保存';
+      return true;
+    } catch {
+      status.textContent = '地图保存失败';
+      return false;
+    }
+  }
+
+  function apply(orders) {
+    if (screen.hidden) return false;
+    const next = model.apply(atlas, state, orders);
+    if (!next || !persist(next)) return false;
+    state = next;
+    draw();
+    return true;
+  }
+
+  document.getElementById('warring-open').addEventListener('click', enter);
+  document.getElementById('warring-back').addEventListener('click', () => {
+    cancelGesture();
+    screen.hidden = true;
+    show('setup');
+  });
+  document.getElementById('warring-close-detail').addEventListener('click', () => select(null));
+  document.getElementById('warring-zoom-in').addEventListener('click', () => zoom(1.25));
+  document.getElementById('warring-zoom-out').addEventListener('click', () => zoom(.8));
+  document.getElementById('warring-overview').addEventListener('click', resetView);
+  saveButton.addEventListener('click', () => persist(state));
+
+  return Object.freeze({apply, receiveNativeTouch});
+})();

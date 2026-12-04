@@ -1,0 +1,107 @@
+#warring-screen {
+  min-height: 100dvh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding: max(env(safe-area-inset-top), var(--native-safe-top, 0px))
+    max(env(safe-area-inset-right), var(--native-safe-right, 0px))
+    max(env(safe-area-inset-bottom), var(--native-safe-bottom, 0px))
+    max(env(safe-area-inset-left), var(--native-safe-left, 0px));
+  background: #241c16;
+}
+.warring-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .4rem .8rem;
+  padding: .4rem .55rem;
+  border-bottom: 1px solid #9c7544;
+  font-size: 13px;
+}
+.warring-toolbar strong { color: #f4d69b; }
+.warring-toolbar button, .warring-tools button, #warring-detail button { min-height: 36px; padding: 4px 10px; }
+#warring-status { color: #e4ce9c; }
+.warring-map-frame {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  isolation: isolate;
+  overflow: hidden;
+  background: #e4edf0;
+}
+#warring-surface { touch-action: none; user-select: none; -webkit-tap-highlight-color: transparent; cursor: grab; }
+#warring-surface:active { cursor: grabbing; }
+.warring-land path { -webkit-tap-highlight-color: transparent; }
+.warring-lines, .warring-selection { pointer-events: none; }
+.warring-lines path, .warring-selection { fill: none; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.warring-lines [data-boundary="administrative"] { stroke: #655e53; stroke-width: .55; }
+.warring-lines [data-boundary="occupation"] { stroke: #682f22; stroke-dasharray: 4 2; stroke-width: 1; }
+.warring-lines [data-boundary="exterior"], .warring-lines [data-boundary="political"] { stroke: #655e53; stroke-width: 1.35; }
+.warring-selection { stroke: #fff2b8; stroke-width: 3; filter: drop-shadow(0 0 1px #352519); }
+#warring-world text {
+  fill: #28241c;
+  stroke: #f5eee0;
+  paint-order: stroke;
+  stroke-linejoin: round;
+  text-anchor: middle;
+  pointer-events: none;
+}
+#warring-world .warring-country-name { font: 700 21px serif; stroke-width: 3; }
+#warring-world .warring-region-name { font: 650 10px system-ui; stroke-width: 1.8; display: none; }
+#warring-world .warring-city { display: none; }
+#warring-world .warring-city circle { fill: #41301e; stroke: #fff2b8; stroke-width: 1; }
+#warring-world .warring-city circle.warring-city-target { fill: transparent; stroke: none; }
+#warring-world .warring-city text, #warring-world .warring-armies text { stroke-width: 1.5; font-size: 7.5px; }
+#warring-world .warring-capital circle:not(.warring-city-target) { fill: #88412c; }
+#warring-world .warring-army { stroke: #493425; stroke-width: 1.2; }
+#warring-screen[data-zoom="region"] .warring-region-name,
+#warring-screen[data-zoom="region"] .warring-capital,
+#warring-screen[data-zoom="city"] .warring-region-name,
+#warring-screen[data-zoom="city"] .warring-city { display: initial; }
+#warring-screen:not([data-zoom="country"]) .warring-country-name { display: none; }
+.warring-tools {
+  display: flex;
+  gap: .32rem;
+  position: absolute;
+  left: .5rem;
+  bottom: .45rem;
+}
+#warring-detail {
+  position: absolute;
+  top: .45rem;
+  right: .5rem;
+  bottom: .45rem;
+  width: min(260px, 46vw);
+  padding: .55rem .6rem;
+  font-size: 13px;
+  background: #251c16f5;
+  color: #e9dbbf;
+  border: 1px solid #ad8750;
+  border-radius: 6px;
+  overflow: auto;
+}
+#warring-detail button { float: right; }
+#warring-detail h2 { margin: 0 0 .3rem; font-size: 18px; }
+#warring-detail p { margin: .4rem 0; }
+#warring-detail dl { display: grid; grid-template-columns: max-content 1fr; gap: .22rem .55rem; }
+#warring-detail dd { margin: 0; }
+.warring-muted { color: #c5b59a; }
+#warring-legend {
+  display: flex;
+  justify-content: space-between;
+  gap: .4rem .75rem;
+  padding: .3rem .55rem;
+  color: #e9dbbf;
+  border-top: 1px solid #9c7544;
+  overflow-x: auto;
+  font-size: 12px;
+}
+#warring-legend span { white-space: nowrap; }
+#warring-legend span::before {
+  content: '';
+  display: inline-block;
+  width: .6rem;
+  height: .6rem;
+  margin-inline-end: .25rem;
+  background: var(--warring-swatch);
+}

@@ -526,6 +526,9 @@ const nativeMapContacts211 = new Set();
 
 if (nativeMap211) {
   const overlays = [...mapSurface211.parentElement.children].filter(element => element !== mapSurface211);
+  const warringSurface = $('warring-surface');
+  const warringOverlays = warringSurface ? [...warringSurface.parentElement.children].filter(
+    element => element !== warringSurface) : [];
   let scheduled = false;
   let sent;
   const dialogObservers = new WeakSet();
@@ -534,6 +537,12 @@ if (nativeMap211) {
   for (const element of [mapSurface211, ...overlays]) resize.observe(element);
   for (const element of [$('game'), mapSurface211, ...overlays]) {
     layout.observe(element, {attributes: true, attributeFilter: ['hidden', 'inert', 'class', 'style']});
+  }
+  if (warringSurface) {
+    for (const element of [warringSurface, ...warringOverlays]) resize.observe(element);
+    for (const element of [$('warring-screen'), ...warringOverlays]) {
+      layout.observe(element, {attributes: true, attributeFilter: ['hidden', 'inert', 'class', 'style']});
+    }
   }
   layout.observe(document.body, {childList: true});
   window.addEventListener('resize', scheduleMapTouchRegions);
@@ -556,8 +565,9 @@ if (nativeMap211) {
         return [rect.left / innerWidth, rect.top / innerHeight,
           rect.right / innerWidth, rect.bottom / innerHeight].map(value => clamp(value, 0, 1));
       };
-      const map = bounds(mapSurface211);
-      const regions = map && !dialogs.some(dialog => dialog.open) ? [map, ...overlays
+      const warringMap = warringSurface && bounds(warringSurface);
+      const map = warringMap || bounds(mapSurface211);
+      const regions = map && !dialogs.some(dialog => dialog.open) ? [map, ...(warringMap ? warringOverlays : overlays)
         .filter(element => !element.hidden && !element.inert && getComputedStyle(element).pointerEvents !== 'none')
         .map(bounds).filter(Boolean)] : [];
       const json = JSON.stringify(regions);
@@ -649,6 +659,7 @@ function endMapTouch211(end, time = performance.now()) {
 // Android forwards MotionEvents before Chromium can take over part of a gesture.
 // Hit-test the initial contact in the DOM to leave sidebars and dialogs interactive.
 if (nativeMap211) window.receiveNativeMapTouch = (action, id, time, width, height, rawPoints) => {
+  if (typeof WarringMapView !== 'undefined' && WarringMapView.receiveNativeTouch(action, id, time, width, height, rawPoints)) return;
   const down = action === 0;
   const joined = action === 5;
   const lifted = action === 1 || action === 6;

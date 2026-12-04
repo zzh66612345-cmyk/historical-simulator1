@@ -1,0 +1,125 @@
+'use strict';
+
+const {test} = require('node:test');
+const assert = require('node:assert/strict');
+const MapModel = require('../warring-map.js');
+const atlas = require('../assets/warring-361/atlas.js');
+const prototype = require('../assets/warring-361/prototype.js');
+
+test('the approved prototype round-trips through the common edges and original palette', () => {
+  assert.equal(prototype.states.length, 16);
+  assert.equal(prototype.cells.length, 45);
+  assert.equal(atlas.topology.edges.size, 157);
+  assert.equal(atlas.opening.countries.qin.capital, 'yueyang');
+  assert.equal(atlas.opening.sites.yueyang.evidence.kind, 'historical');
+  for (const cell of prototype.cells) {
+    assert.deepEqual([...atlas.topology.neighbors[cell.id]].sort(), [...cell.neighbors].sort());
+    assert.equal(atlas.opening.cells[cell.id].sovereign, cell.country);
+    assert.equal(atlas.opening.regions[cell.id].level, '游戏地理单元');
+    assert.equal(atlas.opening.regions[cell.id].administrator, null);
+    assert.equal(atlas.geometry[cell.id].evidence.kind, 'game-unit');
+    assert.deepEqual(atlas.geometry[cell.id].rings, cell.rings);
+  }
+  for (const {id, color} of prototype.states) assert.equal(atlas.opening.countries[id].color, color);
+  assert.equal(atlas.geometry.r019.rings.length, 2);
+});
+
+test('occupying a capital city leaves sovereignty, its enclosing cell and all national borders intact', () => {
+  const opening = MapModel.create(atlas);
+  const occupied = MapModel.apply(atlas, opening, [{type: 'occupy-site', target: 'yueyang', country: 'wei'}]);
+  assert.equal(occupied.sites.yueyang.controller, 'wei');
+  assert.equal(occupied.sites.yueyang.sovereign, 'qin');
+  assert.equal(occupied.countries.qin.capital, 'yueyang');
+  assert.equal(occupied.countries.qin.active, true);
+  assert.deepEqual(occupied.cells, opening.cells);
+  assert.deepEqual(MapModel.boundaries(atlas, occupied), MapModel.boundaries(atlas, opening));
+  assert.equal(opening.sites.yueyang.controller, 'qin');
+
+  const ceded = MapModel.apply(atlas, occupied, [{type: 'cede-site', target: 'yueyang', country: 'wei'},
+    {type: 'move-capital', target: 'qin', site: 'yong'}]);
+  assert.equal(ceded.sites.yueyang.sovereign, 'wei');
+  assert.equal(ceded.countries.qin.capital, 'yong');
+  assert.equal(ceded.cells.r002.sovereign, 'qin');
+});
+
+test('occupation updates the military boundary while cession changes political boundaries', () => {
+  const state = MapModel.create(atlas);
+  const original = MapModel.boundaries(atlas, state);
+  const occupied = MapModel.apply(atlas, state, [{type: 'occupy-cell', target: 'r002', country: 'wei'}]);
+  const after = MapModel.boundaries(atlas, occupied);
+  assert.equal(occupied.cells.r002.controller, 'wei');
+  assert.equal(occupied.cells.r002.sovereign, 'qin');
+  assert.deepEqual(after.political, original.political);
+  assert.ok(after.occupation.length > 0);
+  const ceded = MapModel.apply(atlas, state, [{type: 'cede-cell', target: 'r002', country: 'wei'}]);
+  assert.equal(ceded.cells.r002.controller, 'qin');
+  assert.notDeepEqual(MapModel.boundaries(atlas, ceded).political, original.political);
+});
+
+test('administrative groups can be merged, split and moved between parents as atomic transactions', () => {
+  const state = MapModel.create(atlas);
+  const fused = MapModel.apply(atlas, state, [{type: 'assign-cell', target: 'r003', region: 'r002'},
+    {type: 'remove-region', target: 'r003'}, {type: 'move-seat', target: 'r002', site: 'yueyang'}]);
+  assert.ok(fused);
+  assert.notEqual(MapModel.boundaries(atlas, fused).administrative.length,
+    MapModel.boundaries(atlas, state).administrative.length);
+  assert.ok(MapModel.adjacentRegions(atlas, fused, 'r002').includes('r005'));
+  assert.ok(!MapModel.adjacentRegions(atlas, fused, 'r002').includes('r003'));
+  const divided = MapModel.apply(atlas, fused, [
+    {type: 'create-region', target: 'new-division', name: '测试区域', level: '游戏地理单元', country: 'qin',
+      parent: 'r002', seat: null},
+    {type: 'assign-cell', target: 'r003', region: 'new-division'}
+  ]);
+  assert.equal(divided.regions['new-division'].parent, 'r002');
+  assert.equal(divided.regions['new-division'].evidence.kind, 'simulation');
+  assert.equal(MapModel.apply(atlas, divided, [{type: 'assign-parent', target: 'r002', parent: 'new-division'}]), null);
+  assert.equal(MapModel.apply(atlas, divided, [{type: 'move-seat', target: 'new-division', site: 'yueyang'}]), null);
+  assert.equal(MapModel.apply(atlas, divided, [{type: 'remove-region', target: 'r002'}]), null);
+});
+
+test('founding, dependencies and annexation preserve sovereign state and can change separately', () => {
+  const opening = MapModel.create(atlas);
+  const founded = MapModel.apply(atlas, opening, [
+    {type: 'create-country', target: 'test-country', name: '测试国', color: '#223344'},
+    {type: 'cede-cell', target: 'r003', country: 'test-country'},
+    {type: 'set-overlord', target: 'test-country', country: 'qin'}
+  ]);
+  assert.equal(founded.countries['test-country'].overlord, 'qin');
+  assert.equal(founded.cells.r003.sovereign, 'test-country');
+  assert.equal(founded.cells.r003.controller, 'qin');
+  assert.equal(MapModel.apply(atlas, founded, [{type: 'set-overlord', target: 'qin', country: 'test-country'}]), null);
+  const annexed = MapModel.apply(atlas, founded, [{type: 'merge-country', target: 'test-country', successor: 'qin'}]);
+  assert.equal(annexed.countries['test-country'].active, false);
+  assert.equal(annexed.cells.r003.sovereign, 'qin');
+  assert.equal(MapModel.apply(atlas, founded, [{type: 'abolish-country', target: 'qin'}])
+    .countries['test-country'].overlord, null);
+});
+
+test('army moves use shared edges and its state saves independently of the two Tang scenarios', () => {
+  const initial = MapModel.create(atlas);
+  const created = MapModel.apply(atlas, initial, [{type: 'create-army', target: 'fixture', name: '测试军',
+    country: 'qin', cell: 'r002'}]);
+  assert.equal(MapModel.apply(atlas, created, [{type: 'march', target: 'fixture', next: 'r012'}]), null);
+  const marching = MapModel.apply(atlas, created, [{type: 'march', target: 'fixture', next: 'r003'},
+    {type: 'march-progress', target: 'fixture', progress: .6}]);
+  assert.equal(marching.armies.fixture.next, 'r003');
+  assert.equal(marching.armies.fixture.progress, .6);
+  assert.equal(MapModel.apply(atlas, marching, [{type: 'march-progress', target: 'fixture', progress: .2}]), null);
+
+  const tang = {
+    historySimV1: '{"fixture":626}',
+    'historySimV1.tang-626': '{"fixture":626}',
+    'historySimV1.tang-639': '{"fixture":639}'
+  };
+  const rows = new Map(Object.entries(tang));
+  const storage = {getItem: key => rows.get(key) ?? null, setItem: (key, value) => rows.set(key, value)};
+  assert.equal(MapModel.readSave(atlas, storage), null);
+  MapModel.writeSave(atlas, marching, storage);
+  const loaded = MapModel.readSave(atlas, storage);
+  assert.deepEqual(loaded, marching);
+  assert.deepEqual(Object.fromEntries([...rows].filter(([key]) => key !== MapModel.saveKey)), tang);
+  assert.equal(MapModel.apply(atlas, loaded, [{type: 'march-progress', target: 'fixture', progress: 1}])
+    .armies.fixture.cell, 'r003');
+  assert.throws(() => MapModel.writeSave(atlas, {...loaded, atlasVersion: 'unknown'}, storage), /引用有误/);
+  assert.deepEqual(MapModel.readSave(atlas, storage), marching);
+});

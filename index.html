@@ -4,6 +4,7 @@ header,footer{gap:4px;padding:4px;flex-wrap:nowrap;overflow-x:auto;white-space:n
 <script src="resource-update.js"></script>
 <link rel="stylesheet" href="interface.css">
 <link rel="stylesheet" href="atlas-ui-211.css">
+<link rel="stylesheet" href="warring-map.css">
 <div id="menu">
   <img class="menu-emblem" src="icon.svg" alt="" width="112" height="112">
   <h1>历史模拟器(V2.3)</h1>
@@ -17,6 +18,7 @@ header,footer{gap:4px;padding:4px;flex-wrap:nowrap;overflow-x:auto;white-space:n
 <div id="setup" hidden>
   <h2>选择历史朝代</h2>
   <div><button onclick="document.getElementById('scenario').hidden=false">大唐 · 开放</button>
+    <button id="warring-open" type="button">战国 · 地图开发预览</button>
     <button disabled>宋</button> <button disabled>元</button> <button disabled>明</button>
     <button disabled>清</button> <button disabled>五代十国</button>
   </div>
@@ -32,6 +34,36 @@ header,footer{gap:4px;padding:4px;flex-wrap:nowrap;overflow-x:auto;white-space:n
   </div>
   <button onclick="show('menu')">返回</button>
 </div>
+<section id="warring-screen" hidden aria-label="公元前361年战国地图开发预览">
+  <div class="warring-toolbar">
+    <button id="warring-back" type="button">返回剧本</button>
+    <strong>战国 · 公元前361年</strong>
+    <span>秦孝公元年 · 嬴渠梁 · 都栎阳</span>
+    <span class="warring-muted">开发预览 · 原型分区</span>
+    <button id="warring-save" type="button">保存地图</button>
+    <span id="warring-status" role="status"></span>
+  </div>
+  <div class="warring-map-frame">
+    <svg id="warring-surface" aria-label="战国战略地图">
+      <defs>
+        <pattern id="warring-occupation" width="6" height="6" patternUnits="userSpaceOnUse">
+          <path d="M0,6 L6,0" stroke="#682f22" stroke-width="1.4" opacity=".7"/>
+        </pattern>
+      </defs>
+      <g id="warring-world"></g>
+    </svg>
+    <aside id="warring-detail" aria-label="战国区域详情" hidden>
+      <button id="warring-close-detail" type="button" aria-label="关闭详情">×</button>
+      <div class="warring-detail-content"></div>
+    </aside>
+    <nav class="warring-tools" aria-label="战国地图视角">
+      <button id="warring-zoom-out" type="button" aria-label="缩小地图">−</button>
+      <button id="warring-zoom-in" type="button" aria-label="放大地图">＋</button>
+      <button id="warring-overview" type="button">全图</button>
+    </nav>
+  </div>
+  <div id="warring-legend" aria-label="战国势力图例"></div>
+</section>
 <div id="game" hidden>
   <div id="rotate">建议旋转手机至横屏</div>
   <header class="hud-top211">
@@ -204,4 +236,8 @@ court=function(){roster16('大唐朝廷 · 百官名册','在世官员')};people
 <script src="interface.js"></script>
 <script src="atlas-ui-211.js"></script>
 <script src="interface-22.js"></script>
+<script src="warring-map.js"></script>
+<script src="assets/warring-361/prototype.js"></script>
+<script src="assets/warring-361/atlas.js"></script>
+<script src="warring-map-view.js"></script>
 </html>

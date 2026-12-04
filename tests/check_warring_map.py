@@ -1,0 +1,114 @@
+"""Landscape touch, map render, dynamic controls and save isolation in Chromium."""
+
+import os
+
+from playwright.sync_api import expect, sync_playwright
+
+from check_web import button, server
+
+
+def run(browser, url, native=False):
+    context = browser.new_context(viewport={"width": 920, "height": 410}, has_touch=True, is_mobile=True,
+                                  device_scale_factor=2, service_workers="block")
+    if native:
+        context.add_init_script("""window.NativeGame = {
+            supportsNativeMapTouch: () => true,
+            setMapTouchRegions: regions => { window.warringTouchRegions = JSON.parse(regions); }
+        };""")
+    page = context.new_page()
+    errors = []
+    page.on('pageerror', lambda error: errors.append(str(error)))
+    page.goto(url + '/index.html')
+    button(page, '开始游戏').click()
+    button(page, '战国 · 地图开发预览').click()
+    expect(page.locator('#warring-screen')).to_be_visible()
+    expect(page.locator('#warring-world .warring-land [data-cell]')).to_have_count(45)
+    expect(page.locator('#warring-legend span')).to_have_count(16)
+    if native:
+        page.wait_for_function('window.warringTouchRegions?.length === 2')
+    cdp = context.new_cdp_session(page)
+    timestamp = 0
+    previous = []
+
+    def touch(kind, points=()):
+        nonlocal timestamp, previous
+        timestamp += 40
+        if native:
+            events = {'touchStart': 5 if previous else 0, 'touchMove': 2, 'touchEnd': 1}
+            changed = (previous[-1][0] if kind == 'touchEnd' else points[-1][0])
+            page.evaluate('args => receiveNativeMapTouch(...args)', [
+                events[kind], changed, timestamp, 1840, 820,
+                [[i, x * 2, y * 2] for i, x, y in (points or previous)]
+            ])
+        else:
+            cdp.send('Input.dispatchTouchEvent', {'type': kind,
+                     'touchPoints': [{'id': i, 'x': x, 'y': y} for i, x, y in points]})
+        previous = points
+
+    def svg_point(x, y):
+        p = page.locator('#warring-world').evaluate(
+            '(svg, [x, y]) => new DOMPoint(x, y).matrixTransform(svg.getScreenCTM()).toJSON()', [x, y])
+        return p['x'], p['y']
+
+    origin = svg_point(380, 450)
+    touch('touchStart', [(1, *origin)])
+    touch('touchMove', [(1, origin[0] + 38, origin[1] - 25)])
+    touch('touchEnd')
+    page.wait_for_function("""document.getElementById('warring-world').getAttribute('transform') !==
+        'translate(0 0) scale(1)'""")
+    moved = svg_point(380, 450)
+    assert abs(moved[0] - origin[0] - 38) < 2
+    assert abs(moved[1] - origin[1] + 25) < 2
+    expect(page.locator('#warring-detail')).to_be_hidden()
+
+    button(page, '全图').click()
+    page.wait_for_function("document.querySelector('#warring-world').getAttribute('transform') === 'translate(0 0) scale(1)'")
+    expect(page.locator('#warring-screen')).to_have_attribute('data-zoom', 'country')
+    (x, y) = svg_point(590, 440)
+    touch('touchStart', [(1, x - 34, y)])
+    touch('touchStart', [(1, x - 34, y), (2, x + 34, y)])
+    touch('touchMove', [(1, x - 70, y), (2, x + 70, y)])
+    touch('touchEnd')
+    expect(page.locator('#warring-screen')).to_have_attribute('data-zoom', 'region')
+    expect(page.locator('#warring-detail')).to_be_hidden()
+    if native:
+        # Android sends ACTION_POINTER_UP followed by ACTION_UP.
+        page.evaluate('([x, y]) => receiveNativeMapTouch(1, 1, 1000, 1840, 820, [[1, x*2, y*2]])', [x-70,y])
+
+    button(page, '全图').click()
+    expect(page.locator('#warring-screen')).to_have_attribute('data-zoom', 'country')
+    qin = svg_point(420, 485)
+    touch('touchStart', [(1, *qin)])
+    touch('touchEnd')
+    expect(page.locator('#warring-detail h2')).to_have_text('栎阳')
+    original_path = page.locator('.warring-selection').get_attribute('d')
+    expect(page.locator('[data-cell="r002"]').first).to_have_attribute('fill', '#b59a69')
+
+    assert page.evaluate("""() => {
+        localStorage.setItem('historySimV1.tang-626', '{"old":626}');
+        localStorage.setItem('historySimV1.tang-639', '{"old":639}');
+        return WarringMapView.apply([{type:'cede-cell', target:'r002', country:'wei'}]);
+    }""")
+    expect(page.locator('[data-cell="r002"]').first).to_have_attribute('fill', '#7299c4')
+    assert page.locator('.warring-selection').get_attribute('d') == original_path
+    page.reload()
+    button(page, '开始游戏').click()
+    button(page, '战国 · 地图开发预览').click()
+    expect(page.locator('[data-cell="r002"]').first).to_have_attribute('fill', '#7299c4')
+    assert page.evaluate("""() => ['tang-626','tang-639'].map(id =>
+        JSON.parse(localStorage.getItem('historySimV1.' + id)).old)""") == [626, 639]
+    button(page, '返回剧本').click()
+    expect(page.locator('#scenario')).to_be_visible()
+    expect(page.locator('#scenario-year23 option')).to_have_count(2)
+    assert not errors, errors
+    context.close()
+    print('PASS: landscape pan, pinch, tap, live cession, saved state and Tang isolation'
+          + (' (native bridge dispatch)' if native else ' (touchscreen pointer dispatch)'))
+
+
+if __name__ == '__main__':
+    with server() as url, sync_playwright() as playwright:
+        browser = playwright.chromium.launch(executable_path=os.getenv('HISTSIM_CHROMIUM'), args=['--no-sandbox'])
+        run(browser, url)
+        run(browser, url, native=True)
+        browser.close()
