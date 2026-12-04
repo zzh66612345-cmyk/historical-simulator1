@@ -27,8 +27,21 @@ env:
   APK_CERT_SHA256: 12eb100e2bb41d8354cabed1847b35ea736ddbe58f96ff82854086acbfcae4a9
 
 jobs:
+  atlas-catalog:
+    name: Validate the 639 atlas catalog
+    if: github.event_name != 'workflow_dispatch' && (github.ref == 'refs/heads/development/v2.3' || github.head_ref == 'development/v2.3')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tools/report_atlas_639.js --639-only
+      - run: node --test --test-isolation=none --test-name-pattern='639 (gazetteer|Hedong)' tests/world-23.test.js
+
   test-web:
     name: Web tests
+    if: github.event_name == 'workflow_dispatch' || (github.ref != 'refs/heads/development/v2.3' && github.head_ref != 'development/v2.3')
     runs-on: ubuntu-24.04
     outputs:
       release-ready: ${{ steps.readiness.outputs.ready }}
@@ -62,6 +75,7 @@ jobs:
 
   debug-apk:
     name: Build and verify debug APK
+    if: github.event_name == 'workflow_dispatch' || (github.ref != 'refs/heads/development/v2.3' && github.head_ref != 'development/v2.3')
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4

@@ -3,10 +3,10 @@
 const TangScenarios23 = (() => {
   const H = typeof module !== 'undefined' ? require('./historical-626.js') : TangHistory;
   const dataVersion626 = 'tang-sources-2026-12-03.8';
-  const dataVersion639 = 'tang-sources-2026-12-04.16';
+  const dataVersion639 = 'tang-sources-2026-12-04.17';
   const readableLateVersions = new Set(['tang-sources-2026-12-03.9', 'tang-sources-2026-12-03.10',
     'tang-sources-2026-12-04.11', 'tang-sources-2026-12-04.12', 'tang-sources-2026-12-04.13', 'tang-sources-2026-12-04.14',
-    'tang-sources-2026-12-04.15', dataVersion639]);
+    'tang-sources-2026-12-04.15', 'tang-sources-2026-12-04.16', dataVersion639]);
   const readableVersions = new Set([
     'tang-sources-2026-12-02.1', 'tang-sources-2026-12-02.2', 'tang-sources-2026-12-02.3',
     'tang-sources-2026-12-03.4', 'tang-sources-2026-12-03.5', 'tang-sources-2026-12-03.6',
@@ -40,6 +40,8 @@ const TangScenarios23 = (() => {
     henanRegister: ['《旧唐书》卷三十八·河南道沿革', 'https://zh.wikisource.org/wiki/舊唐書/卷38#河南道'],
     hebeiRegister: ['《旧唐书》卷三十九·河北道沿革', 'https://zh.wikisource.org/wiki/舊唐書/卷39#河北道'],
     hebeiRevised: ['《新唐书》卷三十九·河北道沿革', 'https://zh.wikisource.org/wiki/新唐書/卷039#河北道'],
+    hedongRegister: ['《旧唐书》卷三十九·河东道沿革', 'https://zh.wikisource.org/wiki/舊唐書/卷39#河東道'],
+    hedongRevised: ['《新唐书》卷三十九·河东道沿革', 'https://zh.wikisource.org/wiki/新唐書/卷039#河東道'],
     zhengzhouRegister: ['《新唐书》卷三十八·郑州', 'https://zh.wikisource.org/wiki/新唐書/卷038#鄭州'],
     tangzhouRegister: ['《旧唐书》卷三十九·唐州', 'https://zh.wikisource.org/wiki/舊唐書/卷39#唐州'],
     daizhou: ['《旧唐书》卷三十九·代州', 'https://zh.wikisource.org/wiki/舊唐書/卷39#代州'],
@@ -350,6 +352,7 @@ const TangScenarios23 = (() => {
     ['qiongshan', '琼山', '县', 110.39, 19.92, 'tables', '大唐', 'ya', 631],
     ['yilun', '义伦', '县', 109.31, 19.49, 'hainan', '大唐', 'dan'],
     ['ningyuan', '宁远', '县', 109.16, 18.36, 'hainan', '大唐', 'zhen'],
+    ['dai-bing', '代州', '州', 112.94904, 39.06039, 'daizhou', '大唐', null, 639],
     ['taiwan', '台湾岛一带', '地理记名', 120.99, 23.73, null, null, null],
     ['liang', '朔方', '割据政权治所', 108.82, 37.98, 'northern', '梁师都', null, 626, 627],
     ['xia', '夏州', '州', 108.82, 37.98, 'xiazhou', '大唐', null, 628],
@@ -413,6 +416,49 @@ const TangScenarios23 = (() => {
   // The late snapshot is cataloged independently. Grouped counties inherit their
   // prefecture's source and circuit; locality-specific notes override the group note.
   const prefectures639 = [
+    ['jiang-hedong', '绛州', 'hedongRevised', '正平', [
+      ['zhengping', '正平'], ['taiping', '太平'], ['quwo', '曲沃'], ['wenxi', '闻喜'], ['jishan', '稷山'],
+      ['yicheng', '翼城'], ['jiang', '绛'], ['yuan', '垣']
+    ], '北浍州早已废，小乡并翼城。垣由邵州转入，具体年次在新旧志间有异。', '河东道'],
+    ['jin-pingyang', '晋州', 'hedongRegister', '临汾', [
+      ['linfen', '临汾'], ['xiangling', '襄陵'], ['yueyang', '岳阳'], ['jishi', '冀氏'], ['hongtong', '洪洞'],
+      ['shenshan', '神山'], ['xihe', '西河']
+    ], '贞观十二年移至平阳古城；西河县仍存，霍邑等吕州县尚未转入。', '河东道'],
+    ['xi-hedong', '隰州', 'hedongRegister', '隰川', [
+      ['xichuan', '隰川'], ['wenquan', '温泉'], ['daning', '大宁'], ['shilou', '石楼'], ['pu', '蒲'], ['yonghe', '永和']
+    ], '贞观初省诸州后接收蒲、永和等；隰州都督府已废。', '河东道'],
+    ['fen-bing', '汾州', 'hedongRegister', '隰城', [['xicheng', '隰城'], ['jiexiu', '介休'], ['xiaoyi', '孝义'], ['pingyao', '平遥']],
+      '贞观元年复领介休、平遥，文水还并州。灵石在十七年方来属；隰城和隰州的隰川分列。', '河东道'],
+    ['luu-hedong', '吕州', 'hedongRegister', '霍邑', [['huoyi', '霍邑'], ['zhaocheng', '赵城'], ['fenxi', '汾西'], ['lingshi', '灵石']],
+      '治霍邑。贞观十七年方废，三县归晋州，灵石归汾州。', '河东道'],
+    ['ci-hedong', '慈州', 'hedongRevised', '吉昌', [
+      ['jichang', '吉昌'], ['wencheng', '文城'], ['changning', '昌宁'], ['luxiang', '吕香'], ['wucheng', '仵城']
+    ], '南汾州改慈州，旧志系武德八年，新志系贞观八年。两说下 639 年均已改名。', '河东道'],
+    ['lu-hedong', '潞州', 'hedongRegister', '上党', [
+      ['shangdang', '上党'], ['zhangzi', '长子'], ['tunliu', '屯留'], ['lucheng', '潞城'], ['huguan', '壶关']
+    ], '贞观十年衔为都督府。韩州属县至十七年才入潞州。', '河东道'],
+    ['han-hedong', '韩州', 'hedongRegister', '襄垣', [
+      ['xiangyuan', '襄垣'], ['licheng', '黎城'], ['she', '涉'], ['tongdi', '铜鞮'], ['xiang', '乡']
+    ], '治襄垣。州条倒叙用武乡，按县条取当时乡县名；武字属后加。', '河东道'],
+    ['ze-hedong', '泽州', 'hedongRegister', '晋城', [
+      ['jincheng', '晋城'], ['duanshi', '端氏'], ['lingchuan', '陵川'], ['huoze', '濩泽'], ['qinshui', '沁水'], ['gaoping', '高平']
+    ], '贞观元年已移治晋城，盖州诸县来属。濩泽至天宝方改阳城。', '河东道'],
+    ['qin-hedong', '沁州', 'hedongRegister', '沁源', [['qinyuan', '沁源'], ['hechuan', '和川'], ['mianshang', '绵上']],
+      '铜鞮已转韩州，故录沁源、和川、绵上三县。', '河东道'],
+    ['ji-hedong', '箕州', 'hedongRegister', '辽山', [
+      ['liaoshan', '辽山'], ['yushe', '榆社'], ['heshun', '和顺'], ['pingcheng', '平城']
+    ], '武德八年改辽州为箕州，先天方改仪州。与辽西同名州分列。', '河东道'],
+    ['yu-hedong', '蔚州', 'hedongRegister', null, [['lingqiu', '灵丘'], ['feihu', '飞狐']],
+      '采用旧领两县的口径。贞观五年迁出寄治区，州治当时所属的具体县待考。', '河东道'],
+    ['xin-hedong', '忻州', 'hedongRegister', '秀容', [['xiurong', '秀容'], ['dingxiang', '定襄']],
+      '秀容为治所。此定襄为忻州县，与朔州北的同名城分录。', '河东道'],
+    ['lan-hedong', '岚州', 'hedongRegister', '宜芳', [['yifang', '宜芳'], ['jingle', '静乐'], ['hehe', '合河']],
+      '太和八年已省，合河为临津更名；后期岚谷县未设。', '河东道'],
+    ['shi-hedong', '石州', 'hedongRegister', '离石', [
+      ['lishi', '离石'], ['pingyi', '平夷'], ['dinghu', '定胡'], ['linquan', '临泉'], ['fangshan', '方山']
+    ], '定胡在贞观七年已并孟门，石州都督府六年撤去。', '河东道'],
+    ['shuo-hedong', '朔州', 'hedongRegister', '善阳', [['shanyang', '善阳']],
+      '常宁武德四年省，后复置的马邑县尚未设立。贞观十四年移置于恒安的云州仍待分期考证。', '河东道'],
     ['xiang-hebei', '相州', 'hebeiRegister', '安阳', [
       ['anyang', '安阳'], ['ye', '邺'], ['linlu', '林虑'], ['linzhang', '临漳'], ['huanshui', '洹水'], ['yaocheng', '尧城'],
       ['tangyin', '汤阴'], ['fuyang', '滏阳'], ['chengan', '成安']
@@ -777,6 +823,22 @@ const TangScenarios23 = (() => {
   ];
 
   const prefectureSeats639 = [
+    ['jiang-hedong', [111.21615, 35.61641], '正平参考点取今新绛一带。', 'tgaz639'],
+    ['jin-pingyang', [111.51543, 36.07804], '临汾参考点取平阳古城一带。', 'tgaz639'],
+    ['xi-hedong', [110.93065, 36.68763], '隰川参考点取今隰县一带。', 'tgaz639'],
+    ['fen-bing', [111.77903, 37.26340], '隰城参考点取今汾阳一带。', 'tgaz639'],
+    ['luu-hedong', [111.72808, 36.56382], '霍邑参考点取今霍州一带。', 'tgaz639'],
+    ['ci-hedong', [110.67517, 36.09563], '吉昌参考点取今吉县一带。', 'tgaz639'],
+    ['lu-hedong', [113.10349, 36.18354], '上党参考点取今长治古城一带。', 'tgaz639'],
+    ['han-hedong', [113.04076, 36.53459], '襄垣参考点取今襄垣一带。', 'tgaz639'],
+    ['ze-hedong', [112.83916, 35.50432], '晋城参考点取今晋城古城一带。', 'tgaz639'],
+    ['qin-hedong', [112.32956, 36.49712], '沁源参考点取沁河上游。', 'tgaz639'],
+    ['ji-hedong', [113.36811, 37.07428], '辽山参考点取今左权一带。', 'tgaz639'],
+    ['yu-hedong', [114.22922, 39.43774], '贞观五年迁治后的参考点取今蔚县一带。', 'tgaz639'],
+    ['xin-hedong', [112.73120, 38.39856], '秀容参考点取今忻州古城一带。', 'tgaz639'],
+    ['lan-hedong', [111.69323, 38.39095], '宜芳参考点取今岚县旧城一带。', 'tgaz639'],
+    ['shi-hedong', [111.13518, 37.51011], '离石参考点取今离石一带。', 'tgaz639'],
+    ['shuo-hedong', [112.42152, 39.30807], '善阳参考点取今朔州旧城一带。', 'tgaz639'],
     ['xiang-hebei', [114.34550, 36.09834], '安阳参考点取今安阳旧城一带。', 'tgaz639'],
     ['wei-ji', [115.11642, 36.41840], '贵乡参考点取今大名一带，具体城址仍待核。', 'tgaz639'],
     ['bo-hebei', [115.98869, 36.44774], '聊城参考点取今聊城一带。', 'tgaz639'],
@@ -842,6 +904,7 @@ const TangScenarios23 = (() => {
   ];
 
   const governorates639 = [
+    ['lu-hedong-office', '潞州都督府', 'lu-hedong', 'hedongRegister', null, ['lu-hedong']],
     ['xiang-hebei-office', '相州都督府', 'xiang-hebei', 'hebeiRegister', null,
       ['xiang-hebei', 'wei-jiujun', 'li-liyang', 'wei-ji', 'ming-hebei', 'xing-hebei', 'bei-hebei']],
     ['xu-xuchang-office', '许州都督府', 'xu-xuchang', 'henanRegister', null, ['xu-xuchang', 'tang-biyang', 'chen-henan', 'yin-henan']],
@@ -906,7 +969,7 @@ const TangScenarios23 = (() => {
     巴州: 'ba-han', 金州: 'jin-han', 渝州: 'yu-ba', 岳州: 'yue-chu', 鄂州: 'e-chu', 澧州: 'li-chu',
     徐州: 'xu-peng', 海州: 'hai-henan', 兖州: 'yan-henan', 青州: 'qing-henan', 密州: 'mi-henan',
     博州: 'bo-hebei', 德州: 'de-hebei', 魏州: 'wei-ji', 相州: 'xiang-hebei', 洺州: 'ming-hebei',
-    定州: 'ding-hebei', 赵州: 'zhao-hebei'
+    定州: 'ding-hebei', 赵州: 'zhao-hebei', 潞州: 'lu-hedong', 晋州: 'jin-pingyang'
   };
 
   function hostCountyName(key) {
@@ -931,7 +994,7 @@ const TangScenarios23 = (() => {
     if (earlier) offices['su-governorate'] = ['su-hex', 'gua-hex', 'sha-hex'];
     else {
       offices['xia-governorate'] = ['xia', 'sui-north', 'yin-north'];
-      offices['dai-bing-office'] = ['dai-bing', 'ling'];
+      offices['dai-bing-office'] = ['dai-bing', 'xin-hedong', 'yu-hedong', 'shuo-hedong', 'ling'];
       for (const [key, , , , , commandedDistricts] of governorates639) offices[key] = commandedDistricts;
     }
     return offices;
@@ -947,7 +1010,9 @@ const TangScenarios23 = (() => {
       note: key === 'qiongshan' ? '按《旧唐书》崖州条取贞观十三年岁末琼州并入崖州。其他记载对设州、设县及归并时间有异。'
         : key === 'yiwu' ? (year === 626 ? '唐初由地方城主统领，文献记有对突厥的臣属。点位取哈密一带，未核定古城遗址。'
           : '贞观四年置西伊州，六年去西字。以哈密一带约定位，未核定古城遗址。')
-          : key === 'huining-hui' ? '参考点取今靖远县城一带。会宁系建置与鸣沙所在的会州分列，贞观八年曾称粟州。' : null
+          : key === 'huining-hui' ? '参考点取今靖远县城一带。会宁系建置与鸣沙所在的会州分列，贞观八年曾称粟州。'
+            : key === 'dai-bing' ? '治雁门，参考点取 TGAZ 所录今代县一带。' : null,
+      ...(key === 'dai-bing' ? {locationSource: 'tgaz639'} : {})
     }));
     const lateSeats = year === 639 ? prefectureSeats639.map(([key, site, note, locationSource]) => {
       const [, name, source, , , historicalNote] = prefectures639.find(row => row[0] === key);
@@ -1114,7 +1179,7 @@ const TangScenarios23 = (() => {
     ]],
     ['河东道', 'bingzhou', [
       ['shou-bing', '受州', '州', null, undefined, '武德三年置于盂县，六年移治寿阳。贞观八年废。'],
-      ['fen-bing', '汾州', '州', null, null, '文水在武德末归汾州，贞观初归并州。'],
+      ['fen-bing', '汾州', '州', null, undefined, '文水在武德末归汾州，贞观初归并州。'],
       ['dai-bing', '代州', '州', null, null, '武德元年以原雁门郡置代州。'],
       ['dai-bing-office', '代州都督府', '都督府', undefined, null, '督领仅列已录州。贞观四年督灵州，十二年顺州已省。'],
       ['jin-yang', '晋阳县', '县', 'bing', 'bing', '隋移治州城，并州所辖。'],
@@ -1313,6 +1378,7 @@ const TangScenarios23 = (() => {
       'you-governorate': 'you', 'yan-liaoxi': 'you', 'yan-liaoxi-governorate': 'you', 'liaoxi-yan': 'you',
       'ying-governorate': 'ying-liao', 'liucheng-ying': 'ying-liao'};
     if (earlier) Object.assign(sharedSeats, {'yan-ling': 'ling', 'wuyuan-yan': 'ling', 'liao-ying': 'ying-liao'});
+    else Object.assign(sharedSeats, {'yanmen-dai': 'dai-bing', 'dai-bing-office': 'dai-bing'});
     const recorded = previous.concat(regional).flatMap(([key, name, level, source, first, later, note, area]) => {
       const parent = earlier ? first : later;
       if (parent === undefined) return [];
@@ -1327,6 +1393,7 @@ const TangScenarios23 = (() => {
   function areaOf(id, key) {
     if (get(id).year !== 639) return null;
     if (['yong', 'changan', 'wannian', 'xia', 'huining-hui'].includes(key)) return '关内道';
+    if (key === 'dai-bing') return '河东道';
     if (['hainan', 'ya', 'dan', 'zhen', 'qiongshan', 'yilun', 'ningyuan'].includes(key)) return '岭南道';
     if (['gan-hex', 'su-hex', 'sha-hex', 'shan-long', 'he-long', 'yiwu'].includes(key)) return '陇右道';
     if (Object.values(southernLandmarks).includes(key)) return '江南道';

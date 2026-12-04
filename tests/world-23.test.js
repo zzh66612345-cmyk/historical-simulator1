@@ -353,6 +353,24 @@ test('the 639 Hebei register retains distinct military supervision and county af
   assert.ok(World.valid(world, 'tang-639'));
 });
 
+test('the 639 Hedong register distinguishes adjoining prefectures and dated county affiliations', () => {
+  const {districts, seats} = World.create('tang-639');
+  assert.equal(districts['xihe-jin-pingyang'].parent, 'jin-pingyang');
+  assert.equal(districts['lingshi-luu-hedong'].parent, 'luu-hedong');
+  assert.equal(districts['xicheng-fen-bing'].parent, 'fen-bing');
+  assert.equal(districts['xichuan-xi-hedong'].parent, 'xi-hedong');
+  assert.equal(districts['xiang-han-hedong'].parent, 'han-hedong');
+  assert.equal(districts['tongdi-han-hedong'].parent, 'han-hedong');
+  assert.equal(districts['huoze-ze-hedong'].name, '濩泽县');
+  assert.equal(districts['yanmen-dai'].seatAt, 'dai-bing');
+  assert.equal(districts['dai-bing'].area, '河东道');
+  assert.ok(seats['dai-bing'].geographyId);
+  assert.deepEqual(districts['dai-bing-office'].commandedDistricts,
+    ['dai-bing', 'xin-hedong', 'yu-hedong', 'shuo-hedong', 'ling']);
+  assert.equal(Scenarios.seatForFrontier('潞州', 'tang-639'), 'lu-hedong');
+  assert.ok(Scenarios.valid({scenario: {id: 'tang-639', dataVersion: 'tang-sources-2026-12-04.16'}, date: '0640-01-01'}));
+});
+
 test('Shenzhou reform transfers its five counties only if each original affiliation remains in force', () => {
   const History = require('../history-22.js');
   const reform = History.records.find(row => row.id === 'shen-hebei-division');

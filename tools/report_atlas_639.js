@@ -1,16 +1,24 @@
 'use strict';
 
+const assert = require('node:assert/strict');
+
 const World = require('../world-23.js');
 const Scenarios = require('../scenarios-23.js');
 const History = require('../historical-626.js');
 
 const nationalRegister639 = {prefectures: 358, counties: 1551};
+const coveragePct = (count, total) => total ? Number((count * 100 / total).toFixed(1)) : null;
 
 function catalog(id) {
   const world = World.create(id);
+  const records = Scenarios.divisions(id);
+  assert.equal(new Set(records.map(row => row.key)).size, records.length, '行政名录键应唯一');
+  assert.ok(World.valid(world, id), '行政与地理引用应有效');
   const districts = Object.values(world.districts);
   const seats = Object.values(world.seats);
   const civil = districts.filter(row => !row.localCommunity);
+  const located = Object.entries(world.districts).filter(([key, district]) =>
+    world.seats[key]?.geographyId || world.seats[district.seatAt]?.geographyId);
   const circuits = {};
   for (const row of districts) {
     if (row.area) circuits[row.area] = (circuits[row.area] ?? 0) + 1;
@@ -27,6 +35,8 @@ function catalog(id) {
     recordedGeographicPoints: seats.length,
     tangAdministrativeRecordsWithOwnPoint: seats.filter(seat => seat.sovereign === 'tang' && seat.jurisdiction).length,
     catalogRecordsWithSharedReferencePoint: districts.filter(row => row.seatAt).length,
+    catalogRecordsWithLocatedSeat: located.length,
+    locatedSeatPctOfCatalog: coveragePct(located.length, districts.length),
     simulationProvincesLinkedToASeat: History.places.filter(
       place => place.simulated && world.seats[Scenarios.seatForPlace(place.id, id)]
     ).map(place => place.name),
@@ -34,14 +44,13 @@ function catalog(id) {
   };
 }
 
-const early = catalog('tang-626');
 const late = catalog('tang-639');
 console.log(JSON.stringify({
   nationalRegister639,
-  'tang-626': early,
+  ...(process.argv.includes('--639-only') ? {} : {'tang-626': catalog('tang-626')}),
   'tang-639': {
     ...late,
-    prefectureRegisterCoveragePct: Number((late.civilPrefectures * 100 / nationalRegister639.prefectures).toFixed(1)),
-    countyRegisterCoveragePct: Number((late.civilCounties * 100 / nationalRegister639.counties).toFixed(1))
+    prefectureRegisterCoveragePct: coveragePct(late.civilPrefectures, nationalRegister639.prefectures),
+    countyRegisterCoveragePct: coveragePct(late.civilCounties, nationalRegister639.counties)
   }
 }, null, 2));
