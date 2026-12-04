@@ -93,7 +93,7 @@ def run(browser, url, native=False):
     expect(page.locator('#warring-detail summary')).to_have_text('秦魏河西与上郡')
     page.locator('#warring-detail summary').click()
     expect(page.locator('#warring-detail details')).to_have_attribute('open', '')
-    original_path = page.locator('.warring-selection').get_attribute('d')
+    original_path = page.locator('path.warring-selection').get_attribute('d')
     expect(page.locator('[data-cell="r002"]').first).to_have_attribute('fill', '#b59a69')
 
     assert page.evaluate("""() => {
@@ -102,11 +102,24 @@ def run(browser, url, native=False):
         return WarringMapView.apply([{type:'cede-cell', target:'r002', country:'wei'}]);
     }""")
     expect(page.locator('[data-cell="r002"]').first).to_have_attribute('fill', '#7299c4')
-    assert page.locator('.warring-selection').get_attribute('d') == original_path
+    assert page.locator('path.warring-selection').get_attribute('d') == original_path
     page.reload()
     button(page, '开始游戏').click()
     button(page, '战国 · 地图开发预览').click()
     expect(page.locator('[data-cell="r002"]').first).to_have_attribute('fill', '#7299c4')
+    button(page, '政区名录').click()
+    expect(page.locator('#warring-location-list li')).to_have_count(5)
+    button(page, '定位雍').click()
+    expect(page.locator('#warring-screen')).to_have_attribute('data-zoom', 'city')
+    expect(page.locator('#warring-detail h2')).to_have_text('雍')
+    expect(page.locator('#warring-detail')).to_contain_text('遗址落在原型分区 r004，城邑仍关联分区 r001')
+    expect(page.locator('circle.warring-selection')).to_have_attribute('visibility', 'visible')
+    assert not page.locator('path.warring-selection').get_attribute('d')
+    p = page.locator('[data-site="yong"] circle.warring-city-target')
+    center = p.bounding_box()
+    painted = svg_point(315.207772, 443.317228)
+    assert abs(center['x'] + center['width'] / 2 - painted[0]) < 2
+    assert abs(center['y'] + center['height'] / 2 - painted[1]) < 2
     assert page.evaluate("""() => ['tang-626','tang-639'].map(id =>
         JSON.parse(localStorage.getItem('historySimV1.' + id)).old)""") == [626, 639]
     button(page, '返回剧本').click()
@@ -134,6 +147,9 @@ if __name__ == '__main__':
         page.get_by_label('今河谷参考').check()
         expect(page.locator('#warring-world .warring-land [data-cell]')).to_have_count(45)
         expect(page.locator('.warring-rivers path').first).to_be_visible()
+        button(page, '政区名录').click()
+        button(page, '定位雍').click()
+        expect(page.locator('#warring-detail h2')).to_have_text('雍')
         context.close()
         print('PASS: Warring map and reference layer reopen from the offline cache')
         browser.close()

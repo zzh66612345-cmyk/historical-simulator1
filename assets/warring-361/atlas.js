@@ -8,6 +8,8 @@ const Warring361Atlas = (() => {
     'qin-annals': {title: '《史记·秦本纪》', url: 'https://zh.wikisource.org/wiki/史記/卷005'},
     'six-states': {title: '《史记·六国年表》', url: 'https://zh.wikisource.org/wiki/史記/卷015'},
     'yueyang-excavations': {title: '栎阳城遗址发掘与战国秦都的考古断代', url: 'https://culture.people.com.cn/n1/2018/0410/c1013-29917728-2.html'},
+    'yueyang-index': {title: 'Wikidata·栎阳城遗址坐标索引', url: 'https://www.wikidata.org/wiki/Q11110399'},
+    'yong-site': {title: '陕西省文物局·秦雍城遗址保护规划', url: 'https://wwj.shaanxi.gov.cn/zfxxgk/fdzdgknr/ghxx/202212/P020221208571294975999.pdf#page=4'},
     'zhao-history': {title: '《史记·赵世家》', url: 'https://zh.wikisource.org/wiki/史記/卷043'},
     'han-history': {title: '《史记·韩世家》', url: 'https://zh.wikisource.org/wiki/史記/卷045'},
     'han-capital': {title: '郑州市文物局·郑韩故城', url: 'https://wwj.zhengzhou.gov.cn/country/3176064.jhtml'},
@@ -16,6 +18,7 @@ const Warring361Atlas = (() => {
     'zhongshan-capital': {title: '冯金忠·战国中山复国与灵寿城址', url: 'https://mw.hebei.gov.cn/system/2023/08/18/030242432.shtml'},
     'wei-capital': {title: '魏惠王迁都大梁的纪年争议', url: 'https://www.cssn.cn/skgz/bwyc/202208/t20220803_5464162.shtml'},
     'chu-capital': {title: '尹弘兵·纪南城与楚郢都', url: 'https://zgqywhw.ahnu.edu.cn/__local/5/DB/53/FAB861E58FCB29A14BF32802E6E_5B8FC8B2_299CF0.pdf?e=.pdf#page=4'},
+    'jinan-fieldwork': {title: '湖北省博物馆、考古所 2020·楚纪南故城考古工作', url: 'https://img.cjyun.org.cn/a/10695/202303/76adee32725a5022b1ed8a5e15c15640.pdf#page=49'},
     'zhou-annals': {title: '《史记·周本纪》', url: 'https://zh.wikisource.org/wiki/史記/卷004'},
     'zhou-divisions': {title: '顾祖禹《读史方舆纪要》卷一', url: 'https://zh.wikisource.org/zh-hans/读史方舆纪要/卷一'},
     'zhou-archaeology': {title: '徐昭峰·东周王城研究', url: 'https://www.nopss.gov.cn/n1/2021/1026/c373410-32264810.html'},
@@ -23,6 +26,7 @@ const Warring361Atlas = (() => {
     'wei-wall-survey': {title: '陕西魏长城资源调查·洛河沿线与遗址年代', url: 'https://arts.cntv.cn/20100908/103381_print.shtml'},
     'yan-capital': {title: '北京市文物局馆藏论文·论北京古代都邑形成与水资源关系', url: 'https://wwj.beijing.gov.cn/bjww/resource/cms/article/bjww_362762/10864871/2020091610081023913.pdf#page=35'},
     'lu-capital': {title: '山东地情档案·曲阜鲁国故城', url: 'https://shandong-chorography.org/database/a/section/70/article/76/'},
+    'qufu-index': {title: '维基共享资源·曲阜鲁国故城坐标索引', url: 'https://commons.wikimedia.org/wiki/Category:Ruins_of_the_Capital_of_Lu'},
     'song-city': {title: '《通典》卷一七七·古宋国都城', url: 'https://zh.wikisource.org/zh-hans/通典/卷177'},
     'song-dispute': {title: '杨宽《战国史》·各小国的疆域', url: 'https://szzy.7lue.cn/read/c3d1eee1a1c2cbd9b68cea85cd75f8ff/78b746ecbdc07e2052e436b23b0ac696.md'},
     'wey-capital': {title: '濮阳市人民政府·历史沿革', url: 'https://www.puyang.gov.cn/channel/list/18.html'},
@@ -58,7 +62,7 @@ const Warring361Atlas = (() => {
       ['wei-capital']],
     ['daliang', 'r009', '大梁', false, 'medium', '魏迁都于大梁的具体年代存在不同说法，本阶段保留地名并单列纪年争议。',
       ['wei-capital']],
-    ['ying', 'r025', '郢', false, 'medium', '纪南城为楚郢都的使用年代有分歧。保留郢名，现有图上标记为原型约略位置。',
+    ['ying', 'r025', '郢', false, 'medium', '纪南城为楚郢都的使用年代有分歧。前361年的楚都位置继续待考。',
       ['chu-capital']],
     ['ji', 'r015', '蓟', true, 'medium', '战国燕都蓟。考古调查给出今北京城区西南部的范围，精确城址仍待考证。',
       ['yan-capital']],
@@ -71,6 +75,25 @@ const Warring361Atlas = (() => {
     ['chen', 'r027', '陈', false, 'high', '楚惠王时期灭陈置县，今河南淮阳一带。楚都迁陈发生于其后。',
       ['chu-annals', 'chu-counties']]
   ];
+
+  // Published coordinates locate monuments independently of the prototype's game cells.
+  const locationReferences = {
+    yueyang: {coordinate: [109.31, 34.64], kind: 'index', confidence: 'medium',
+      note: '栎阳遗址群约略位置。考古材料确认三号古城的年代，公开索引坐标未精确到三号古城。',
+      sources: ['yueyang-excavations', 'yueyang-index']},
+    yong: {coordinate: [107.388611, 34.532361], kind: 'bounds-midpoint', confidence: 'high',
+      note: '取保护规划所列雍城城址区经纬度范围中点，作为秦旧都遗址的参考点。',
+      sources: ['yong-site']},
+    zheng: {kind: 'survey-point', confidence: 'high',
+      note: '考古发掘报告所载北城门遗址坐标，代表郑韩故城在图上的参考位置。',
+      sources: ['zheng-gate']},
+    ying: {coordinate: [112.176194, 30.403056], kind: 'candidate', confidence: 'low',
+      note: '已知坐标为荆州纪南故城遗址中心。它与前361年楚都郢的对应关系仍有争议。',
+      sources: ['jinan-fieldwork', 'chu-capital']},
+    qufu: {coordinate: [116.9972, 35.6173], kind: 'index', confidence: 'medium',
+      note: '按地方志核对留存的鲁国故城位置，以公开坐标索引的遗址点作参考。',
+      sources: ['lu-capital', 'qufu-index']}
+  };
 
   // Entries are attested institutions; no Voronoi cell is assigned as an administrative footprint.
   const administration = [
@@ -125,6 +148,7 @@ const Warring361Atlas = (() => {
   const regions = {};
   const sites = {};
   const geometry = {};
+  const project = ([lon, lat]) => [52 * lon - 5269, 2239 - 52 * lat];
   const mapSources = Object.fromEntries(prototype.cells.map(cell => [cell.id, cell]));
   for (const {id, name, country, controller, rings, point, anchor} of prototype.cells) {
     geometry[id] = {rings, point, anchor, evidence: provisionalBoundary};
@@ -134,12 +158,21 @@ const Warring361Atlas = (() => {
   }
   for (const [id, cell, name, capital, confidence, note, references, coordinate = null] of documentedSites) {
     const {country, anchor} = mapSources[cell];
-    const [lon, lat] = coordinate ?? anchor;
-    const point = [52 * lon - 5269, 2239 - 52 * lat];
+    const point = project(coordinate ?? anchor);
     sites[id] = {name, kind: 'settlement', cell, sovereign: country, controller: country, point,
       coordinate, evidence: {kind: 'historical', confidence, note, sources: references}};
     if (capital) countries[country].capital = id;
   }
+
+  const siteLocations = Object.fromEntries(Object.entries(locationReferences).map(([id, reference]) => {
+    const coordinate = reference.coordinate ?? sites[id].coordinate;
+    const point = project(coordinate);
+    const matchingCells = Object.keys(geometry).filter(cell => MapModel.contains(point, geometry[cell].rings));
+    if (!matchingCells.length || !reference.sources.every(source => Object.hasOwn(sources, source))) {
+      throw new Error('战国城邑定位或来源有误 · ' + id);
+    }
+    return [id, {...reference, coordinate, point, matchingCells}];
+  }));
 
   const version = 'warring-361-prototype.2';
   function migrate(save) {
@@ -160,7 +193,7 @@ const Warring361Atlas = (() => {
 
   const opening = {countries, cells, regions, sites};
   const model = MapModel.compile({scenarioId: MapModel.scenarioId, version, migrate,
-    viewBox: prototype.viewBox, water: prototype.water, sources, geometry, opening, administration, frontierNotes,
+    viewBox: prototype.viewBox, water: prototype.water, sources, geometry, opening, administration, frontierNotes, siteLocations,
     yearBce: 361, reign: '秦孝公元年', player: '秦孝公嬴渠梁', playerCountry: 'qin'});
   for (const cell of prototype.cells) {
     const actual = [...model.topology.neighbors[cell.id]].sort();

@@ -44,6 +44,7 @@ const WarringMapView = (() => {
     [id, TangWorld23.path(rings, point => point)]));
   const labelGroup = element('g', {class: 'warring-labels'});
   const selectionPath = element('path', {class: 'warring-selection', 'fill-rule': 'evenodd'});
+  const selectionPoint = element('circle', {class: 'warring-selection', r: 6, visibility: 'hidden'});
   const rivers = element('g', {class: 'warring-rivers', 'aria-label': '现代河谷参考 · 古河道待复原'});
   for (const {name, lines} of Warring361Rivers) {
     const longest = lines.reduce((a, b) => a.length > b.length ? a : b);
@@ -53,6 +54,10 @@ const WarringMapView = (() => {
   }
   const countryName = id => state.countries[id]?.name ?? '未定';
   const edgePath = keys => keys.map(key => 'M' + key.replace('|', 'L')).join('');
+  const sitePoint = id => atlas.siteLocations[id]?.point ?? state.sites[id]?.point;
+  const locationKinds = {'index': '遗址参考点', 'bounds-midpoint': '遗址范围中点',
+    'survey-point': '考古实测点', 'candidate': '候选郢址'};
+  const locationConfidence = {'high': '较高', 'medium': '中等', 'low': '较低'};
 
   function resetView() {
     camera = {scale: 1, x: 0, y: 0};
@@ -83,11 +88,18 @@ const WarringMapView = (() => {
     selected = target;
     const {cell, site} = selected ?? {};
     const cellState = state.cells[cell];
-    selectionPath.setAttribute('d', cellState ? edgePath(model.regionBoundary(atlas, state, cellState.region)) : '');
+    const row = state.sites[site];
+    const location = atlas.siteLocations[site];
+    selectionPath.setAttribute('d', cellState && !row ? edgePath(model.regionBoundary(atlas, state, cellState.region)) : '');
+    selectionPoint.setAttribute('visibility', row ? 'visible' : 'hidden');
+    if (row) {
+      const [x, y] = sitePoint(site);
+      selectionPoint.setAttribute('cx', x);
+      selectionPoint.setAttribute('cy', y);
+    }
     detail.querySelector('.warring-detail-content').replaceChildren();
     detail.hidden = !cellState;
     if (!cellState) return;
-    const row = site ? state.sites[site] : null;
     const region = state.regions[cellState.region];
     const content = detail.querySelector('.warring-detail-content');
     append(content, 'h2', row?.name ?? region.name);
@@ -102,7 +114,11 @@ const WarringMapView = (() => {
       '治所': state.sites[region.seat]?.name ?? '待考',
       '相邻区域': model.adjacentRegions(atlas, state, cellState.region).map(id => state.regions[id].name).join('、')
     };
-    if (row?.coordinate) values['经纬度'] = row.coordinate.join('，');
+    if (location) {
+      values['经纬度参考'] = location.coordinate.join('，');
+      values['定位依据'] = locationKinds[location.kind];
+      values['地点对应可信度'] = locationConfidence[location.confidence];
+    }
     const list = append(content, 'dl', '');
     for (const [label, value] of Object.entries(values)) {
       append(list, 'dt', label);
@@ -110,8 +126,16 @@ const WarringMapView = (() => {
     }
     const evidence = row?.evidence ?? atlas.geometry[cell].evidence;
     append(content, 'p', evidence.note);
-    if (row && row.coordinate === null) append(content, 'p', '城邑标记沿用示意锚点，精确坐标待核。', 'warring-muted');
     append(content, 'p', evidence.sources.map(id => atlas.sources[id].title).join(' · '), 'warring-muted');
+    if (location) {
+      append(content, 'p', location.note);
+      if (!location.matchingCells.includes(cell)) {
+        append(content, 'p', `遗址落在原型分区 ${location.matchingCells.join('、')}，城邑仍关联分区 ${cell}。`, 'warring-muted');
+      }
+      append(content, 'p', location.sources.map(id => atlas.sources[id].title).join(' · '), 'warring-muted');
+    } else if (row) {
+      append(content, 'p', '城邑标记沿用示意锚点，精确坐标待核。', 'warring-muted');
+    }
     for (const research of atlas.frontierNotes) {
       if (!research.cells.includes(cell)) continue;
       const notes = append(content, 'details', '');
@@ -153,14 +177,14 @@ const WarringMapView = (() => {
       lines.append(element('path', {d: edgePath(keys), 'data-boundary': kind}));
     }
     for (const [id, country] of Object.entries(state.countries)) {
-      const point = state.sites[country.capital]?.point ?? countryLabels.get(id);
+      const point = sitePoint(country.capital) ?? countryLabels.get(id);
       if (!country.active || !point) continue;
       labelGroup.append(element('text', {x: point[0], y: point[1], class: 'warring-country-name'}, country.name));
       const badge = append(legend, 'span', country.name);
       badge.style.setProperty('--warring-swatch', country.color);
     }
     for (const [id, site] of Object.entries(state.sites)) {
-      const [x, y] = site.point;
+      const [x, y] = sitePoint(id);
       const capital = Object.values(state.countries).some(country => country.capital === id);
       const group = element('g', {class: capital ? 'warring-city warring-capital' : 'warring-city',
         'data-cell': site.cell, 'data-site': id, 'aria-label': site.name});
@@ -178,7 +202,7 @@ const WarringMapView = (() => {
         fill: state.countries[army.country].color, class: 'warring-army'}));
       armies.append(element('text', {x, y: y + 8}, army.name));
     }
-    world.replaceChildren(land, rivers, lines, labelGroup, armies, selectionPath);
+    world.replaceChildren(land, rivers, lines, labelGroup, armies, selectionPath, selectionPoint);
     select(selected);
     scheduleCamera();
   }
@@ -283,6 +307,16 @@ const WarringMapView = (() => {
     cameraBetween(center, center, factor);
   }
 
+  function locateSite(id) {
+    const row = state.sites[id];
+    if (!row) return;
+    const [x, y] = sitePoint(id);
+    const center = {x: mapWidth / 2, y: 52 + visibleHeight / 2};
+    cameraBetween({x: x * camera.scale + camera.x, y: y * camera.scale + camera.y}, center, 2.6 / camera.scale);
+    select({cell: row.cell, site: id});
+    register.close();
+  }
+
   function enter() {
     status.textContent = '';
     storageBlocked = false;
@@ -340,7 +374,19 @@ const WarringMapView = (() => {
     append(item, 'p', row.location);
     append(item, 'small', row.sources.map(id => atlas.sources[id].title).join(' · '), 'warring-muted');
   }
-  document.getElementById('warring-register').addEventListener('click', () => register.showModal());
+  const locations = document.getElementById('warring-location-list');
+  document.getElementById('warring-register').addEventListener('click', () => {
+    locations.replaceChildren();
+    for (const [id, location] of Object.entries(atlas.siteLocations)) {
+      if (!state.sites[id]) continue;
+      const item = append(locations, 'li', '');
+      const locate = append(item, 'button', `定位${state.sites[id].name}`);
+      locate.type = 'button';
+      locate.addEventListener('click', () => locateSite(id));
+      append(item, 'small', locationKinds[location.kind], 'warring-muted');
+    }
+    register.showModal();
+  });
   saveButton.addEventListener('click', () => persist(state));
 
   return Object.freeze({apply, receiveNativeTouch});

@@ -147,6 +147,27 @@ test('documented jurisdictions, archaeological anchors and modern river referenc
   }
 });
 
+test('field and index coordinates remain independent of the prototype cell linked to each settlement', () => {
+  assert.equal(Object.keys(atlas.siteLocations).length, 5);
+  for (const location of Object.values(atlas.siteLocations)) {
+    assert.ok(location.sources.every(source => atlas.sources[source]));
+    assert.ok(location.matchingCells.length > 0);
+    assert.ok(location.matchingCells.every(cell => MapModel.contains(location.point, atlas.geometry[cell].rings)));
+  }
+  assert.equal(atlas.siteLocations.zheng.kind, 'survey-point');
+  assert.equal(atlas.siteLocations.ying.kind, 'candidate');
+  assert.equal(atlas.opening.countries.chu.capital, null);
+  assert.deepEqual(atlas.siteLocations.yong.matchingCells, ['r004']);
+  assert.equal(atlas.opening.sites.yong.cell, 'r001');
+  const state = MapModel.create(atlas);
+  const changed = MapModel.apply(atlas, state, [
+    {type: 'occupy-cell', target: 'r004', country: 'wei'},
+    {type: 'move-capital', target: 'qin', site: 'yong'}
+  ]);
+  assert.equal(changed.sites.yong.controller, 'qin');
+  assert.equal(changed.countries.qin.capital, 'yong');
+});
+
 test('prototype save migration adds evidence without overwriting previous control or the stored bytes', () => {
   const older = MapModel.create(atlas);
   older.atlasVersion = 'warring-361-prototype.1';
