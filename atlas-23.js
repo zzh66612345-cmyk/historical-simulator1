@@ -43,7 +43,7 @@ function updateGeography23() {
 
 function historicalMarks23() {
   const sites = Object.entries(S.world23.seats);
-  const existingMarks = new Set(TangHistory.places.map((_, index) => TangScenarios23.seatForPlace(index)));
+  const existingMarks = new Set(TangHistory.places.map((_, index) => TangScenarios23.seatForPlace(index, S.scenario.id)));
   for (const [name] of Frontiers211.seats) existingMarks.add(TangScenarios23.seatForFrontier(name, S.scenario?.id));
   return sites.filter(([key]) => !existingMarks.has(key)).map(([id, seat]) => {
     const label = S.world23.districts[id]?.name ?? seat.name;
@@ -70,7 +70,12 @@ function divisionRecordLink23(id) {
 }
 
 function historicalDivisionLink23(place) {
-  return divisionRecordLink23(TangScenarios23.seatForPlace(place));
+  return divisionRecordLink23(TangScenarios23.seatForPlace(place, S.scenario.id));
+}
+
+function atlasSourceLink23(source) {
+  return '<p><a data-history-reference21 href="' + esc(source[1]) + '" target="_blank" rel="noopener noreferrer">'
+    + esc(source[0]) + '</a></p>';
 }
 
 function openSeat23(id) {
@@ -82,9 +87,9 @@ function openSeat23(id) {
   const label = districts[id]?.name ?? seat?.name;
   const parentId = district?.parent;
   const source = TangScenarios23.sources[seat?.gazetteerRef ? district?.source ?? seat.source : seat?.source ?? district?.source];
-  const locationCitation = seat?.gazetteerRef ? '<p><a data-history-reference21 href="https://tgaz.fudan.edu.cn/tgaz/placename/'
-    + esc(seat.gazetteerRef) + '" target="_blank" rel="noopener noreferrer">TGAZ 坐标出处 · ' + esc(seat.gazetteerRef)
-    + '</a></p>' : '';
+  const locationSource = seat?.gazetteerRef
+    ? ['TGAZ 坐标出处 · ' + seat.gazetteerRef, 'https://tgaz.fudan.edu.cn/tgaz/placename/' + seat.gazetteerRef]
+    : TangScenarios23.sources[seat?.locationSource];
   const owner = key => nations[key]?.name ?? '未定';
   const administration = district?.localCommunity && district.administrator === null
     ? '羁縻 · ' + district.localCommunity + '自理' : owner(district?.administrator);
@@ -105,6 +110,8 @@ function openSeat23(id) {
   const holder = seat ? [
     ['政治归属', esc(owner(seat.sovereign))], ['军事控制', esc(owner(seat.military))]
   ] : [];
+  const faction = seat?.locationSource ? S.foreign.findIndex(row => row.active !== false && row.name === owner(seat.sovereign)) : -1;
+  const factionLink = faction < 0 ? '' : '<button onclick="nation(' + faction + ')">查所属势力</button>';
   const seatLocation = seatReference ? seatReference.lat.toFixed(2) + '°N，' + seatReference.lon.toFixed(2) + '°E'
     : '未核定，暂不标图';
   panel(label, table([
@@ -114,9 +121,8 @@ function openSeat23(id) {
     ...(seat || !seatReference ? [['治所坐标', seatLocation]] : [
       ['治所参考', esc(districts[district.seatAt]?.name ?? seatReference.name) + ' · ' + seatLocation]
     ])
-  ]) + '<p class="muted">' + esc(note) + '</p>' + locate + hierarchy + commandLinks + (source
-    ? '<p><a data-history-reference21 href="' + source[1] + '" target="_blank" rel="noopener noreferrer">'
-      + esc(source[0]) + '</a></p>' : '') + locationCitation);
+  ]) + '<p class="muted">' + esc(note) + '</p>' + locate + factionLink + hierarchy + commandLinks
+    + (source ? atlasSourceLink23(source) : '') + (locationSource ? atlasSourceLink23(locationSource) : ''));
   $('panel').scrollTop = 0;
 }
 

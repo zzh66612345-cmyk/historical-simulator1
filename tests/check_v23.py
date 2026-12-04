@@ -526,6 +526,37 @@ def run(browser, url):
     assert page.evaluate("localStorage.getItem('historySimV1.tang-626')") == earlier
     assert page.evaluate("localStorage.getItem('historySimV1')") == old
 
+    page.locator('#map-coverage23').tap()
+    button(panel, '广州都督府').tap()
+    expect(panel.get_by_role('heading', name='所督州 (8)')).to_be_visible()
+    expect(button(panel, '儋州')).to_be_visible()
+    button(panel, '广州').tap()
+    expect(button(panel, '南海县')).to_be_visible()
+    expect(button(panel, '宝安县')).to_be_visible()
+    if screenshots:
+        page.screenshot(path=str(screenshots / 'tang-639-guangzhou.png'), animations='disabled')
+    button(panel, '×').tap()
+
+    for seat, title, holder, coordinate_source in (
+        ('mireuksa', '益山弥勒寺', '百济', '联合国教科文组织·百济历史遗迹坐标'),
+        ('ctesiphon', '泰西封', '阿拉伯哈里发国', 'Pleiades · 泰西封古城与遗址'),
+    ):
+        page.locator('#map-coverage23').tap()
+        button(panel, title).tap()
+        expect(panel.locator('tr').filter(has_text='政治归属')).to_contain_text(holder)
+        expect(panel.get_by_role('link', name=coordinate_source)).to_be_attached()
+        button(panel, '定位治所').tap()
+        page.locator(f'[data-historical-seat="{seat}"] circle').tap()
+        expect(panel.get_by_role('heading', name=title, exact=True)).to_be_visible()
+        if screenshots:
+            page.screenshot(path=str(screenshots / f'tang-639-{seat}.png'), animations='disabled')
+        button(panel, '查所属势力').tap()
+        expect(panel.get_by_role('heading', name=holder, exact=True)).to_be_visible()
+        expect(panel.get_by_role('heading', name='独立势力动态')).to_be_visible()
+        button(panel, title).tap()
+        expect(panel.get_by_role('heading', name=title, exact=True)).to_be_visible()
+        button(panel, '×').tap()
+
     page.locator('#map-coverage23').click()
     button(page.locator('#panel'), '好畤县').click()
     expect(page.locator('#panel')).to_contain_text('雍州')

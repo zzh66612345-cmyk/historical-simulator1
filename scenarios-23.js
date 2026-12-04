@@ -3,8 +3,8 @@
 const TangScenarios23 = (() => {
   const H = typeof module !== 'undefined' ? require('./historical-626.js') : TangHistory;
   const dataVersion626 = 'tang-sources-2026-12-03.8';
-  const dataVersion639 = 'tang-sources-2026-12-03.10';
-  const readableLateVersions = new Set(['tang-sources-2026-12-03.9', dataVersion639]);
+  const dataVersion639 = 'tang-sources-2026-12-04.11';
+  const readableLateVersions = new Set(['tang-sources-2026-12-03.9', 'tang-sources-2026-12-03.10', dataVersion639]);
   const readableVersions = new Set([
     'tang-sources-2026-12-02.1', 'tang-sources-2026-12-02.2', 'tang-sources-2026-12-02.3',
     'tang-sources-2026-12-03.4', 'tang-sources-2026-12-03.5', 'tang-sources-2026-12-03.6',
@@ -12,6 +12,22 @@ const TangScenarios23 = (() => {
   ]);
   const sources = {
     tgaz639: ['哈佛地理分析中心 TGAZ 地名库，2018 年备份', 'https://doi.org/10.7910/DVN/H3OB28'],
+    guangzhou: ['《旧唐书》卷四十一·广州', 'https://zh.wikisource.org/wiki/舊唐書/卷41#廣州'],
+    shaozhou: ['《旧唐书》卷四十一·韶州', 'https://zh.wikisource.org/wiki/舊唐書/卷41#韶州'],
+    xunzhou: ['《旧唐书》卷四十一·循州', 'https://zh.wikisource.org/wiki/舊唐書/卷41#循州'],
+    gangzhou: ['《旧唐书》卷四十一·冈州', 'https://zh.wikisource.org/wiki/舊唐書/卷41#岡州'],
+    duanzhou: ['《旧唐书》卷四十一·端州', 'https://zh.wikisource.org/wiki/舊唐書/卷41#端州'],
+    kangzhou: ['《旧唐书》卷四十一·康州', 'https://zh.wikisource.org/wiki/舊唐書/卷41#康州'],
+    wuzhou: ['《旧唐书》卷四十一·梧州', 'https://zh.wikisource.org/wiki/舊唐書/卷41#梧州'],
+    rongzhou: ['《旧唐书》卷四十一·容州', 'https://zh.wikisource.org/wiki/舊唐書/卷41#容州'],
+    lianzhou: ['《旧唐书》卷四十一·廉州', 'https://zh.wikisource.org/wiki/舊唐書/卷41#廉州'],
+    leizhou: ['《旧唐书》卷四十一·雷州', 'https://zh.wikisource.org/wiki/舊唐書/卷41#雷州'],
+    yizhouGuan: ['《旧唐书》卷三十八，华原、宜君等县', 'https://zh.wikisource.org/wiki/舊唐書/卷38#華原'],
+    daizhou: ['《旧唐书》卷三十九·代州', 'https://zh.wikisource.org/wiki/舊唐書/卷39#代州'],
+    baekjeMireuksa: ['韩国国史编纂委员会·益山弥勒寺址西塔舍利奉安记', 'https://db.history.go.kr/ancient/level.do?levelId=gskh_002_0070_0060_0010'],
+    unescoBaekje: ['联合国教科文组织·百济历史遗迹坐标', 'https://whc.unesco.org/en/list/1477/maps/'],
+    ctesiphon: ['Encyclopædia Iranica, Ctesiphon', 'https://www.iranicaonline.org/articles/ctesiphon/'],
+    ctesiphonLocation: ['Pleiades · 泰西封古城与遗址', 'https://pleiades.stoa.org/places/893976'],
     shanLiang: ['《旧唐书》卷三十九·梁州', 'https://zh.wikisource.org/wiki/舊唐書/卷39#梁州'],
     shanFeng: ['《旧唐书》卷三十九·鳳州', 'https://zh.wikisource.org/wiki/舊唐書/卷39#鳳州'],
     shanXing: ['《旧唐书》卷三十九·興州', 'https://zh.wikisource.org/wiki/舊唐書/卷39#興州'],
@@ -160,7 +176,9 @@ const TangScenarios23 = (() => {
         ['0635', '白下县改名江宁县', '县仍属润州。开局名录采用贞观九年改名后的记法。', 'runzhou'],
         ['0635', '鸣沙归灵州', '采用《旧唐书》鸣沙县条贞观九年废环州的记载。灵州州总条另有年次。', 'lingzhou'],
         ['0636', '扬州都督府调整督州范围', '府衔改为都督府，调整七州督领关系。', 'yangzhou'],
+        ['0637', '泰西封陷落', '欧麦尔在位时，哈里发国军队攻克萨珊都城。伊嗣俟三世东撤，萨珊王朝仍然延续。', 'ctesiphon'],
         ['0639', '结社率之变与思摩册命', '思摩受立为可汗，受立与部众渡河的时间应分别处理。', 'reign'],
+        ['0639', '益山弥勒寺西塔舍利奉安', '西塔所出铭文纪年，记录百济武王时期的王室营建。', 'baekjeMireuksa'],
         ['0639', '海南琼州并入崖州', '史载贞观十三年废琼州，其县属崖州。具体月日待考。', 'hainan'],
         ['0639', '柘州撤销', '开光县转属银州。具体月日待考。', 'yinzhou'],
         ['0639', '回州与丰安撤并', '回州废，丰安县并入回乐。具体月日待考。', 'lingzhouNew']
@@ -305,6 +323,15 @@ const TangScenarios23 = (() => {
     ['yiwu', '伊州', '州', 93.52, 42.82, 'yizhou', '大唐', null, 639]
   ];
 
+  const foreignSeats639 = [
+    {key: 'mireuksa', name: '益山弥勒寺', level: '王室营建遗址', lon: 127.0308, lat: 36.0117,
+      source: 'baekjeMireuksa', locationSource: 'unescoBaekje', polity: '百济',
+      note: '西塔铭文纪年为639年。百济国都仍为泗沘，益山记录为王室营建地点。'},
+    {key: 'ctesiphon', name: '泰西封', level: '萨珊故都', lon: 44.581, lat: 33.094,
+      source: 'ctesiphon', locationSource: 'ctesiphonLocation', polity: '阿拉伯哈里发国',
+      note: '637年陷落。坐标参考萨勒曼帕克的拱门遗址。萨珊残余政权保留在本剧本中，639年驻跸确地待考。'}
+  ];
+
   // Reuse the atlas' approximate prefectural seats. County boundaries and unlocated
   // historic county centres remain separate from these reference points.
   const regionalSites = [
@@ -324,6 +351,31 @@ const TangScenarios23 = (() => {
   // The late snapshot is cataloged independently. Grouped counties inherit their
   // prefecture's source and circuit; locality-specific notes override the group note.
   const prefectures639 = [
+    ['yi-guan', '宜州', 'yizhouGuan', '华原', [['huayuan', '华原'], ['yijun', '宜君'], ['tongguan', '同官'], ['tumen', '土门']],
+      '贞观十三年仍有宜州。十七年省州及土门，华原、同官始入雍州。宜君改隶和重置有异文。', '关内道'],
+    ['guang-ling', '广州', 'guangzhou', '南海', [
+      ['nanhai', '南海'], ['zengcheng', '增城'], ['qingyuan', '清远'], ['baoan', '宝安'], ['zhenyang', '浈阳'],
+      ['han-kuang', '浛洭'], ['sihui', '四会'], ['huameng', '化蒙'], ['huaiji', '怀集'], ['jianan', '洊安']
+    ], '治南海。宝安在至德年间方改东莞。十三年废浈州，洊安按广州州条入录，洊水县条作宾州。', '岭南道'],
+    ['shao-ling', '韶州', 'shaozhou', '曲江', [['qujiang', '曲江'], ['shixing', '始兴'], ['lechang', '乐昌'], ['wengyuan', '翁源']],
+      '贞观八年已省临泷、良化。', '岭南道'],
+    ['xun-ling', '循州', 'xunzhou', '归善', [['guishan', '归善'], ['heyuan', '河源'], ['boluo', '博罗'], ['xingning', '兴宁'], ['haifeng', '海丰']],
+      '贞观二年废循州都督府。按旧领五县及县条入录，罗阳县省废确年待考。', '岭南道'],
+    ['gang-ling', '冈州', 'gangzhou', '新会', [['xinhui', '新会'], ['yining', '义宁']],
+      '采用广州州条及新会县条所载贞观十三年复州口径。冈州总条系于五年，封乐存续待对勘。', '岭南道'],
+    ['duan-ling', '端州', 'duanzhou', '高要', [['gaoyao', '高要'], ['pingxing', '平兴']],
+      '按州条岁末口径，十三年博林与清泰已省。', '岭南道'],
+    ['kang-ling', '康州', 'kangzhou', '端溪', [['duanxi', '端溪'], ['ansui', '安遂'], ['yuecheng', '悦城'], ['ducheng', '都城']],
+      '贞观十二年复置康州。安遂尚未改称晋康。', '岭南道'],
+    ['wu-ling', '梧州', 'wuzhou', '苍梧', [['cangwu', '苍梧'], ['kaijiang', '开江'], ['mengling', '孟陵'], ['suiyue', '绥越']],
+      '孟陵和绥越在贞观八年来属，十三年豪静已废。戎城改隶年待考。', '岭南道'],
+    ['rong-ling', '容州', 'rongzhou', '北流', [
+      ['beiliu', '北流'], ['haoshi', '豪石'], ['dangchang', '宕昌'], ['weilong', '渭龙'], ['nanliu', '南流'], ['lingcheng', '陵城'], ['puning', '普宁']
+    ], '采用州条贞观元年改名容州的记法。新安十一年废。开元才升为都督府。', '岭南道'],
+    ['lian-ling', '廉州', 'lianzhou', '合浦', [['hepu', '合浦'], ['dalian', '大廉'], ['fengshan', '封山'], ['dongluo', '东罗'], ['cailong', '蔡龙']],
+      '贞观八年从越州改称廉州。十二年安昌、珠池已并入合浦，高城并入蔡龙。', '岭南道'],
+    ['lei-ling', '雷州', 'leizhou', '海康', [['haikang', '海康'], ['xuwen', '徐闻'], ['tieba', '铁杷'], ['shenchuan', '椹川']],
+      '贞观八年从东合州改称雷州。旧领四县采用铁杷、椹川分立的记法。', '岭南道'],
     ['yi-shu', '益州', 'jianYi', '成都', [
       ['chengdu', '成都'], ['luo', '雒'], ['jiulong', '九陇'], ['pi', '郫'], ['shuangliu', '双流'],
       ['xinjin', '新津'], ['jinyuan', '晋原'], ['qingcheng', '青城'], ['tanglong', '唐隆'], ['daojiang', '导江'],
@@ -528,6 +580,7 @@ const TangScenarios23 = (() => {
   ];
 
   const prefectureSeats639 = [
+    ['guang-ling', 10, '治南海，参考点取今广州古城一带。'],
     ['yi-shu', 6, '以成都旧城一带约定位。'],
     ['qiong-shu', [103.69, 30.40], '治依政，参考点取今邛崃羊安一带。现代行政区坐标只作方位参考。'],
     ['mian-shu', [104.74, 31.46], '治巴西，参考点取今绵阳旧城一带。'],
@@ -554,6 +607,8 @@ const TangScenarios23 = (() => {
   ];
 
   const governorates639 = [
+    ['guang-ling-office', '广州都督府', 'guang-ling', 'guangzhou', null,
+      ['guang-ling', 'shao-ling', 'xun-ling', 'gang-ling', 'duan-ling', 'kang-ling', 'lei-ling', 'dan']],
     ['yi-shu-office', '益州都督府', 'yi-shu', 'jianYi', null,
       ['yi-shu', 'mian-shu', 'jian-yangan', 'jia-shu', 'ling-shu', 'ya-shu', 'mei-shu', 'qiong-shu']],
     ['mao-shu-office', '茂州都督府', 'mao-shu', 'jianMao', 'yi-shu-office',
@@ -590,8 +645,9 @@ const TangScenarios23 = (() => {
     return divisions;
   }
 
-  function seatForPlace(place) {
+  function seatForPlace(place, scenarioId) {
     if (place === 1) return 'yong';
+    if (place === 10 && scenarioId !== 'tang-639') return undefined;
     return regionalSites.find(([, index]) => index === place)?.[0]
       ?? prefectureSeats639.find(([, index]) => index === place)?.[0];
   }
@@ -628,6 +684,7 @@ const TangScenarios23 = (() => {
     if (earlier) offices['su-governorate'] = ['su-hex', 'gua-hex', 'sha-hex'];
     else {
       offices['xia-governorate'] = ['xia', 'sui-north', 'yin-north'];
+      offices['dai-bing-office'] = ['dai-bing', 'ling'];
       for (const [key, , , , , commandedDistricts] of governorates639) offices[key] = commandedDistricts;
     }
     return offices;
@@ -649,7 +706,7 @@ const TangScenarios23 = (() => {
       const [, name, source, , , historicalNote] = prefectures639.find(row => row[0] === key);
       const [lon, lat] = Array.isArray(site) ? site : [H.places[site].lon, H.places[site].lat];
       return {key, name, level: '州', lon, lat, source, polity: '大唐', parent: null, confidence: '治所约定位', note: note + historicalNote};
-    }) : [];
+    }).concat(foreignSeats639.map(seat => ({...seat, parent: null, confidence: '考古遗址参考点'}))) : [];
     const countyPoints = [];
     if (year === 639 && includeGazetteer) {
       const gazetteer639 = typeof module !== 'undefined' ? require('./assets/atlas-23/tgaz-639.js') : TangGazetteer639;
@@ -811,6 +868,7 @@ const TangScenarios23 = (() => {
       ['shou-bing', '受州', '州', null, undefined, '武德三年置于盂县，六年移治寿阳。贞观八年废。'],
       ['fen-bing', '汾州', '州', null, null, '文水在武德末归汾州，贞观初归并州。'],
       ['dai-bing', '代州', '州', null, null, '武德元年以原雁门郡置代州。'],
+      ['dai-bing-office', '代州都督府', '都督府', undefined, null, '督领仅列已录州。贞观四年督灵州，十二年顺州已省。'],
       ['jin-yang', '晋阳县', '县', 'bing', 'bing', '隋移治州城，并州所辖。'],
       ['tai-yuan', '太原县', '县', 'bing', 'bing', '隋于晋阳故城附近置县，并州治所。'],
       ['yuci-bing', '榆次县', '县', 'bing', 'bing', '武德初已见于并州属县。'],
@@ -827,7 +885,8 @@ const TangScenarios23 = (() => {
       ['yanmen-dai', '雁门县', '县', 'dai-bing', 'dai-bing', '代州置州时所领。'],
       ['fanzhi-dai', '繁畤县', '县', 'dai-bing', 'dai-bing', '代州置州时所领。'],
       ['guo-dai', '崞县', '县', 'dai-bing', 'dai-bing', '代州置州时所领。'],
-      ['wutai-dai', '五台县', '县', 'dai-bing', 'dai-bing', '代州置州时所领。']
+      ['wutai-dai', '五台县', '县', 'dai-bing', 'dai-bing', '代州置州时所领。'],
+      ['huaihua-dai', '怀化县', '县', undefined, 'dai-bing', '贞观十二年顺州废后入代州。高宗时方废。']
     ]],
     ['河东道', 'puzhou', [
       ['hedong-pu', '河东县', '县', 'pu', 'pu', '武德三年成为蒲州治所。'],
@@ -891,7 +950,8 @@ const TangScenarios23 = (() => {
       ['shou-huai', '寿州', '州', null, null, '唐初州名，见扬州大都督府督州及寿州条。'],
       ['shouchun-shou', '寿春县', '县', 'shou-huai', 'shou-huai', '寿州治。'],
       ['anfeng-shou', '安丰县', '县', 'shou-huai', 'shou-huai', '《旧唐书》寿州旧领县。'],
-      ['huoqiu-shou', '霍丘县', '县', 'shou-huai', 'shou-huai', '武德七年废蓼州后归寿州。']
+      ['huoqiu-shou', '霍丘县', '县', 'shou-huai', 'shou-huai', '武德七年废蓼州后归寿州。'],
+      ['huoshan-shou', '霍山县', '县', undefined, 'shou-huai', '贞观元年霍州废后入寿州。此为后改称盛唐的旧县。']
     ]],
     ['江南道', 'runzhou', [
       ['dantu-run', '丹徒县', '县', 'run', 'run', '武德三年改隋延陵县为丹徒，此后用作润州治所。'],
@@ -974,6 +1034,14 @@ const TangScenarios23 = (() => {
       ['ningren', '宁人县', '县', 'geography', 'yong', undefined, '唐初从蓝田析出，曾名白鹿，贞观元年省。'],
       ['yushan', '玉山县', '县', 'geography', 'yong', undefined, '武德年间析蓝田置县，贞观元年省。'],
       ['liyang', '栎阳县', '县', 'changanPlaces', 'yong', 'yong', '唐初改原万年县为栎阳。旧治考定仍待复核。'],
+      ['sanyuan-yong', '三原县', '县', 'geography', undefined, 'yong', '贞观元年改华池为三原，仍隶雍州。'],
+      ['yunyang-yong', '云阳县', '县', 'geography', undefined, 'yong', '贞观八年合两县入池阳，池阳复名云阳。'],
+      ['fuping-yong', '富平县', '县', 'geography', undefined, 'yong', '隋旧，贞观仍隶雍州。武周另设宜州后方改隶。'],
+      ['jingyang-yong', '泾阳县', '县', 'geography', undefined, 'yong', '隋旧，武德分置咸阳后仍属雍州。'],
+      ['xinfeng-yong', '新丰县', '县', 'geography', undefined, 'yong', '隋旧，沿用新丰古城附近的唐初县名。'],
+      ['xianyang-yong', '咸阳县', '县', 'geography', undefined, 'yong', '武德二年复置，同年移治杜邮。'],
+      ['liquan-yong', '醴泉县', '县', 'geography', undefined, 'yong', '据县条贞观十年析云阳、咸阳再置。'],
+      ['shiping-yong', '始平县', '县', 'geography', undefined, 'yong', '隋旧，尚未改为金城或兴平。'],
       ['hainan-pingchang', earlier ? '平昌县' : '文昌县', '县', 'hainan', 'ya', 'ya', '贞观元年改平昌为文昌。'],
       ['hainan-chengmai', '澄迈县', '县', 'hainan', 'ya', 'ya', '武德年间已见于崖州属县。'],
       ['hainan-shecheng', '舍城县', '县', 'tables', 'ya', 'ya', '亦作合城，记为崖州治。两期旧治均待进一步定位。'],
@@ -984,7 +1052,10 @@ const TangScenarios23 = (() => {
       ['hainan-changhua', '昌化县', '县', 'hainan', 'dan', 'dan', '见于武德五年儋州领县。'],
       ['hainan-ganen', '感恩县', '县', 'hainan', 'dan', 'dan', '见于武德五年儋州领县。'],
       ['hainan-fuluo', '富罗县', '县', 'hainan', 'dan', 'dan', '见于武德五年儋州领县。'],
-      ['hainan-wanan', '万安县', '县', 'tables', undefined, 'ya', '此处采用贞观十三年废琼州归崖州的记法。其早期沿革仍待对勘。']
+      ['hainan-wanan', '万安县', '县', 'tables', undefined, 'ya', '此处采用贞观十三年废琼州归崖州的记法。其早期沿革仍待对勘。'],
+      ['hainan-rongqiong', '容琼县', '县', 'hainan', undefined, 'ya', '从崖州州条采用贞观十三年废琼州时移属的记法，置县和归并年次仍有异文。'],
+      ['hainan-yande', '延德县', '县', 'hainan', undefined, 'zhen', '振州属隋旧县。贞观二年析置吉阳后仍在。'],
+      ['hainan-jiyang', '吉阳县', '县', 'hainan', undefined, 'zhen', '贞观二年分延德设置。']
     ];
     const previous = rows.map(([key, name, level, source, first, later, note]) =>
       [key, name, level, source, first, later, note, key.startsWith('hainan-') ? '岭南道' : '关内道']);

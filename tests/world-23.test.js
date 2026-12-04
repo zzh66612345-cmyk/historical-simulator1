@@ -220,7 +220,55 @@ test('639 gazetteer points extend independent civil records and preserve the fro
   assert.equal(current.seats['anxiang-he'], undefined);
   assert.ok(World.valid(current, 'tang-639'));
   assert.ok(Scenarios.valid({scenario: {id: 'tang-639', dataVersion: 'tang-sources-2026-12-03.9'}, date: '0640-01-01'}));
+  assert.ok(Scenarios.valid({scenario: {id: 'tang-639', dataVersion: 'tang-sources-2026-12-03.10'}, date: '0640-01-01'}));
   assert.equal(Scenarios.valid({scenario: {id: 'tang-626', dataVersion: 'tang-sources-2026-12-03.9'}, date: '0640-01-01'}), false);
+});
+
+test('the 639 Lingnan changes preserve dated civil names and independent military control', () => {
+  const world = World.create('tang-639');
+  const {districts, seats} = world;
+  assert.equal(districts['baoan-guang-ling'].parent, 'guang-ling');
+  assert.equal(districts['hainan-rongqiong'].parent, 'ya');
+  assert.equal(districts['yijun-yi-guan'].parent, 'yi-guan');
+  assert.equal(districts['huaihua-dai'].parent, 'dai-bing');
+  assert.equal(districts['huoshan-shou'].parent, 'shou-huai');
+  assert.equal(districts['xinhui-gang-ling'].parent, 'gang-ling');
+  assert.ok(districts['guang-ling-office'].commandedDistricts.includes('lei-ling'));
+  assert.ok(districts['guang-ling-office'].commandedDistricts.includes('dan'));
+  assert.equal(districts['nanhai-guang-ling'].seatAt, 'guang-ling');
+  assert.equal(districts['bolin-duan-ling'], undefined);
+  assert.equal(districts['rong-ling-office'], undefined);
+  assert.equal(Scenarios.seatForPlace(10, 'tang-626'), undefined);
+  assert.equal(World.create('tang-626').districts['guang-ling'], undefined);
+
+  const state = {scenario: {id: 'tang-639'}, date: '0640-01-01', world23: world, foreign: [{name: '百济'}]};
+  assert.equal(seats['guang-ling'].military, 'tang');
+  assert.ok(World.recordBattleControl(state, 10, 0));
+  assert.equal(state.world23.seats['guang-ling'].military, 'baekje');
+  assert.equal(state.world23.seats['guang-ling'].sovereign, 'tang');
+  assert.equal(state.world23.districts['nanhai-guang-ling'].administrator, 'tang');
+  assert.ok(World.recordBattleControl(state, 10, null));
+  assert.equal(state.world23.seats['guang-ling'].military, 'tang');
+});
+
+test('639 Asian historical sites remain distinct from the current capitals', () => {
+  const world = World.create('tang-639');
+  assert.equal(world.seats.mireuksa.sovereign, 'baekje');
+  assert.equal(world.nations.baekje.capital, 'baekje');
+  assert.equal(world.seats.ctesiphon.sovereign, 'caliphate');
+  assert.equal(world.nations.caliphate.capital, null);
+  assert.equal(world.seats.ctesiphon.locationSource, 'ctesiphonLocation');
+  assert.ok(world.seats.ctesiphon.geographyId);
+  assert.ok(world.seats.mireuksa.geographyId);
+  assert.equal(World.create('tang-626').seats.ctesiphon, undefined);
+  assert.ok(Scenarios.get('tang-639').archives.some(row => row[1] === '泰西封陷落'));
+
+  const state = {scenario: {id: 'tang-639'}, date: '0640-01-01', world23: world};
+  assert.ok(World.apply(state, {type: 'occupation', target: 'mireuksa', nation: 'silla'}));
+  assert.equal(state.world23.seats.mireuksa.sovereign, 'baekje');
+  assert.equal(state.world23.seats.mireuksa.military, 'silla');
+  assert.equal(state.world23.nations.baekje.capital, 'baekje');
+  assert.equal(state.world23.seats.baekje.military, 'baekje');
 });
 
 test('a shared edge establishes adjacency while a common corner does not', () => {

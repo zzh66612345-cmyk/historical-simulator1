@@ -299,6 +299,13 @@ nation = function (i) {
     ['内部稳定、议政', fmt(local.stability) + ' / ' + fmt(local.council)], ['政务方向', esc(local.policy)],
     ['人口、库藏', fmt(state.population) + ' / ' + fmt(local.treasury) + ' 贯'], ['贸易、战事', fmt(local.trade) + ' / ' + wars]
   ]));
+  if (S.scenario.id !== 'tang-639') return;
+  const owner = Object.keys(S.world23.nations).find(id => S.world23.nations[id].active && S.world23.nations[id].name === state.name);
+  if (!owner) return;
+  const places = Object.entries(S.world23.seats).filter(([, seat]) => seat.sovereign === owner);
+  if (!places.length) return;
+  $('panel').insertAdjacentHTML('beforeend', '<h3>已录城址与治所</h3><div class="atlas-seats23">'
+    + places.map(([id, seat]) => atlasRecordButton23(id, seat.name)).join('') + '</div>');
 };
 
 const oldArmy21 = army;

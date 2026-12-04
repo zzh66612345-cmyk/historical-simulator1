@@ -85,10 +85,12 @@ const TangWorld23 = (() => {
       const coordinates = {lon: row.lon, lat: row.lat, geographyId: landAt(row.lon, row.lat)};
       const detail = {...coordinates, name: row.name, parent: row.parent, source: row.source,
         confidence: row.confidence, note: row.note,
-        ...(row.gazetteerRef ? {gazetteerRef: row.gazetteerRef} : {})};
+        ...(row.gazetteerRef ? {gazetteerRef: row.gazetteerRef} : {}),
+        ...(row.locationSource ? {locationSource: row.locationSource} : {})};
       const owner = {'大唐': 'tang', '梁师都': 'liang', '高昌': 'gao', '高句丽': 'goguryeo',
-        '百济': 'baekje', '新罗': 'silla'}[row.polity] ?? null;
-      if (owner && !own(nations, owner)) nations[owner] = {name: row.polity, active: true, capital: row.key};
+        '百济': 'baekje', '新罗': 'silla', '阿拉伯哈里发国': 'caliphate'}[row.polity] ?? null;
+      if (owner && !own(nations, owner)) nations[owner] = {name: row.polity, active: true, capital: null};
+      if (owner && ['国都', '割据政权治所'].includes(row.level)) nations[owner].capital = row.key;
       if (areaLevels.has(row.level) && !row.gazetteerRef) districts[row.key] = {...detail, level: row.level, administrator: owner,
         area: Scenarios.areaOf(scenarioId, row.key)};
       seats[row.key] = {...detail, level: row.level, jurisdiction: districts[row.key] ? row.key : row.parent,
@@ -133,6 +135,7 @@ const TangWorld23 = (() => {
       if (!idPattern.test(id) || !record(seat) || !validTitle(seat.name) ||
           !Number.isFinite(seat.lon) || !Number.isFinite(seat.lat) || Math.abs(seat.lon) > 180 || Math.abs(seat.lat) > 90
           || seat.gazetteerRef != null && (typeof seat.gazetteerRef !== 'string' || !/^hvd_[0-9]{1,12}$/.test(seat.gazetteerRef))
+          || seat.locationSource != null && (typeof seat.locationSource !== 'string' || !Object.hasOwn(Scenarios.sources, seat.locationSource))
           || !active(seat.sovereign) || !active(seat.military)
           || seat.jurisdiction !== null && !own(districts, seat.jurisdiction)) return false;
     }
@@ -280,7 +283,7 @@ const TangWorld23 = (() => {
 
   function recordBattleControl(state, region, occupyingFaction) {
     const world = state.world23;
-    const target = Scenarios.seatForPlace(region);
+    const target = Scenarios.seatForPlace(region, state.scenario?.id);
     const seat = world?.seats[target];
     // Older snapshots and some simulation provinces do not have a linked historical seat.
     if (!seat) return true;

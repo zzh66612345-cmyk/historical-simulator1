@@ -28,7 +28,7 @@ function catalog(id) {
     tangAdministrativeRecordsWithOwnPoint: seats.filter(seat => seat.sovereign === 'tang' && seat.jurisdiction).length,
     catalogRecordsWithSharedReferencePoint: districts.filter(row => row.seatAt).length,
     simulationProvincesLinkedToASeat: History.places.filter(
-      place => place.simulated && world.seats[Scenarios.seatForPlace(place.id)]
+      place => place.simulated && world.seats[Scenarios.seatForPlace(place.id, id)]
     ).map(place => place.name),
     simulationProvinceCount: History.places.filter(place => place.simulated).length
   };
