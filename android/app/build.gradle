@@ -49,6 +49,7 @@ def syncSimulatorAssets = tasks.register('syncSimulatorAssets', Sync) {
                 'state-22.js', 'history-22.js', 'works-22.js', 'court-22.js', 'interface-22.js',
                 'scenarios-23.js', 'world-23.js', 'atlas-23.js', 'assets/atlas-23/geography.js', 'assets/atlas-23/tgaz-639.js',
                 'warring-map.js', 'warring-map.css', 'warring-map-view.js', 'assets/warring-361/prototype.js', 'assets/warring-361/atlas.js',
+                'assets/warring-361/hydrography.js',
                 'assets/atlas-211/*', 'assets/court-211/*', 'assets/fonts/*'
     }
     into layout.buildDirectory.dir('generated/simulatorAssets')

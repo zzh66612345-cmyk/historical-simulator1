@@ -284,6 +284,11 @@ const WarringStatesMap = (() => {
     return result;
   }
 
+  function regionBoundary(atlas, state, region) {
+    return [...atlas.topology.edges].filter(([, edge]) =>
+      edge.filter(({id}) => inRegion(state, id, region)).length === 1).map(([key]) => key);
+  }
+
   function writeSave(atlas, state, storage) {
     if (!valid(atlas, state)) throw new Error('战国地图存档引用有误');
     storage.setItem(saveKey, JSON.stringify(state));
@@ -292,13 +297,16 @@ const WarringStatesMap = (() => {
   function readSave(atlas, storage) {
     const raw = storage.getItem(saveKey);
     if (raw === null) return null;
-    const state = JSON.parse(raw);
+    let state = JSON.parse(raw);
+    if (record(state) && state.atlasVersion !== atlas.version && typeof atlas.migrate === 'function') {
+      state = atlas.migrate(state);
+    }
     if (!valid(atlas, state)) throw new Error('战国地图存档损坏或资料版本不匹配');
     return state;
   }
 
   return Object.freeze({scenarioId, saveKey, compile, create, valid, apply, boundaries,
-    contains, adjacentRegions, writeSave, readSave});
+    contains, adjacentRegions, regionBoundary, writeSave, readSave});
 })();
 
 if (typeof module !== 'undefined') module.exports = WarringStatesMap;

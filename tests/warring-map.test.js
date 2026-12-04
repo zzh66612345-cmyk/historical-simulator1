@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const MapModel = require('../warring-map.js');
 const atlas = require('../assets/warring-361/atlas.js');
 const prototype = require('../assets/warring-361/prototype.js');
+const rivers = require('../assets/warring-361/hydrography.js');
 
 test('the approved prototype round-trips through the common edges and original palette', () => {
   assert.equal(prototype.states.length, 16);
@@ -65,6 +66,10 @@ test('administrative groups can be merged, split and moved between parents as at
     MapModel.boundaries(atlas, state).administrative.length);
   assert.ok(MapModel.adjacentRegions(atlas, fused, 'r002').includes('r005'));
   assert.ok(!MapModel.adjacentRegions(atlas, fused, 'r002').includes('r003'));
+  const join = [...atlas.topology.edges].find(([, edge]) => edge.length === 2 &&
+    edge.every(({id}) => id === 'r002' || id === 'r003'))[0];
+  assert.ok(MapModel.regionBoundary(atlas, state, 'r002').includes(join));
+  assert.ok(!MapModel.regionBoundary(atlas, fused, 'r002').includes(join));
   const divided = MapModel.apply(atlas, fused, [
     {type: 'create-region', target: 'new-division', name: '测试区域', level: '游戏地理单元', country: 'qin',
       parent: 'r002', seat: null},
@@ -122,4 +127,41 @@ test('army moves use shared edges and its state saves independently of the two T
     .armies.fixture.cell, 'r003');
   assert.throws(() => MapModel.writeSave(atlas, {...loaded, atlasVersion: 'unknown'}, storage), /引用有误/);
   assert.deepEqual(MapModel.readSave(atlas, storage), marching);
+});
+
+test('documented jurisdictions, archaeological anchors and modern river references remain distinct', () => {
+  assert.equal(atlas.administration.length, 6);
+  assert.equal(new Set(atlas.administration.map(row => row.id)).size, 6);
+  for (const row of atlas.administration) {
+    assert.ok(atlas.opening.countries[row.country]);
+    assert.ok(row.sources.every(source => atlas.sources[source]));
+    assert.equal(row.extent, null);
+  }
+  assert.notEqual(atlas.administration.find(row => row.id === 'qin-zheng').seat, 'zheng');
+  assert.equal(atlas.opening.sites.zheng.coordinate.length, 2);
+  assert.equal(rivers.length, 6);
+  assert.ok(rivers.every(({lines}) => lines.length && lines.every(line => line.length >= 2 && line.every(atlas.insideMap))));
+});
+
+test('prototype save migration adds evidence without overwriting previous control or the stored bytes', () => {
+  const older = MapModel.create(atlas);
+  older.atlasVersion = 'warring-361-prototype.1';
+  for (const [country, city] of [['yan', 'ji'], ['lu', 'qufu'], ['wey', 'diqiu']]) {
+    delete older.sites[city];
+    older.countries[country].capital = null;
+  }
+  delete older.sites.chen;
+  delete older.sites.shangqiu;
+  older.cells.r035.controller = 'qi';
+  older.sites.zheng.controller = 'wei';
+  older.sites.zheng.coordinate = null;
+  const raw = JSON.stringify(older);
+  const updated = MapModel.readSave(atlas, {getItem: () => raw, setItem: () => assert.fail('unexpected write')});
+  assert.equal(updated.atlasVersion, atlas.version);
+  assert.equal(updated.sites.zheng.controller, 'wei');
+  assert.deepEqual(updated.sites.zheng.coordinate, atlas.opening.sites.zheng.coordinate);
+  assert.equal(updated.sites.ji.sovereign, 'yan');
+  assert.equal(updated.countries.yan.capital, null);
+  assert.equal(updated.sites.qufu, undefined);
+  assert.equal(updated.cells.r035.controller, 'qi');
 });

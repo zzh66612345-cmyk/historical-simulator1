@@ -26,6 +26,15 @@ def run(browser, url, native=False):
     expect(page.locator('#warring-legend span')).to_have_count(16)
     if native:
         page.wait_for_function('window.warringTouchRegions?.length === 2')
+    page.get_by_label('今河谷参考').check()
+    expect(page.locator('.warring-rivers path')).to_have_count(6)
+    expect(page.locator('.warring-rivers path').first).to_be_visible()
+    page.get_by_label('今河谷参考').uncheck()
+    button(page, '政区名录').click()
+    expect(page.locator('#warring-register-list li')).to_have_count(6)
+    button(page, '关闭政区名录').click()
+    if native:
+        page.wait_for_function('window.warringTouchRegions?.length === 2')
     cdp = context.new_cdp_session(page)
     timestamp = 0
     previous = []

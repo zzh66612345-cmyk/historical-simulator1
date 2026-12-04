@@ -40,6 +40,8 @@ header,footer{gap:4px;padding:4px;flex-wrap:nowrap;overflow-x:auto;white-space:n
     <strong>战国 · 公元前361年</strong>
     <span>秦孝公元年 · 嬴渠梁 · 都栎阳</span>
     <span class="warring-muted">开发预览 · 原型分区</span>
+    <label><input id="warring-rivers" type="checkbox"> 今河谷参考</label>
+    <button id="warring-register" type="button">政区名录</button>
     <button id="warring-save" type="button">保存地图</button>
     <span id="warring-status" role="status"></span>
   </div>
@@ -63,6 +65,12 @@ header,footer{gap:4px;padding:4px;flex-wrap:nowrap;overflow-x:auto;white-space:n
     </nav>
   </div>
   <div id="warring-legend" aria-label="战国势力图例"></div>
+  <dialog id="warring-register-dialog" aria-labelledby="warring-register-title">
+    <form method="dialog"><button type="submit" aria-label="关闭政区名录">×</button></form>
+    <h2 id="warring-register-title">前361年政区考证</h2>
+    <p>下列建制有史料可查。辖域与部分开局归属仍待核对。</p>
+    <ul id="warring-register-list"></ul>
+  </dialog>
 </section>
 <div id="game" hidden>
   <div id="rotate">建议旋转手机至横屏</div>
@@ -239,5 +247,6 @@ court=function(){roster16('大唐朝廷 · 百官名册','在世官员')};people
 <script src="warring-map.js"></script>
 <script src="assets/warring-361/prototype.js"></script>
 <script src="assets/warring-361/atlas.js"></script>
+<script src="assets/warring-361/hydrography.js"></script>
 <script src="warring-map-view.js"></script>
 </html>

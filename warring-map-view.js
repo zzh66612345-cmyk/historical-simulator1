@@ -8,6 +8,8 @@ const WarringMapView = (() => {
   const world = document.getElementById('warring-world');
   const legend = document.getElementById('warring-legend');
   const detail = document.getElementById('warring-detail');
+  const register = document.getElementById('warring-register-dialog');
+  const riverToggle = document.getElementById('warring-rivers');
   const status = document.getElementById('warring-status');
   const saveButton = document.getElementById('warring-save');
   const native = typeof window.NativeGame?.supportsNativeMapTouch === 'function';
@@ -42,7 +44,15 @@ const WarringMapView = (() => {
     [id, TangWorld23.path(rings, point => point)]));
   const labelGroup = element('g', {class: 'warring-labels'});
   const selectionPath = element('path', {class: 'warring-selection', 'fill-rule': 'evenodd'});
+  const rivers = element('g', {class: 'warring-rivers', 'aria-label': '现代河谷参考 · 古河道待复原'});
+  for (const {name, lines} of Warring361Rivers) {
+    const longest = lines.reduce((a, b) => a.length > b.length ? a : b);
+    const [x, y] = longest[Math.floor(longest.length / 2)];
+    rivers.append(element('path', {d: TangWorld23.path(lines, point => point, false)}),
+      element('text', {x, y: y - 3}, name));
+  }
   const countryName = id => state.countries[id]?.name ?? '未定';
+  const edgePath = keys => keys.map(key => 'M' + key.replace('|', 'L')).join('');
 
   function resetView() {
     camera = {scale: 1, x: 0, y: 0};
@@ -73,7 +83,7 @@ const WarringMapView = (() => {
     selected = target;
     const {cell, site} = selected ?? {};
     const cellState = state.cells[cell];
-    selectionPath.setAttribute('d', cellState ? cellPaths[cell] : '');
+    selectionPath.setAttribute('d', cellState ? edgePath(model.regionBoundary(atlas, state, cellState.region)) : '');
     detail.querySelector('.warring-detail-content').replaceChildren();
     detail.hidden = !cellState;
     if (!cellState) return;
@@ -86,6 +96,8 @@ const WarringMapView = (() => {
       '政治归属': countryName((row ?? cellState).sovereign),
       '军事控制': countryName((row ?? cellState).controller),
       '行政管理': countryName(region.administrator),
+      '所属势力都城': state.sites[state.countries[(row ?? cellState).sovereign]?.capital]?.name ?? '未定',
+      '所属势力宗主': state.countries[state.countries[(row ?? cellState).sovereign]?.overlord]?.name ?? '暂无设定',
       '上级建制': state.regions[region.parent]?.name ?? '未定',
       '治所': state.sites[region.seat]?.name ?? '待考',
       '相邻区域': model.adjacentRegions(atlas, state, cellState.region).map(id => state.regions[id].name).join('、')
@@ -122,12 +134,14 @@ const WarringMapView = (() => {
       if (!countryLabels.has(sovereign)) countryLabels.set(sovereign, point);
       if (!regionLabels.has(region)) {
         regionLabels.add(region);
-        labelGroup.append(element('text', {x: point[0], y: point[1], class: 'warring-region-name'}, name));
+        const nameMatchesCity = Object.values(state.sites).some(
+          site => state.cells[site.cell].region === region && site.name === name);
+        labelGroup.append(element('text', {x: point[0], y: point[1],
+          class: nameMatchesCity ? 'warring-region-name warring-overlaps-city' : 'warring-region-name'}, name));
       }
     }
     for (const [kind, keys] of Object.entries(model.boundaries(atlas, state))) {
-      const d = keys.map(key => 'M' + key.replace('|', 'L')).join('');
-      lines.append(element('path', {d, 'data-boundary': kind}));
+      lines.append(element('path', {d: edgePath(keys), 'data-boundary': kind}));
     }
     for (const [id, country] of Object.entries(state.countries)) {
       const point = state.sites[country.capital]?.point ?? countryLabels.get(id);
@@ -155,7 +169,7 @@ const WarringMapView = (() => {
         fill: state.countries[army.country].color, class: 'warring-army'}));
       armies.append(element('text', {x, y: y + 8}, army.name));
     }
-    world.replaceChildren(land, lines, labelGroup, armies, selectionPath);
+    world.replaceChildren(land, rivers, lines, labelGroup, armies, selectionPath);
     select(selected);
     scheduleCamera();
   }
@@ -309,6 +323,15 @@ const WarringMapView = (() => {
   document.getElementById('warring-zoom-in').addEventListener('click', () => zoom(1.25));
   document.getElementById('warring-zoom-out').addEventListener('click', () => zoom(.8));
   document.getElementById('warring-overview').addEventListener('click', resetView);
+  riverToggle.addEventListener('change', () => screen.classList.toggle('warring-show-rivers', riverToggle.checked));
+  const records = document.getElementById('warring-register-list');
+  for (const row of atlas.administration) {
+    const item = append(records, 'li', '');
+    append(item, 'strong', `${atlas.opening.countries[row.country].name} · ${row.name}${row.level}`);
+    append(item, 'p', row.location);
+    append(item, 'small', row.sources.map(id => atlas.sources[id].title).join(' · '), 'warring-muted');
+  }
+  document.getElementById('warring-register').addEventListener('click', () => register.showModal());
   saveButton.addEventListener('click', () => persist(state));
 
   return Object.freeze({apply, receiveNativeTouch});

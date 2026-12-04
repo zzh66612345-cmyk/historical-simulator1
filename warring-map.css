@@ -54,10 +54,15 @@
 #warring-world .warring-city text, #warring-world .warring-armies text { stroke-width: 1.5; font-size: 7.5px; }
 #warring-world .warring-capital circle:not(.warring-city-target) { fill: #88412c; }
 #warring-world .warring-army { stroke: #493425; stroke-width: 1.2; }
+.warring-rivers { display: none; pointer-events: none; }
+.warring-show-rivers .warring-rivers { display: initial; }
+.warring-rivers path { fill: none; stroke: #31637d; stroke-width: 1.5; opacity: .8; stroke-linecap: round; }
+#warring-world .warring-rivers text { font-size: 9px; fill: #284d66; stroke-width: 1.5; }
 #warring-screen[data-zoom="region"] .warring-region-name,
 #warring-screen[data-zoom="region"] .warring-capital,
 #warring-screen[data-zoom="city"] .warring-region-name,
 #warring-screen[data-zoom="city"] .warring-city { display: initial; }
+#warring-screen[data-zoom="city"] .warring-region-name.warring-overlaps-city { display: none; }
 #warring-screen:not([data-zoom="country"]) .warring-country-name { display: none; }
 .warring-tools {
   display: flex;
@@ -105,3 +110,15 @@
   margin-inline-end: .25rem;
   background: var(--warring-swatch);
 }
+#warring-register-dialog {
+  width: min(510px, 90vw);
+  max-height: 78dvh;
+  color: #e9dbbf;
+  background: #251c16;
+  border: 1px solid #ad8750;
+}
+#warring-register-dialog::backdrop { background: #19140eab; }
+#warring-register-dialog form { float: right; }
+#warring-register-dialog h2 { font-size: 18px; margin: 0 2.5rem .45rem 0; }
+#warring-register-dialog li { margin-bottom: .7rem; }
+#warring-register-dialog li p { margin: .25rem 0; }
