@@ -450,7 +450,10 @@ test('the 639 Longyou and Shannan register distinguishes early names, county tra
   assert.ok(districts['lan-governorate'].commandedDistricts.includes('liang-hex'));
   assert.equal(districts['shan-long-office'].seatAt, 'shan-long');
   assert.equal(seats['fang-changfen'], undefined);
-  assert.equal(districts['fuyang-ji-nanjiang'].parent, 'ji-nanjiang');
+  assert.equal(districts['fuyang-ji-han'].parent, 'ji-han');
+  assert.ok(seats['ji-han'].geographyId);
+  assert.equal(districts['fuyang-ji-nanjiang'], undefined);
+  assert.deepEqual(districts['liang-han-office'].commandedDistricts, ['liang-han', 'yang-han', 'ji-han', 'bi-han']);
   assert.equal(districts['wuning-wan-nanpu'].parent, 'wan-nanpu');
   assert.equal(districts['qingshui-zhong-linjiang'].name, '清水县');
   assert.equal(districts['longhua-fu-fuling'].name, '隆化县');
@@ -494,6 +497,7 @@ test('the 639 Lingnan frontier register distinguishes county transfers and pre-E
   assert.ok(districts['gong-wulin-office'].commandedDistricts.includes('yan-anji'));
   assert.ok(seats['gao-xiping'].geographyId);
   assert.ok(Scenarios.valid({scenario: {id: 'tang-639', dataVersion: 'tang-sources-2026-12-04.22'}, date: '0640-01-01'}));
+  assert.ok(Scenarios.valid({scenario: {id: 'tang-639', dataVersion: 'tang-sources-2026-12-04.23'}, date: '0640-01-01'}));
   assert.ok(World.valid(world, 'tang-639'));
 });
 

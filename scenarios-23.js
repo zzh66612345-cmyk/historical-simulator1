@@ -3,12 +3,12 @@
 const TangScenarios23 = (() => {
   const H = typeof module !== 'undefined' ? require('./historical-626.js') : TangHistory;
   const dataVersion626 = 'tang-sources-2026-12-03.8';
-  const dataVersion639 = 'tang-sources-2026-12-04.23';
+  const dataVersion639 = 'tang-sources-2026-12-04.24';
   const readableLateVersions = new Set(['tang-sources-2026-12-03.9', 'tang-sources-2026-12-03.10',
     'tang-sources-2026-12-04.11', 'tang-sources-2026-12-04.12', 'tang-sources-2026-12-04.13', 'tang-sources-2026-12-04.14',
     'tang-sources-2026-12-04.15', 'tang-sources-2026-12-04.16', 'tang-sources-2026-12-04.17',
     'tang-sources-2026-12-04.18', 'tang-sources-2026-12-04.19', 'tang-sources-2026-12-04.20',
-    'tang-sources-2026-12-04.21', 'tang-sources-2026-12-04.22', dataVersion639]);
+    'tang-sources-2026-12-04.21', 'tang-sources-2026-12-04.22', 'tang-sources-2026-12-04.23', dataVersion639]);
   const readableVersions = new Set([
     'tang-sources-2026-12-02.1', 'tang-sources-2026-12-02.2', 'tang-sources-2026-12-02.3',
     'tang-sources-2026-12-03.4', 'tang-sources-2026-12-03.5', 'tang-sources-2026-12-03.6',
@@ -746,10 +746,10 @@ const TangScenarios23 = (() => {
       ['huacheng', '化城'], ['pandao', '盘道'], ['zengkou', '曾口'], ['guiren', '归仁'],
       ['shining', '始宁'], ['qizhang', '奇章'], ['enyang', '恩阳']
     ], '治化城，贞观初已复领归仁。清化、大牟至贞观十七年方转入。', '山南道'],
-    ['peng-ba', '蓬州', 'shanPeng', null, [
+    ['peng-ba', '蓬州', 'shanPeng', '良山', [
       ['liangshan', '良山'], ['dayin', '大寅'], ['yilong', '仪陇'],
       ['fuyu', '伏虞'], ['dangqu', '宕渠'], ['xianan', '咸安']
-    ], '按《旧唐书》县条采用大寅成为州治之前的分期。良山沿用旧志县条，早期治县待考。', '山南道'],
+    ], '开局按大寅成为州治之前治良山的分期。良山采用旧志县条定名，州初置条另作安固。', '山南道'],
     ['bi-han', '壁州', 'shanBi', '诺水', [['nuoshui', '诺水'], ['guangna', '广纳'], ['baishi', '白石']],
       '治诺水，贞观八年符阳归集州。', '山南道'],
     ['jin-han', '金州', 'shanJin', '西城', [
@@ -940,22 +940,6 @@ const TangScenarios23 = (() => {
     ], '治怀道。贞观三年和戎省入怀道。采用潭水在开局仍存的暂定分期。', '陇右道'],
     ['fang-changfen', '芳州', 'longRegister', '常芬', [['changfen', '常芬'], ['hengxiang', '恒香'], ['danling', '丹岭']],
       '治常芬。贞观二年置恒香并收回丹岭。地名库的芳州与叠州坐标共点，常芬独立治所待核。', '陇右道'],
-    ['feng-liangquan', '凤州', 'shanWest', '梁泉', [
-      ['liangquan', '梁泉'], ['liangdang', '两当'], ['hechi', '河池'], ['huanghua', '黄花']
-    ], '治梁泉，武德四年分梁泉置黄花县。', '山南道'],
-    ['xing-shunzheng', '兴州', 'shanWest', '顺政', [['shunzheng', '顺政'], ['changju', '长举'], ['mingshui', '鸣水']],
-      '治顺政，长举按贞观三年迁治后的时期入录。', '山南道'],
-    ['tong-tongchuan', '通州', 'shanWest', '通川', [
-      ['tongchuan', '通川'], ['sangang', '三冈'], ['shigu', '石鼓'], ['dongxiang', '东乡'],
-      ['xuanhan', '宣汉'], ['xinning', '新宁'], ['yongmu', '永穆']
-    ], '治通川。按州县条录并思来、转入宣汉和永穆后的属县。', '山南道'],
-    ['ji-nanjiang', '集州', 'shanWest', '难江', [['nanjiang', '难江'], ['fuyang', '符阳']],
-      '治难江。符阳从旧志记贞观八年还属集州，地平十七年才入。旧领县一的计数和分期县条有异。', '山南道'],
-    ['peng-liangshan', '蓬州', 'shanWest', '良山', [
-      ['liangshan', '良山'], ['dayin', '大寅'], ['yilong', '仪陇'], ['fuyu', '伏虞'], ['dangqu', '宕渠'], ['xianan', '咸安']
-    ], '治良山，后迁大寅。州初置条写安固，良山据同卷县条。', '山南道'],
-    ['bi-nuoshui', '壁州', 'shanWest', '诺水', [['nuoshui', '诺水'], ['guangna', '广纳'], ['baishi', '白石']],
-      '治诺水。符阳在贞观八年还属集州。其前另有早期万州的同名县。', '山南道'],
     ['shang-shangluo', '商州', 'shanWest', '上洛', [
       ['shangluo', '上洛'], ['shangluo-east', '商洛'], ['fengyang', '丰阳'], ['luonan', '洛南'], ['shangjin', '上津']
     ], '治上洛，上津在贞观十年由废上州转入，上洛与商洛分列。', '山南道'],
@@ -1243,11 +1227,11 @@ const TangScenarios23 = (() => {
     ['min-yile', [104.03025, 34.43646], '溢乐参考点取今岷县旧城一带。', 'tgaz639'],
     ['die-hechuan', [103.21825, 34.06211], '合川参考点取 TGAZ 所录交戍城一带。', 'tgaz639'],
     ['dang-huaidao', [104.36540, 33.79080], '怀道参考点取 TGAZ 所录旧址一带。', 'tgaz639'],
-    ['feng-liangquan', [106.62294, 33.94525], '梁泉参考点取凤州旧城一带。', 'tgaz639'],
-    ['tong-tongchuan', [107.50009, 31.22697], '通川参考点取今达州旧城一带。', 'tgaz639'],
-    ['ji-nanjiang', [106.83276, 32.36176], '难江参考点取今南江旧城一带。', 'tgaz639'],
-    ['peng-liangshan', [106.58998, 31.36639], '良山参考点取迁治前的州治一带。', 'tgaz639'],
-    ['bi-nuoshui', [107.24596, 31.92513], '诺水参考点取今通江旧城一带。', 'tgaz639'],
+    ['feng-han', [106.62294, 33.94525], '梁泉参考点取凤州旧城一带。', 'tgaz639'],
+    ['tong-ba', [107.50009, 31.22697], '通川参考点取今达州旧城一带。', 'tgaz639'],
+    ['ji-han', [106.83276, 32.36176], '难江参考点取今南江旧城一带。', 'tgaz639'],
+    ['peng-ba', [106.58998, 31.36639], '良山参考点取迁治前的州治一带。', 'tgaz639'],
+    ['bi-han', [107.24596, 31.92513], '诺水参考点取今通江旧城一带。', 'tgaz639'],
     ['shang-shangluo', [109.93246, 33.86989], '上洛参考点取今商州旧城一带。', 'tgaz639'],
     ['gui-zigui', [110.69416, 30.99962], '秭归参考点取旧县城遗址一带。', 'tgaz639'],
     ['wan-nanpu', [108.37360, 30.81286], '南浦参考点取今万州旧城一带。', 'tgaz639'],

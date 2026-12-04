@@ -17,6 +17,14 @@ function catalog(id) {
   const districts = Object.values(world.districts);
   const seats = Object.values(world.seats);
   const civil = districts.filter(row => !row.localCommunity);
+  if (id === 'tang-639') {
+    const names = new Set();
+    for (const row of civil) {
+      const key = JSON.stringify([row.level, row.area, row.parent, row.name]);
+      assert.ok(!names.has(key), '同一道、同一上级下的正州县名录重复：' + row.name);
+      names.add(key);
+    }
+  }
   const located = Object.entries(world.districts).filter(([key, district]) =>
     world.seats[key]?.geographyId || world.seats[district.seatAt]?.geographyId);
   const circuits = {};
