@@ -548,9 +548,16 @@ test('the 639 affiliated register keeps military supervision separate from resid
   assert.ok(districts['song-min-office'].commandedDistricts.includes('peng-song'));
   assert.equal(districts['xian-ying'].administrator, null);
   assert.equal(districts['changli-chong-ying'].parent, 'chong-ying');
+  assert.equal(districts['wei-lang-rong'].parent, 'lang-rong');
+  assert.equal(districts['kun-rong'].administrator, null);
+  assert.ok(districts['rong-bodao-office'].commandedDistricts.includes('lang-rong'));
+  assert.deepEqual(districts['yao-rong-office'].commandedDistricts, ['yao-rong']);
+  assert.equal(districts['suogong-chun-tao'].parent, 'chun-tao');
+  assert.ok(!districts['song-min-office'].commandedDistricts.includes('chun-tao'));
   assert.equal(districts['bincong-xian-ying'], undefined);
   assert.equal(seats['chong-ying'], undefined);
   assert.ok(Scenarios.valid({scenario: {id: 'tang-639', dataVersion: 'tang-sources-2026-12-04.26'}, date: '0640-01-01'}));
+  assert.ok(Scenarios.valid({scenario: {id: 'tang-639', dataVersion: 'tang-sources-2026-12-04.29'}, date: '0640-01-01'}));
   assert.ok(World.valid(world, 'tang-639'));
 });
 
