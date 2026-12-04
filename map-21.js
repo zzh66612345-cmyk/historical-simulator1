@@ -219,9 +219,14 @@ draw = function () {
       ' onclick="selectRegion211(' + i + ')"><title>' + esc(region.name + ' · ' + region.disaster) + '</title></path>');
   }
 
-  const seats = TangHistory.places.map((site, id) => landmark211(site, id, sitePoints211[id],
-    site.simulated ? 'selectRegion211(' + id + ')' : 'siteInfo21(' + id + ')',
-    id === 1 ? 'capital211' : [15, 28].includes(id) ? 'gate211' : site.simulated ? 'prefecture211' : 'minor211'));
+  const seats = TangHistory.places.map((site, id) => {
+    const key = TangScenarios23.seatForPlace(id, S.scenario.id);
+    const historical = !legacyBoundaries && !site.simulated && S.world23.seats[key];
+    const point = historical ? projectPair211([historical.lon, historical.lat]) : sitePoints211[id];
+    const label = historical ? {...site, name: atlasName23(key, historical), seat: TangScenarios23.hostCountyName(key) ?? site.seat} : site;
+    return landmark211(label, id, point, site.simulated ? 'selectRegion211(' + id + ')' : 'siteInfo21(' + id + ')',
+      id === 1 ? 'capital211' : [15, 28].includes(id) ? 'gate211' : site.simulated ? 'prefecture211' : 'minor211');
+  });
   Frontiers211.seats.forEach(([name, seat, lon, lat], i) => {
     const key = TangScenarios23.seatForFrontier(name, S.scenario?.id);
     const historical = S.scenario?.id === 'tang-639' ? S.world23.seats[key] : null;
@@ -775,6 +780,11 @@ document.fonts?.ready.then(transform);
 
 function siteInfo21(i) {
   if (moved) return;
+  const historicalKey = TangScenarios23.seatForPlace(i, S.scenario.id);
+  if (S.scenario.id === 'tang-639' && S.world23.seats[historicalKey]) {
+    openSeat23(historicalKey);
+    return;
+  }
   const site = TangHistory.places[i];
   panel(site.name, table([['州治或节点', esc(site.seat)], ['地理', esc(site.terrain)],
     ['经纬度参考', site.lon + '，' + site.lat]]) + '<p class="muted">' + esc(TangHistory.siteNotes[i] ||

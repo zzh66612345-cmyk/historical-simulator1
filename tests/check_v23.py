@@ -403,6 +403,7 @@ def run(browser, url):
     expect(page.locator('#date')).to_have_attribute('data-iso', '0639-12-31')
     expect(page.locator('#era211')).to_have_text('贞观十三年')
     expect(page.locator('#map-caption23')).to_contain_text('639年剧本')
+    assert page.evaluate("S.foreign.find(row => row.name === '林邑').source === 'linyi'")
     page.locator('#map-coverage23').tap()
     button(panel, '邛州').tap()
     expect(panel.locator('tr').filter(has_text='开局十道框架')).to_contain_text('剑南道')
@@ -557,6 +558,20 @@ def run(browser, url):
         expect(panel.get_by_role('heading', name=title, exact=True)).to_be_visible()
         button(panel, '×').tap()
 
+    page.locator('#map-coverage23').tap()
+    button(panel, '交州都督府').tap()
+    expect(panel.get_by_role('heading', name='所督州 (4)')).to_be_visible()
+    button(panel, '交州').tap()
+    expect(button(panel, '宋平县')).to_be_visible()
+    expect(panel.get_by_role('link', name='TGAZ · 交州参考点')).to_be_attached()
+    button(panel, '定位治所').tap()
+    expect(page.locator('[data-historical-seat="jiao-ling"]')).to_have_count(0)
+    page.get_by_role('button', name='宋平 · 交州', exact=True).locator('use').tap()
+    expect(panel.get_by_role('heading', name='交州', exact=True)).to_be_visible()
+    if screenshots:
+        page.screenshot(path=str(screenshots / 'tang-639-jiaozhou.png'), animations='disabled')
+    button(panel, '×').tap()
+
     page.locator('#map-coverage23').click()
     button(page.locator('#panel'), '好畤县').click()
     expect(page.locator('#panel')).to_contain_text('雍州')
@@ -591,6 +606,36 @@ def run(browser, url):
     expect(page.locator('#panel')).to_contain_text('地方政治归属尚未复原')
     button(page, '×').click()
     shots(page, screenshots, 'tang-639')
+
+    page.evaluate('''() => {
+      window.southernCampaign = S;
+      S = structuredClone(S);
+      S.date = '0642-07-01';
+      S.events.forEach(event => { event.done = true; });
+      for (const rule of TangHistory22.records) {
+        if (rule.id === 'yan-ling-integrate') delete S.history22.statuses[rule.id];
+        else S.history22.statuses[rule.id] = {status: '测试已裁'};
+      }
+      $('step').value = 'day';
+    }''')
+    button(page, '推进时间').tap()
+    proposal = panel.locator('article').filter(has=page.get_by_role('heading', name='演州与咸驩归并议', exact=True))
+    expect(proposal).to_be_visible()
+    button(proposal, '批准处置').tap()
+    button(panel, '×').tap()
+    page.locator('#map-coverage23').tap()
+    button(panel, '演州旧治').tap()
+    expect(panel.locator('tr').filter(has_text='分类')).to_contain_text('旧治参考点')
+    button(panel, '查现辖 · 驩州').tap()
+    expect(button(panel, '咸驩县')).to_be_visible()
+    if screenshots:
+        page.screenshot(path=str(screenshots / 'tang-639-yan-ling-integrated.png'), animations='disabled')
+    page.evaluate('''() => {
+      S = window.southernCampaign;
+      delete window.southernCampaign;
+      refresh();
+      $('panel').hidden = true;
+    }''')
 
     page.evaluate("persistGame()")
     page.reload()

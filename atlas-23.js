@@ -46,7 +46,7 @@ function historicalMarks23() {
   const existingMarks = new Set(TangHistory.places.map((_, index) => TangScenarios23.seatForPlace(index, S.scenario.id)));
   for (const [name] of Frontiers211.seats) existingMarks.add(TangScenarios23.seatForFrontier(name, S.scenario?.id));
   return sites.filter(([key]) => !existingMarks.has(key)).map(([id, seat]) => {
-    const label = S.world23.districts[id]?.name ?? seat.name;
+    const label = atlasName23(id, seat);
     const county = seat.level === '县';
     const country = ['国都', '割据政权治所'].includes(seat.level);
     const [x, y] = projectPair211([seat.lon, seat.lat]);
@@ -59,6 +59,14 @@ function historicalMarks23() {
       + mapLabel211(label, [x, y], 'city-name211', country ? 83 : 80, county ? 8 : country ? 1.5 : 3.3,
         'data-icon="' + (county ? 6 : 8) + '"') + '</g>';
   }).join('');
+}
+
+function atlasName23(id, seat) {
+  return S.world23.districts[id]?.name ?? (formerPrefecture23(id, seat) ? seat.name + '旧治' : seat.name);
+}
+
+function formerPrefecture23(id, seat) {
+  return S.scenario.id === 'tang-639' && seat?.level === '州' && !Object.hasOwn(S.world23.districts, id);
 }
 
 function atlasRecordButton23(id, name) {
@@ -84,7 +92,8 @@ function openSeat23(id) {
   const seat = seats[id];
   const district = districts[seat?.jurisdiction ?? id];
   const seatReference = seat ?? (district?.seatAt ? seats[district.seatAt] : null);
-  const label = districts[id]?.name ?? seat?.name;
+  const retired = formerPrefecture23(id, seat);
+  const label = atlasName23(id, seat);
   const parentId = district?.parent;
   const source = TangScenarios23.sources[seat?.gazetteerRef ? district?.source ?? seat.source : seat?.source ?? district?.source];
   const locationSource = seat?.gazetteerRef
@@ -93,14 +102,17 @@ function openSeat23(id) {
   const owner = key => nations[key]?.name ?? '未定';
   const administration = district?.localCommunity && district.administrator === null
     ? '羁縻 · ' + district.localCommunity + '自理' : owner(district?.administrator);
-  const note = id === 'taiwan' ? '此处使用现代地理名称定位，开局无据可划为唐直属领土。地方政治归属尚未复原。'
+  const note = retired ? '原建制已在本局撤并。此点保留原治所位置，现辖按本局记录显示。'
+    : id === 'taiwan' ? '此处使用现代地理名称定位，开局无据可划为唐直属领土。地方政治归属尚未复原。'
     : district?.note ?? seat?.note ?? '已录治所采用现代经纬度约定位。各项归属按本局地图资料显示。';
   const locate = seatReference ? '<button data-site23="' + esc(seat ? id : district.seatAt)
     + '" onclick="locateSeat23(this.dataset.site23)">' + (seat ? '定位治所' : '定位参考地') + '</button>' : '';
   const children = Object.entries(districts).filter(([, row]) => row.parent === id);
   const commandingOffices = Object.entries(districts).filter(([, row]) => row.commandedDistricts?.includes(id));
   const commanded = districts[id]?.commandedDistricts ?? [];
-  const hierarchy = '<div class="atlas-seats23">' + (parentId ? atlasRecordButton23(parentId, '查上级 · ' + districts[parentId].name) : '')
+  const linkId = retired ? seat.jurisdiction : parentId;
+  const linkLabel = retired ? '查现辖 · ' : '查上级 · ';
+  const hierarchy = '<div class="atlas-seats23">' + (linkId ? atlasRecordButton23(linkId, linkLabel + districts[linkId].name) : '')
     + (children.length ? '<h3>已录下辖 (' + children.length + ')</h3>' : '')
     + children.map(([key, row]) => atlasRecordButton23(key, row.name)).join('') + '</div>';
   const commandLinks = '<div class="atlas-seats23">'
@@ -115,7 +127,8 @@ function openSeat23(id) {
   const seatLocation = seatReference ? seatReference.lat.toFixed(2) + '°N，' + seatReference.lon.toFixed(2) + '°E'
     : '未核定，暂不标图';
   panel(label, table([
-    ['分类', esc(seat?.level ?? district.level)], ['记载上级', esc(districts[parentId]?.name ?? '未录')],
+    ['分类', retired ? '旧治参考点' : esc(seat?.level ?? district.level)],
+    [retired ? '现辖州县' : '记载上级', esc((retired ? district : districts[parentId])?.name ?? '未录')],
     ...(district?.area ? [['开局十道框架', esc(district.area)]] : []), ...holder,
     ['行政管理', esc(administration)], ['定位可信度', esc(seatReference?.confidence ?? district.confidence)],
     ...(seat || !seatReference ? [['治所坐标', seatLocation]] : [
@@ -144,7 +157,7 @@ function filterHistoricalAtlas23() {
 function historyAtlasIndex23() {
   const scenario = TangScenarios23.get(S.scenario.id);
   const {seats, districts} = S.world23;
-  const located = Object.entries(seats).map(([id, seat]) => atlasRecordButton23(id, districts[id]?.name ?? seat.name));
+  const located = Object.entries(seats).map(([id, seat]) => atlasRecordButton23(id, atlasName23(id, seat)));
   const unlocated = Object.entries(districts).filter(([id]) => !Object.hasOwn(seats, id))
     .map(([id, row]) => atlasRecordButton23(id, row.name));
   panel('剧本地图资料', '<p>' + esc(scenario.name + ' · ' + S.scenario.dataVersion) + '</p><p class="muted">'

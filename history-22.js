@@ -22,6 +22,7 @@ const TangHistory22 = (() => {
     yanzhou: Scenarios.sources.yanzhou, huizhou: Scenarios.sources.huizhou,
     yanLiaoxi: Scenarios.sources.yanLiaoxi, weizhou: Scenarios.sources.weizhou,
     changLiao: Scenarios.sources.changLiao, shiLiao: Scenarios.sources.shiLiao, shunLiao: Scenarios.sources.shunLiao,
+    huanzhou: Scenarios.sources.huanzhou,
     kaiyuan: ['《旧唐书》卷三十八·地理一，开元二十一年十五道',
     'https://zh.wikisource.org/wiki/舊唐書/卷38'],
     xueyantuo: ['《唐会要》卷九十六与《新唐书》卷二一七下，薛延陀',
@@ -117,6 +118,9 @@ const TangHistory22 = (() => {
     id: 'shun-liao-command', date: '0632-07-01', title: '营州督领顺州议', source: 'shunLiao',
     detail: '贞观六年置顺州，寄治营州南五柳城。批准后记录部落州及都督联系。具体治址待考，月日为模拟。'
   }, {
+    id: 'yan-ling-integrate', date: '0642-07-01', title: '演州与咸驩归并议', source: 'huanzhou',
+    detail: '贞观十六年废演州，旧领诸县并入咸驩。获准后在驩州名录中登记咸驩，改记演州旧治与督州名单。月日为模拟。'
+  }, {
     id: 'xueyantuo', date: '0628-12-01', title: '薛延陀建牙与册命之议', faction: 8,
     source: 'xueyantuo', detail: '夷男与突厥的依附关系逐渐发生变化。史籍对册命的年份有异，本局按东突厥衰势和部族实力判断。', gate: 'steppe-break'
   }, {id: 'fifteen', date: '0733-01-01', title: '十五道采访使之议',
@@ -137,6 +141,13 @@ const TangHistory22 = (() => {
   }
 
   const reforms = {
+    'yan-ling-integrate': [
+      createRecordedDistrict({key: 'xianhuan-huan-ling', name: '咸驩县', level: '县', source: 'huanzhou', parent: 'huan-ling',
+        note: '按《旧唐书》怀驩县条，演州撤销后此前的属县并入咸驩，后改名怀驩。'}),
+      ...['anren', 'fuyan', 'xiyuan'].map(slug => ({type: 'merge-district', target: slug + '-yan-ling-south',
+        previousParent: 'yan-ling-south', destination: 'xianhuan-huan-ling'})),
+      {type: 'merge-district', target: 'yan-ling-south', destination: 'huan-ling'}
+    ],
     'yan-liaoxi-abolition': [
       {type: 'abolish-district', target: 'huaiyuan-yan', previousParent: 'yan-liaoxi', localTarget: true},
       {type: 'abolish-district', target: 'yan-liaoxi-governorate'}
@@ -242,7 +253,8 @@ const TangHistory22 = (() => {
     ]
   };
   const requiredSeats = {'yan-liaoxi-abolition': ['you'], 'liao-ying-reform': ['you', 'ying-liao'],
-    'chang-liao-command': ['ying-liao'], 'shi-liao-command': ['ying-liao'], 'shun-liao-command': ['ying-liao']};
+    'chang-liao-command': ['ying-liao'], 'shi-liao-command': ['ying-liao'], 'shun-liao-command': ['ying-liao'],
+    'yan-ling-integrate': ['yan-ling-south', 'huan-ling']};
   const prerequisites = {'yan-restore': 'shuofang', 'yan-transfer': 'yan-restore'};
   const snapshotsBeforeXiaRoster = new Set(['tang-sources-2026-12-02.1', 'tang-sources-2026-12-02.2',
     'tang-sources-2026-12-02.3', 'tang-sources-2026-12-03.4', 'tang-sources-2026-12-03.5']);
@@ -350,6 +362,7 @@ const TangHistory22 = (() => {
   }
 
   function evaluate(state, event) {
+    if (event.id === 'yan-ling-integrate' && !state.world23?.districts['yan-ling-south']) return null;
     const faction = state.foreign[event.faction];
     const time = state.date;
     const previous = state.history22.statuses[event.id]?.status;

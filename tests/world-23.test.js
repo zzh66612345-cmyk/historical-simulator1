@@ -271,6 +271,43 @@ test('639 Asian historical sites remain distinct from the current capitals', () 
   assert.equal(state.world23.seats.baekje.military, 'baekje');
 });
 
+test('639 Jiaozhou and the southern frontier distinguish resident and host administrations', () => {
+  const world = World.create('tang-639');
+  assert.equal(world.districts['jiao-ling-office'].name, '交州都督府');
+  assert.equal(world.districts['songping-jiao-ling'].seatAt, 'jiao-ling');
+  assert.equal(world.seats['jiao-ling'].locationSource, 'jiaozhouSite');
+  assert.equal(world.districts['lin-ling-south'].administrator, null);
+  assert.equal(world.seats['lin-ling-south'], undefined);
+  assert.ok(world.districts['huan-ling-office'].commandedDistricts.includes('lin-ling-south'));
+  assert.equal(World.create('tang-626').seats['jiao-ling'], undefined);
+  assert.ok(Scenarios.valid({scenario: {id: 'tang-639', dataVersion: 'tang-sources-2026-12-04.11'}, date: '0640-01-01'}));
+});
+
+test('the Yan prefecture reform follows approval and current control without removing its geographic seat', () => {
+  const History = require('../history-22.js');
+  const id = 'tang-639';
+  const reform = History.records.find(row => row.id === 'yan-ling-integrate');
+  const state = {date: reform.date, world23: World.create(id), history22: {statuses: {}}, foreign: []};
+  const oldSeat = state.world23.seats['yan-ling-south'];
+  const occupied = structuredClone(state);
+  assert.ok(World.apply(occupied, {type: 'occupation', target: 'yan-ling-south', nation: 'baekje'}));
+  assert.equal(History.evaluate(occupied, reform), '本局分歧');
+  assert.equal(History.action(occupied, reform.id, true), false);
+  assert.ok(occupied.world23.districts['yan-ling-south']);
+  const rejected = structuredClone(state);
+  assert.ok(History.action(rejected, reform.id, false));
+  assert.ok(rejected.world23.districts['yan-ling-south']);
+  assert.equal(History.evaluate(state, reform), '按期呈报');
+  assert.ok(History.action(state, reform.id, true));
+  const {districts, seats} = state.world23;
+  assert.equal(districts['yan-ling-south'], undefined);
+  assert.equal(districts['anren-yan-ling-south'], undefined);
+  assert.equal(districts['xianhuan-huan-ling'].parent, 'huan-ling');
+  assert.ok(!districts['huan-ling-office'].commandedDistricts.includes('yan-ling-south'));
+  assert.deepEqual(seats['yan-ling-south'], {...oldSeat, jurisdiction: 'huan-ling'});
+  assert.ok(World.valid(state.world23, id));
+});
+
 test('a shared edge establishes adjacency while a common corner does not', () => {
   const {neighbors} = World.topology([
     ['left', [[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]]],

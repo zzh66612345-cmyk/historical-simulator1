@@ -198,4 +198,17 @@ def check_map_gestures(adb, package, pinch_jar):
                      "The 639 county tap did not open the sourced record")
             print("PASS: the offline Android WebView located and opened the 639 gazetteer county record.", flush=True)
             evaluate("$('panel').hidden = true")
+            evaluate("locateSeat23('jiao-ling'); true")
+            wait_for_view(lambda scale: scale == 8, "The 639 Jiaozhou seat did not come into view")
+            point = evaluate("""(() => {
+              const marker = svg.querySelector('.landmarks211 [aria-label="宋平 · 交州"] use');
+              const rect = marker.getBoundingClientRect();
+              return [(rect.left + rect.right) / 2, (rect.top + rect.bottom) / 2];
+            })()""")
+            adb("shell", "input", "touchscreen", "tap", *physical(*point))
+            wait_for(lambda _: evaluate("""!$('panel').hidden && $('panel').textContent.includes('宋平县') &&
+              $('panel').textContent.includes('TGAZ · 交州参考点')"""),
+                     "The 639 Jiaozhou tap did not open the sourced civil register")
+            print("PASS: the offline Android WebView tapped the shared Jiaozhou marker and opened the civil register.", flush=True)
+            evaluate("$('panel').hidden = true")
         tap_control("定位长安")

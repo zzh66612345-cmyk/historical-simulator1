@@ -3,8 +3,9 @@
 const TangScenarios23 = (() => {
   const H = typeof module !== 'undefined' ? require('./historical-626.js') : TangHistory;
   const dataVersion626 = 'tang-sources-2026-12-03.8';
-  const dataVersion639 = 'tang-sources-2026-12-04.11';
-  const readableLateVersions = new Set(['tang-sources-2026-12-03.9', 'tang-sources-2026-12-03.10', dataVersion639]);
+  const dataVersion639 = 'tang-sources-2026-12-04.12';
+  const readableLateVersions = new Set(['tang-sources-2026-12-03.9', 'tang-sources-2026-12-03.10',
+    'tang-sources-2026-12-04.11', dataVersion639]);
   const readableVersions = new Set([
     'tang-sources-2026-12-02.1', 'tang-sources-2026-12-02.2', 'tang-sources-2026-12-02.3',
     'tang-sources-2026-12-03.4', 'tang-sources-2026-12-03.5', 'tang-sources-2026-12-03.6',
@@ -22,6 +23,18 @@ const TangScenarios23 = (() => {
     rongzhou: ['《旧唐书》卷四十一·容州', 'https://zh.wikisource.org/wiki/舊唐書/卷41#容州'],
     lianzhou: ['《旧唐书》卷四十一·廉州', 'https://zh.wikisource.org/wiki/舊唐書/卷41#廉州'],
     leizhou: ['《旧唐书》卷四十一·雷州', 'https://zh.wikisource.org/wiki/舊唐書/卷41#雷州'],
+    jiaozhou: ['《旧唐书》卷四十一·交州都督府沿革', 'https://zh.wikisource.org/wiki/舊唐書/卷41#安南都督府'],
+    aizhou: ['《旧唐书》卷四十一·爱州', 'https://zh.wikisource.org/wiki/舊唐書/卷41#愛州'],
+    huanzhou: ['《旧唐书》卷四十一·驩州与演州沿革', 'https://zh.wikisource.org/wiki/舊唐書/卷41#驩州'],
+    fengzhouSouth: ['《旧唐书》卷四十一·峰州', 'https://zh.wikisource.org/wiki/舊唐書/卷41#峰州'],
+    linzhouSouth: ['《旧唐书》卷四十一·寄治林州', 'https://zh.wikisource.org/wiki/舊唐書/卷41#林州'],
+    jingzhouSouth: ['《旧唐书》卷四十一·寄治景州', 'https://zh.wikisource.org/wiki/舊唐書/卷41#景州'],
+    jiaozhouSite: ['TGAZ · 交州参考点', 'https://tgaz.fudan.edu.cn/tgaz/placename/hvd_110726'],
+    aizhouSite: ['TGAZ · 爱州参考点', 'https://tgaz.fudan.edu.cn/tgaz/placename/hvd_111082'],
+    huanzhouSite: ['TGAZ · 驩州参考点', 'https://tgaz.fudan.edu.cn/tgaz/placename/hvd_111084'],
+    yanzhouSouthSite: ['TGAZ · 演州参考点', 'https://tgaz.fudan.edu.cn/tgaz/placename/hvd_111085'],
+    fengzhouSouthSite: ['TGAZ · 峰州参考点', 'https://tgaz.fudan.edu.cn/tgaz/placename/hvd_111086'],
+    linyi: ['《旧唐书》卷一九七·林邑国', 'https://zh.wikisource.org/wiki/舊唐書/卷197#林邑國'],
     yizhouGuan: ['《旧唐书》卷三十八，华原、宜君等县', 'https://zh.wikisource.org/wiki/舊唐書/卷38#華原'],
     daizhou: ['《旧唐书》卷三十九·代州', 'https://zh.wikisource.org/wiki/舊唐書/卷39#代州'],
     baekjeMireuksa: ['韩国国史编纂委员会·益山弥勒寺址西塔舍利奉安记', 'https://db.history.go.kr/ancient/level.do?levelId=gskh_002_0070_0060_0010'],
@@ -160,6 +173,7 @@ const TangScenarios23 = (() => {
         ['0629', '营州督领师州', '师州领契丹室韦部落，属羁縻建制。', 'shiLiao'],
         ['0630', '颉利汗廷瓦解', '突厥部众此后有内附、分散与转投诸部等不同去向。', 'northern'],
         ['0630', '伊吾归附与置州', '伊吾城主率七城来归，置西伊州。地理志载伊吾、柔远与纳职三县。', 'yiwuChronicle'],
+        ['0630', '林邑范头黎遣使', '林邑王范头黎遣使入唐。此条记有使节往来，范氏在贞观十三年的继位时点待考。', 'linyi'],
         ['0630', '杭州复置盐官县', '从钱塘析出盐官县，属杭州。', 'jiangnan'],
         ['0630', '回州置于回乐县境', '丰安县改隶回州。', 'lingzhouNew'],
         ['0631', '夏州复置宁朔县', '开局采用《新唐书》贞观五年复置说，旧志另有年次。', 'ningshuo'],
@@ -175,12 +189,14 @@ const TangScenarios23 = (() => {
         ['0635', '唐军征吐谷浑', '战后保留吐谷浑自身王统，朝贡及册命关系不等于唐州县。', 'reign'],
         ['0635', '白下县改名江宁县', '县仍属润州。开局名录采用贞观九年改名后的记法。', 'runzhou'],
         ['0635', '鸣沙归灵州', '采用《旧唐书》鸣沙县条贞观九年废环州的记载。灵州州总条另有年次。', 'lingzhou'],
+        ['0635', '寄治林州设置', '唐在驩州南界设置寄治林州，林邑国王廷继续存在。', 'linzhouSouth'],
         ['0636', '扬州都督府调整督州范围', '府衔改为都督府，调整七州督领关系。', 'yangzhou'],
         ['0637', '泰西封陷落', '欧麦尔在位时，哈里发国军队攻克萨珊都城。伊嗣俟三世东撤，萨珊王朝仍然延续。', 'ctesiphon'],
         ['0639', '结社率之变与思摩册命', '思摩受立为可汗，受立与部众渡河的时间应分别处理。', 'reign'],
         ['0639', '益山弥勒寺西塔舍利奉安', '西塔所出铭文纪年，记录百济武王时期的王室营建。', 'baekjeMireuksa'],
         ['0639', '海南琼州并入崖州', '史载贞观十三年废琼州，其县属崖州。具体月日待考。', 'hainan'],
         ['0639', '柘州撤销', '开光县转属银州。具体月日待考。', 'yinzhou'],
+        ['0639', '演州相景并入扶演', '演州仍存，相景县省入扶演。采用《旧唐书》怀驩县条的贞观十三年记法。', 'huanzhou'],
         ['0639', '回州与丰安撤并', '回州废，丰安县并入回乐。具体月日待考。', 'lingzhouNew']
       ]}
   };
@@ -207,6 +223,7 @@ const TangScenarios23 = (() => {
     21: {name: '阿拉伯哈里发国', ruler: '欧麦尔', source: 'arabia'},
     1: {ruler: '西突厥诸部汗廷（并立）', source: 'northern', confidence: '争议'},
     24: {ruler: '那罗僧诃跋摩一世', confidence: '待复核'},
+    26: {ruler: '范氏王廷（交替年待考）', source: 'linyi', confidence: '范头黎、范镇龙之间的继位年月待考'},
     27: {ruler: '地方王廷（继位年代待考）', confidence: '待考'}
   };
   const offices639 = {
@@ -376,6 +393,22 @@ const TangScenarios23 = (() => {
       '贞观八年从越州改称廉州。十二年安昌、珠池已并入合浦，高城并入蔡龙。', '岭南道'],
     ['lei-ling', '雷州', 'leizhou', '海康', [['haikang', '海康'], ['xuwen', '徐闻'], ['tieba', '铁杷'], ['shenchuan', '椹川']],
       '贞观八年从东合州改称雷州。旧领四县采用铁杷、椹川分立的记法。', '岭南道'],
+    ['jiao-ling', '交州', 'jiaozhou', '宋平', [
+      ['songping', '宋平'], ['jiaozhi', '交趾'], ['nanding', '南定'], ['luping', '陆平'], ['zhuyuan', '朱鸢'],
+      ['longbian', '龙编'], ['pingdao', '平道'], ['wuping', '武平']
+    ], '唐初交州州治参考红河三角洲宋平一带。贞观年间的仙州已废，具体年次有州、县条异文。调露元年才改安南都护府。', '岭南道'],
+    ['ai-ling', '爱州', 'aizhou', '九真', [
+      ['jiuzhen', '九真'], ['longan', '隆安'], ['xupu', '胥浦'], ['junan', '军安'], ['rinan', '日南'], ['yifeng', '移风'],
+      ['wubian', '无编', '据县条和州内旧领县数入录，贞观十三年直属情况待进一步核对。']
+    ], '采用州条贞观十年省真州后的名录。隆安和军安沿用分年古称。无编据县条及旧领县数列入，仍待进一步核对。', '岭南道'],
+    ['huan-ling', '驩州', 'huanzhou', '九德', [['jiude', '九德'], ['puyang', '浦阳']],
+      '此为南德州改名后的驩州，和改名为演州的旧驩州分列。先录已核县名。', '岭南道'],
+    ['yan-ling-south', '演州', 'huanzhou', '安人', [['anren', '安人'], ['fuyan', '扶演'], ['xiyuan', '西源']],
+      '贞观十三年省相景入扶演。贞观十六年方废演州。', '岭南道'],
+    ['feng-ling-south', '峰州', 'fengzhouSouth', '嘉宁', [['jianing', '嘉宁'], ['xinchang', '新昌'], ['anren', '安仁']],
+      '贞观元年已省石堤、封溪及竹辂。后期增设承化等县。', '岭南道'],
+    ['jing-ling-south', '景州', 'jingzhouSouth', '北景', [['beijing', '北景'], ['youwen', '由文'], ['zhuwu', '朱吾']],
+      '贞观二年置南景州，八年改名。三县系寄治名录。历史同名旧县所在位置不能代替贞观寄治范围。', '岭南道'],
     ['yi-shu', '益州', 'jianYi', '成都', [
       ['chengdu', '成都'], ['luo', '雒'], ['jiulong', '九陇'], ['pi', '郫'], ['shuangliu', '双流'],
       ['xinjin', '新津'], ['jinyuan', '晋原'], ['qingcheng', '青城'], ['tanglong', '唐隆'], ['daojiang', '导江'],
@@ -536,6 +569,8 @@ const TangScenarios23 = (() => {
   // These communities retained local civil administration. A governorate's recorded
   // supervision is separate from control of any site and from the state totals.
   const communities639 = [
+    ['lin-ling-south', '林州', 'linzhouSouth', '林邑来附部众', [['linyi', '林邑'], ['jinlong', '金龙'], ['haijie', '海界']],
+      '贞观九年在驩州南界设寄治建制。林邑国仍存，林州寄治名录不代表林邑领土并入唐。确切驻地未考。', '岭南道'],
     ['yi-wing', '翼州', 'jianWing', '翼州部众', [
       ['yizhen', '翼针'], ['yishui', '翼水'], ['zuofeng', '左封']
     ], '武德六年从左封徙治翼针。州在此时为茂州属羁縻建制。'],
@@ -581,6 +616,11 @@ const TangScenarios23 = (() => {
 
   const prefectureSeats639 = [
     ['guang-ling', 10, '治南海，参考点取今广州古城一带。'],
+    ['jiao-ling', [105.850, 21.034], '取今河内一带参考点。', 'jiaozhouSite'],
+    ['ai-ling', [105.813, 19.852], '取今清化一带参考点。', 'aizhouSite'],
+    ['huan-ling', [105.6734, 18.671], '取今荣市一带参考点。', 'huanzhouSite'],
+    ['yan-ling-south', [105.570, 19.0031], '取今乂安一带参考点。', 'yanzhouSouthSite'],
+    ['feng-ling-south', [105.256, 21.419], '取今红河与泸江汇合区域的参考点。', 'fengzhouSouthSite'],
     ['yi-shu', 6, '以成都旧城一带约定位。'],
     ['qiong-shu', [103.69, 30.40], '治依政，参考点取今邛崃羊安一带。现代行政区坐标只作方位参考。'],
     ['mian-shu', [104.74, 31.46], '治巴西，参考点取今绵阳旧城一带。'],
@@ -609,6 +649,9 @@ const TangScenarios23 = (() => {
   const governorates639 = [
     ['guang-ling-office', '广州都督府', 'guang-ling', 'guangzhou', null,
       ['guang-ling', 'shao-ling', 'xun-ling', 'gang-ling', 'duan-ling', 'kang-ling', 'lei-ling', 'dan']],
+    ['jiao-ling-office', '交州都督府', 'jiao-ling', 'jiaozhou', null, ['jiao-ling', 'feng-ling-south', 'ai-ling', 'huan-ling']],
+    ['huan-ling-office', '驩州都督府', 'huan-ling', 'huanzhou', null,
+      ['huan-ling', 'yan-ling-south', 'lin-ling-south', 'jing-ling-south']],
     ['yi-shu-office', '益州都督府', 'yi-shu', 'jianYi', null,
       ['yi-shu', 'mian-shu', 'jian-yangan', 'jia-shu', 'ling-shu', 'ya-shu', 'mei-shu', 'qiong-shu']],
     ['mao-shu-office', '茂州都督府', 'mao-shu', 'jianMao', 'yi-shu-office',
@@ -627,8 +670,8 @@ const TangScenarios23 = (() => {
     const located = new Set(prefectureSeats639.map(([key]) => key));
     const divisions = prefectures639.flatMap(([key, name, source, capital, counties, note, area = '剑南道']) => {
       return [{key, name, level: '州', parent: null, area, source, note},
-        ...counties.map(([slug, county]) => ({key: slug + '-' + key, name: county + '县', level: '县', parent: key, area, source,
-          note: county === capital ? name + '治县。' : '贞观十三年该州属县，据州县沿革复原。',
+        ...counties.map(([slug, county, countyNote]) => ({key: slug + '-' + key, name: county + '县', level: '县', parent: key, area, source,
+          note: countyNote ?? (county === capital ? name + '治县。' : '贞观十三年该州属县，据州县沿革复原。'),
           ...(county === capital && located.has(key) ? {seatAt: key} : {})}))];
     });
     for (const [key, name, source, localCommunity, counties, note, area = '剑南道'] of communities639) {
@@ -648,6 +691,7 @@ const TangScenarios23 = (() => {
   function seatForPlace(place, scenarioId) {
     if (place === 1) return 'yong';
     if (place === 10 && scenarioId !== 'tang-639') return undefined;
+    if (place === 30 && scenarioId === 'tang-639') return 'jiao-ling';
     return regionalSites.find(([, index]) => index === place)?.[0]
       ?? prefectureSeats639.find(([, index]) => index === place)?.[0];
   }
@@ -702,10 +746,11 @@ const TangScenarios23 = (() => {
           : '贞观四年置西伊州，六年去西字。以哈密一带约定位，未核定古城遗址。')
           : key === 'huining-hui' ? '参考点取今靖远县城一带。会宁系建置与鸣沙所在的会州分列，贞观八年曾称粟州。' : null
     }));
-    const lateSeats = year === 639 ? prefectureSeats639.map(([key, site, note]) => {
+    const lateSeats = year === 639 ? prefectureSeats639.map(([key, site, note, locationSource]) => {
       const [, name, source, , , historicalNote] = prefectures639.find(row => row[0] === key);
       const [lon, lat] = Array.isArray(site) ? site : [H.places[site].lon, H.places[site].lat];
-      return {key, name, level: '州', lon, lat, source, polity: '大唐', parent: null, confidence: '治所约定位', note: note + historicalNote};
+      return {key, name, level: '州', lon, lat, source, polity: '大唐', parent: null, confidence: '治所约定位', note: note + historicalNote,
+        ...(locationSource ? {locationSource} : {})};
     }).concat(foreignSeats639.map(seat => ({...seat, parent: null, confidence: '考古遗址参考点'}))) : [];
     const countyPoints = [];
     if (year === 639 && includeGazetteer) {

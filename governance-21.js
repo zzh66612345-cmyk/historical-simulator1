@@ -300,6 +300,9 @@ nation = function (i) {
     ['人口、库藏', fmt(state.population) + ' / ' + fmt(local.treasury) + ' 贯'], ['贸易、战事', fmt(local.trade) + ' / ' + wars]
   ]));
   if (S.scenario.id !== 'tang-639') return;
+  const source = TangScenarios23.sources[state.source];
+  if (source) $('panel').insertAdjacentHTML('beforeend',
+    (state.confidence ? '<p class="muted">' + esc(state.confidence) + '</p>' : '') + atlasSourceLink23(source));
   const owner = Object.keys(S.world23.nations).find(id => S.world23.nations[id].active && S.world23.nations[id].name === state.name);
   if (!owner) return;
   const places = Object.entries(S.world23.seats).filter(([, seat]) => seat.sovereign === owner);
