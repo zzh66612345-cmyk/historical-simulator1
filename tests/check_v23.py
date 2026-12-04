@@ -404,6 +404,41 @@ def run(browser, url):
     expect(page.locator('#era211')).to_have_text('贞观十三年')
     expect(page.locator('#map-caption23')).to_contain_text('639年剧本')
     assert page.evaluate("S.foreign.find(row => row.name === '林邑').source === 'linyi'")
+
+    button(page, '后宫').tap()
+    expect(panel.locator('tr').filter(has_text='长孙氏')).to_contain_text('已故')
+    expect(panel.locator('tr').filter(has_text='韦珪')).to_contain_text('贵妃')
+    button(panel, '韦珪').tap()
+    expect(panel.get_by_role('link', name='《唐太宗贵妃纪国太妃韦氏墓志铭》墓志考证')).to_be_attached()
+    if screenshots:
+        page.screenshot(path=str(screenshots / 'tang-639-consort.png'), animations='disabled')
+    button(panel, '×').tap()
+    button(page, '宗室').tap()
+    expect(panel.locator('tr').filter(has_text='李渊')).to_contain_text('已故')
+    expect(panel.locator('tr').filter(has_text='李治')).to_contain_text('晋王')
+    button(panel, '李治').tap()
+    expect(panel.locator('tr').filter(has_text='生年')).to_contain_text('628年')
+    expect(panel.get_by_role('link', name='《旧唐书》卷四·高宗本纪')).to_be_attached()
+    button(panel, '×').tap()
+    assert page.evaluate("S.people.find(person => person.name === '长孙无忌').job === '司空'")
+    assert page.evaluate("S.people.find(person => person.name === '长孙无忌').office21.grade === 1")
+    page.evaluate('''() => {
+      window.beforeSuccession = S;
+      S = structuredClone(S);
+      S.people.find(person => person.name === S.ruler).alive = false;
+      $('step').value = 'day';
+    }''')
+    button(page, '推进时间').tap()
+    expect(panel.get_by_role('heading', name='皇位继承')).to_be_visible()
+    button(panel, '李治继位').tap()
+    assert page.evaluate("S.ruler === '李治' && S.people.find(person => person.name === '李治').job === '皇帝'")
+    page.evaluate('''() => {
+      S = window.beforeSuccession;
+      delete window.beforeSuccession;
+      refresh();
+      $('panel').hidden = true;
+    }''')
+
     page.locator('#map-coverage23').tap()
     button(panel, '邛州').tap()
     expect(panel.locator('tr').filter(has_text='开局十道框架')).to_contain_text('剑南道')

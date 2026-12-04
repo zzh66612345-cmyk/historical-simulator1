@@ -85,6 +85,16 @@ def tap(text):
     control(text, tap=True)
 
 
+def tap_until_visible(text, expected, unchanged=None):
+    tap(text)
+    if control(expected, timeout=8, optional=True):
+        return
+    # Require the original screen to still be present before retrying a missed tap.
+    control(unchanged or text)
+    tap(text)
+    control(expected)
+
+
 def launch():
     result = adb("shell", "am", "start", "-W", "-n", ACTIVITY)
     print(result, flush=True)
@@ -106,7 +116,7 @@ if len(apks) == 2:
     assert "Success" in adb("install", str(apks[0]))
     assert f"versionCode={os.getenv('HISTSIM_BASELINE_VERSION_CODE', '21')}" in adb("shell", "dumpsys", "package", PACKAGE)
     launch()
-    tap("开始游戏")
+    tap_until_visible("开始游戏", "大唐 · 开放")
     tap("大唐 · 开放")
     tap("登基")
     adb("shell", "input", "keyevent", "KEYCODE_HOME")
@@ -119,7 +129,7 @@ launch()
 if len(apks) == 2:
     tap("继续游戏")
 else:
-    tap("开始游戏")
+    tap_until_visible("开始游戏", "大唐 · 开放")
     tap("大唐 · 开放")
     tap("登基")
 control("存档")
@@ -133,13 +143,7 @@ if test_map_input:
         with Path("android-test-failure.png").open("wb") as screenshot:
             subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=screenshot, timeout=10)
         raise
-tap("推进时间")
-if not control("国家消息中心", timeout=8, optional=True):
-    # On loaded emulators the first tap after a map gesture can miss the footer.
-    # Only retry while the opening date is still on screen.
-    control("626年9月4日")
-    tap("推进时间")
-    control("国家消息中心")
+tap_until_visible("推进时间", "国家消息中心", "626年9月4日")
 tap("批准处置")
 control("待御裁 0 件")
 tap("×")
@@ -180,7 +184,7 @@ if late_screenshot:
     tap("菜单")
     tap("确认")
     tap("确认")
-    tap("开始游戏")
+    tap_until_visible("开始游戏", "大唐 · 开放")
     tap("大唐 · 开放")
     tap("选择历史年份")
     tap("639年 · 贞观十三年")

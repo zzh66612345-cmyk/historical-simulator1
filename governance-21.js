@@ -70,6 +70,42 @@ people = function () {
   $('panel').classList.add('officers21');
 };
 
+const openingPalace = palace;
+const openingClan = clan;
+palace = function () {
+  if (S.scenario.id === 'tang-639') return showRoyalHousehold23(true);
+  openingPalace();
+};
+clan = function () {
+  if (S.scenario.id === 'tang-639') return showRoyalHousehold23(false);
+  openingClan();
+};
+
+function showRoyalHousehold23(consorts) {
+  const members = S.people.map((member, id) => ({member, id, family: TangScenarios23.family639[member.name]}))
+    .filter(({member, family}) => family ? Boolean(family.consort) === consorts : !consorts && member.generated && member.group === '皇室');
+  const listed = alive => members.filter(({member}) => member.alive === alive).map(({member, id, family}) => [
+    '<button onclick="showRoyalMember23(' + id + ')">' + esc(member.name) + '</button>',
+    esc(alive ? member.job : '已故') + ' · ' + esc(family?.relationship ?? '本局出生')
+  ]);
+  const living = listed(true), deceased = listed(false);
+  panel(consorts ? '后宫' : '皇室宗亲', '<h3>在世</h3>' + (living.length ? table(living) : '<p>暂无已录在世人物。</p>')
+    + (deceased.length ? '<h3>已故档案</h3>' + table(deceased) : ''));
+}
+
+function showRoyalMember23(id) {
+  const member = S.people[id];
+  if (!member || member.group !== '皇室') return;
+  const family = TangScenarios23.family639[member.name];
+  const source = family && TangScenarios23.sources[family.source];
+  panel(member.name, table([
+    [family ? '与李世民的关系' : '来源', esc(family?.relationship ?? '本局出生')],
+    ['生年', member.born ? String(member.born) + '年' : '待考'],
+    ['本局身份', esc(member.alive ? member.job : '已故')],
+    ...(member.alive ? [['健康', fmt(member.health) + ' / 100']] : [])
+  ]) + (source ? atlasSourceLink23(source) : ''));
+}
+
 court = function () {
   const active = S.people.map((person, i) => ({person, i})).filter(({person}) =>
     person.alive && person.name !== S.ruler && person.group !== '皇室' && !/未任命|罢免|在野/.test(person.job));

@@ -1,6 +1,6 @@
 # V2.3 史料与地图覆盖
 
-开发基线为已发布的 V2.2.1，提交 `f04fd86dceaaa59248e9f7bce792b6bec5da51df`。626 年新开局沿用 `tang-sources-2026-12-03.8`，639 年新开局使用 `tang-sources-2026-12-04.15`。此前的开发版存档继续按原快照读取。
+开发基线为已发布的 V2.2.1，提交 `f04fd86dceaaa59248e9f7bce792b6bec5da51df`。626 年新开局沿用 `tang-sources-2026-12-03.8`，639 年新开局使用 `tang-sources-2026-12-04.16`。此前的开发版存档继续按原快照读取。
 
 ## 剧本时间及证据分类
 
@@ -131,6 +131,11 @@ python tools/build_tgaz_639.py tgaz_bak_2018.zip assets/atlas-23/tgaz-639.js
 - 欧麦尔的统治中心登记为麦地那，使用英国地名资料中的先知清真寺现代位置参考旧城。泰西封保有萨珊故都及陷落记录，两个地点均可进对应现行政权的模拟资料。[埃及旅游与文物部·正统哈里发时期](https://egymonuments.gov.eg/historical-periods/rashidun-caliphs-dynasty/) · [英国地名委员会](https://www.gov.uk/government/publications/toponymic-factfiles)
 - 按教科文组织遗址说明，录入林邑时代的美山王室宗教遗址，坐标仅取公布的遗址参考点。遗存跨多个世纪，639 王廷常驻地仍待明确。[美山圣地](https://whc.unesco.org/en/list/949/) · [点位](https://whc.unesco.org/en/list/0949/maps)
 - 奈良县的考古资料将吉备池废寺与舒明十一年兴建的百济大寺联系，游戏以「古名推定」表示，未据寺址推定宫室。坐标依据日本国立信息学研究所 Geoshape 的 CC BY 4.0 设施地点记录。这些资料只提取点位、纪年和解释，游戏未打包来源地图与照片。[奈良县史迹资料](https://www.pref.nara.lg.jp/ikasu-nara/bunkashigen/main10626.html) · [Geoshape 点位](https://geoshape.ex.nii.ac.jp/nrct-poi/resource/30/300000184000.html) · [Geoshape 数据许可](https://geoshape.ex.nii.ac.jp/nrct-poi/index.html.ja)
+
+## 639 年皇室和朝廷开局记录
+
+- 宗室和后宫直接读当前存档的人物状态。李渊和长孙氏作为已故档案，晋王李治及韦贵妃韦珪加入 639 新开局。李治使用本局继承流程，先前保存的局面继续由该局人物和册立状态决定。出生或死亡由现有离线人物模拟推进，人物属性为游戏参数。[《旧唐书》太宗本纪](https://zh.wikisource.org/wiki/舊唐書/卷3) · [高宗本纪](https://zh.wikisource.org/wiki/舊唐書/卷4) · [太宗诸子](https://zh.wikisource.org/wiki/舊唐書/卷76) · [文德皇后](https://zh.wikisource.org/wiki/舊唐書/卷51) · [韦贵妃墓志考证](https://www.bhlib.cn/d/file/2021-02-23/370195ee8c4c2c69dbed3fe4c1529b07.pdf#page=2)
+- 长孙无忌采用司空，李世勣采用并州都督府长史。侯君集按贞观十三年纪事记录吏部尚书与交河道行军大总管。开局人物职衔调整后，朝会品秩按现有职衔计算。[《旧唐书》长孙无忌](https://zh.wikisource.org/wiki/舊唐書/卷65) · [贞观十三年纪事](https://zh.wikisource.org/wiki/舊唐書/卷3#貞觀十三年)
 
 ## 自然地理与矢量覆盖
 

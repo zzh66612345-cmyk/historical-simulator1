@@ -3,9 +3,10 @@
 const TangScenarios23 = (() => {
   const H = typeof module !== 'undefined' ? require('./historical-626.js') : TangHistory;
   const dataVersion626 = 'tang-sources-2026-12-03.8';
-  const dataVersion639 = 'tang-sources-2026-12-04.15';
+  const dataVersion639 = 'tang-sources-2026-12-04.16';
   const readableLateVersions = new Set(['tang-sources-2026-12-03.9', 'tang-sources-2026-12-03.10',
-    'tang-sources-2026-12-04.11', 'tang-sources-2026-12-04.12', 'tang-sources-2026-12-04.13', 'tang-sources-2026-12-04.14', dataVersion639]);
+    'tang-sources-2026-12-04.11', 'tang-sources-2026-12-04.12', 'tang-sources-2026-12-04.13', 'tang-sources-2026-12-04.14',
+    'tang-sources-2026-12-04.15', dataVersion639]);
   const readableVersions = new Set([
     'tang-sources-2026-12-02.1', 'tang-sources-2026-12-02.2', 'tang-sources-2026-12-02.3',
     'tang-sources-2026-12-03.4', 'tang-sources-2026-12-03.5', 'tang-sources-2026-12-03.6',
@@ -52,6 +53,10 @@ const TangScenarios23 = (() => {
     mySonLocation: ['联合国教科文组织·美山遗址坐标', 'https://whc.unesco.org/en/list/0949/maps'],
     medina: ['埃及旅游与文物部·正统哈里发时期', 'https://egymonuments.gov.eg/historical-periods/rashidun-caliphs-dynasty/'],
     medinaLocation: ['英国永久地名委员会·沙特阿拉伯地名资料', 'https://assets.publishing.service.gov.uk/media/6634ea881c82a7597d4f313e/Saudi_Arabia_Toponymic_Factfile.pdf#page=9'],
+    tangImperialFamily: ['《旧唐书》卷七十六·太宗诸子', 'https://zh.wikisource.org/wiki/舊唐書/卷76'],
+    tangJinPrince: ['《旧唐书》卷四·高宗本纪', 'https://zh.wikisource.org/wiki/舊唐書/卷4'],
+    tangEmpress: ['《旧唐书》卷五十一·文德皇后', 'https://zh.wikisource.org/wiki/舊唐書/卷51'],
+    tangWeiConsort: ['《唐太宗贵妃纪国太妃韦氏墓志铭》墓志考证', 'https://www.bhlib.cn/d/file/2021-02-23/370195ee8c4c2c69dbed3fe4c1529b07.pdf#page=2'],
     shanLiang: ['《旧唐书》卷三十九·梁州', 'https://zh.wikisource.org/wiki/舊唐書/卷39#梁州'],
     shanFeng: ['《旧唐书》卷三十九·鳳州', 'https://zh.wikisource.org/wiki/舊唐書/卷39#鳳州'],
     shanXing: ['《旧唐书》卷三十九·興州', 'https://zh.wikisource.org/wiki/舊唐書/卷39#興州'],
@@ -197,11 +202,13 @@ const TangScenarios23 = (() => {
         ['0634', '归义县恢复', '幽州复置归义县。', 'youzhou'],
         ['0634', '抚宁和开光改隶', '抚宁改属银州，开光由绥州改属柘州。', 'yinzhou'],
         ['0634', '会宁系西会州更名', '西会州曾名粟州，同年改称会州。', 'huizhou'],
+        ['0635', '唐高祖李渊去世', '家族档案记录其生平，太上皇称号作为过去的身份。', 'reign'],
         ['0635', '唐军征吐谷浑', '战后保留吐谷浑自身王统，朝贡及册命关系不等于唐州县。', 'reign'],
         ['0635', '白下县改名江宁县', '县仍属润州。开局名录采用贞观九年改名后的记法。', 'runzhou'],
         ['0635', '鸣沙归灵州', '采用《旧唐书》鸣沙县条贞观九年废环州的记载。灵州州总条另有年次。', 'lingzhou'],
         ['0635', '寄治林州设置', '唐在驩州南界设置寄治林州，林邑国王廷继续存在。', 'linzhouSouth'],
         ['0636', '扬州都督府调整督州范围', '府衔改为都督府，调整七州督领关系。', 'yangzhou'],
+        ['0636', '长孙皇后去世', '文德皇后长孙氏卒于贞观十年。', 'tangEmpress'],
         ['0637', '泰西封陷落', '欧麦尔在位时，哈里发国军队攻克萨珊都城。伊嗣俟三世东撤，萨珊王朝仍然延续。', 'ctesiphon'],
         ['0639', '结社率之变与思摩册命', '思摩受立为可汗，受立与部众渡河的时间应分别处理。', 'reign'],
         ['0639', '益山弥勒寺西塔舍利奉安', '西塔所出铭文纪年，记录百济武王时期的王室营建。', 'baekjeMireuksa'],
@@ -239,9 +246,19 @@ const TangScenarios23 = (() => {
     27: {ruler: '地方王廷（继位年代待考）', confidence: '待考'}
   };
   const offices639 = {
-    房玄龄: '尚书左仆射', 魏征: '特进', 李靖: '卫国公', 李世勣: '并州都督', 李承乾: '皇太子',
-    李泰: '魏王', 李恪: '吴王'
+    房玄龄: '尚书左仆射', 长孙无忌: '司空', 魏征: '特进', 李靖: '卫国公', 李世勣: '并州都督府长史',
+    侯君集: '吏部尚书 · 交河道行军大总管', 李承乾: '皇太子', 李泰: '魏王', 李恪: '吴王'
   };
+  const family639 = Object.freeze({
+    李渊: {relationship: '父 · 唐高祖', source: 'reign'},
+    李世民: {relationship: '唐太宗', source: 'reign'},
+    李承乾: {relationship: '长子', source: 'tangImperialFamily'},
+    李泰: {relationship: '第四子', source: 'tangImperialFamily'},
+    李恪: {relationship: '第三子', source: 'tangImperialFamily'},
+    李治: {relationship: '第九子', source: 'tangJinPrince'},
+    长孙氏: {relationship: '妻 · 文德皇后', source: 'tangEmpress', consort: true},
+    韦珪: {relationship: '妃嫔 · 纪国太妃为后来称号', source: 'tangWeiConsort', consort: true}
+  });
 
   // Numbers are game balance inputs, with no claim to census or treasury precision.
   const opening639 = {
@@ -288,13 +305,20 @@ const TangScenarios23 = (() => {
       if (!state.sim21.seen.includes(event.id)) state.sim21.seen.push(event.id);
       state.history22.statuses[event.id] = {status: '开局前已发生或已过时', date: state.date};
     }
+    for (const [name, born, refDeath, job] of [['李治', 628, 683, '晋王'], ['韦珪', 597, 665, '贵妃']]) {
+      if (state.people.some(person => person.name === name)) continue;
+      state.people.push({name, born, refDeath, job, group: '皇室', alive: true, health: 95, ill: false, ability: 60, loyalty: 80});
+    }
     for (const person of state.people) {
       if (person.refDeath > 0 && person.refDeath <= scenario.year) {
         person.alive = false;
         person.job = '已故';
         continue;
       }
-      if (Object.hasOwn(offices639, person.name)) person.job = offices639[person.name];
+      if (Object.hasOwn(offices639, person.name)) {
+        person.job = offices639[person.name];
+        if (person.office21) delete person.office21.ranked;
+      }
       else if (/即位初期任职|^谏议大夫$|^重臣$|^将领$/.test(person.job)) person.job = '在世 · 任职待考';
       // Initial historic deaths must also release offices assigned by the shared engine.
     }
@@ -1312,7 +1336,7 @@ const TangScenarios23 = (() => {
   }
 
   return Object.freeze({get, scenarios, defaultId, versionFor, sources: Object.freeze({...H.sources, ...sources}),
-    opening, finalizeOpening, valid, seats, divisions, areaOf, seatForPlace, seatForFrontier, hostCountyName, commandsAtOpening});
+    opening, finalizeOpening, valid, seats, divisions, areaOf, seatForPlace, seatForFrontier, hostCountyName, commandsAtOpening, family639});
 })();
 
 if (typeof module !== 'undefined') module.exports = TangScenarios23;
