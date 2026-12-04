@@ -417,6 +417,28 @@ test('the 639 Qian and Huai register separates local governance, civil jurisdict
   assert.ok(World.valid(world, 'tang-639'));
 });
 
+test('the 639 Guannei register preserves early county names and border governance', () => {
+  const world = World.create('tang-639');
+  const {districts, seats} = world;
+  assert.equal(districts['xiagui-tong-fengyi'].area, '关内道');
+  assert.equal(districts['xinfeng-yong'].parent, 'yong');
+  assert.equal(districts['huayin-hua-zheng'].parent, 'hua-zheng');
+  assert.equal(districts['yong-qi-yong'].seatAt, 'qi-yong');
+  assert.equal(districts['bin-xinping'].name, '豳州');
+  assert.equal(districts['guiyi-ning-dingan'].name, '归义县');
+  assert.equal(districts['yuan-pinggao-local'].administrator, null);
+  assert.equal(districts['fu-luojiao-office'].seatAt, 'fu-luojiao');
+  assert.deepEqual(districts['yuan-pinggao-office'].commandedDistricts,
+    ['yuan-pinggao', 'qing-honghua', 'huining-hui', 'yin-north']);
+  assert.equal(districts['anmin-yan-fushi'].parent, 'yan-fushi');
+  assert.equal(districts['menshan-dan-yichuan'].parent, 'dan-yichuan');
+  assert.equal(districts['hebin-sheng-yulin'].parent, 'sheng-yulin');
+  assert.ok(seats['long-qianyuan'].geographyId);
+  assert.equal(Scenarios.seatForPlace(12, 'tang-639'), 'long-qianyuan');
+  assert.ok(Scenarios.valid({scenario: {id: 'tang-639', dataVersion: 'tang-sources-2026-12-04.19'}, date: '0640-01-01'}));
+  assert.ok(World.valid(world, 'tang-639'));
+});
+
 test('Shenzhou reform transfers its five counties only if each original affiliation remains in force', () => {
   const History = require('../history-22.js');
   const reform = History.records.find(row => row.id === 'shen-hebei-division');
