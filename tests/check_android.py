@@ -36,8 +36,8 @@ def resume_after_launcher_anr(tree):
     return True
 
 
-def control(text, tap=False):
-    deadline = monotonic() + 55
+def control(text, tap=False, timeout=55, optional=False):
+    deadline = monotonic() + timeout
     visible = []
     launcher_recovered = False
     while monotonic() < deadline:
@@ -60,7 +60,7 @@ def control(text, tap=False):
                         if tap or immersive_intro:
                             adb("shell", "input", "tap", *point)
                         if not immersive_intro:
-                            return
+                            return True
                         break
         except subprocess.CalledProcessError as error:
             if subprocess.run(["adb", "get-state"], capture_output=True, timeout=8).returncode:
@@ -68,6 +68,8 @@ def control(text, tap=False):
         except ElementTree.ParseError:
             pass
         sleep(1)
+    if optional:
+        return False
     print("Last accessibility hierarchy:", visible, flush=True)
     print("Window focus:", [line.strip() for line in adb("shell", "dumpsys", "window").splitlines()
                             if "mCurrentFocus" in line], flush=True)
@@ -132,7 +134,12 @@ if test_map_input:
             subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=screenshot, timeout=10)
         raise
 tap("推进时间")
-control("国家消息中心")
+if not control("国家消息中心", timeout=8, optional=True):
+    # On loaded emulators the first tap after a map gesture can miss the footer.
+    # Only retry while the opening date is still on screen.
+    control("626年9月4日")
+    tap("推进时间")
+    control("国家消息中心")
 tap("批准处置")
 control("待御裁 0 件")
 tap("×")
