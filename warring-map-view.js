@@ -69,6 +69,11 @@ const WarringMapView = (() => {
     path.append(element('title', {}, basin.name));
     paleo.append(path);
   }
+  for (const channel of study.channels) {
+    const path = element('path', {d: TangWorld23.path([channel.points], point => point, false), 'data-channel': channel.id});
+    path.append(element('title', {}, channel.name));
+    paleo.append(path);
+  }
   const remnant = element('path', {d: TangWorld23.path([study.remnant.points], point => point, false),
     'data-remnant': study.remnant.id});
   remnant.append(element('title', {}, study.remnant.name));
@@ -138,6 +143,18 @@ const WarringMapView = (() => {
       append(content, 'p', study.period, 'warring-muted');
       append(content, 'p', study.note);
       for (const basin of study.basins) append(content, 'p', `${basin.name} · 论文估计约 ${basin.publishedAreaKm2} 平方公里`);
+      const [oldChannel, modernChannel] = study.channels;
+      const comparison = append(content, 'details', '');
+      comparison.open = true;
+      append(comparison, 'summary', '洛河河道对照');
+      append(comparison, 'p', `${oldChannel.name} · ${oldChannel.note}`);
+      const label = append(comparison, 'label', '', 'warring-modern-comparison');
+      const compare = append(label, 'input', '');
+      compare.type = 'checkbox';
+      compare.checked = paleo.hasAttribute('data-show-modern');
+      compare.addEventListener('change', () => paleo.toggleAttribute('data-show-modern', compare.checked));
+      label.append(document.createTextNode(modernChannel.name));
+      append(comparison, 'p', modernChannel.note, 'warring-muted');
       append(content, 'p', `${study.remnant.name} · ${study.remnant.note}`);
       const samples = append(content, 'details', '');
       append(samples, 'summary', '9 处全新世沉积钻孔');
@@ -146,7 +163,7 @@ const WarringMapView = (() => {
       for (const sample of study.boreholes) {
         append(list, 'li', `${sample.name} · ${sample.sediments ? '见湖沼相沉积' : '未见湖沼相沉积'}`);
       }
-      append(content, 'small', `${atlas.sources[study.source].title} · 图 5(b)、表 1 · CC BY 3.0`, 'warring-muted');
+      append(content, 'small', `${atlas.sources[study.source].title} · 图 1、图 5(b)、表 1 · CC BY 3.0`, 'warring-muted');
       return;
     }
     if (!cellState) return;

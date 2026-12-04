@@ -182,6 +182,13 @@ test('Yanghua basins, boreholes and the Huayin remnant remain separate research 
     assert.ok(Math.abs(basin.digitizedAreaKm2 / basin.publishedAreaKm2 - 1) < .18);
   }
   assert.ok(Math.max(...west.ring.map(([lon]) => lon)) < Math.min(...east.ring.map(([lon]) => lon)));
+  const [oldLuo, modernLuo] = study.channels;
+  assert.deepEqual([oldLuo.id, modernLuo.id], ['old-luo', 'modern-luo']);
+  assert.equal(modernLuo.era, '现代');
+  assert.ok(study.channels.every(({points}) => points.length > 2 && points.every(atlas.insideMap)));
+  assert.ok(MapModel.contains(oldLuo.points.at(-1), [west.points]));
+  assert.ok(!MapModel.contains(modernLuo.points.at(-1), [west.points, east.points]));
+  assert.ok(modernLuo.coordinates.at(-1)[0] > oldLuo.coordinates.at(-1)[0] + .4);
   const state = MapModel.create(atlas);
   assert.equal(state.paleogeography, undefined);
   assert.equal(state.cells.west, undefined);

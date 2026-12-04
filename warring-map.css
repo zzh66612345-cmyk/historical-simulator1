@@ -78,6 +78,22 @@
   stroke-linecap: square;
   vector-effect: non-scaling-stroke;
 }
+.warring-paleogeography [data-channel] {
+  fill: none;
+  stroke-width: 1.85;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.warring-paleogeography [data-channel="old-luo"] { stroke: #143e73; stroke-dasharray: 5 2.5; }
+.warring-paleogeography [data-channel="modern-luo"] {
+  display: none;
+  stroke: #156060;
+  stroke-dasharray: 1 3;
+}
+.warring-paleogeography[data-show-modern] [data-channel="modern-luo"] { display: initial; }
+.warring-modern-comparison { display: inline-flex; align-items: center; gap: .3em; }
+.warring-modern-comparison input { accent-color: #6eb6ac; }
 .warring-paleogeography circle { stroke: #203e49; stroke-width: .9; vector-effect: non-scaling-stroke; }
 .warring-paleogeography [data-sediments="true"] { fill: #315e71; }
 .warring-paleogeography [data-sediments="false"] { fill: #fff3d8; }

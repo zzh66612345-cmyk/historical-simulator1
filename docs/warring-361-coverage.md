@@ -75,7 +75,13 @@
 
 胡珂图 5(b) 的湖沼估计和华阴段符号经坐标轴配准、掩膜提取、边界简化及长城示意线描绘后转为矢量，由期刊标注的 CC BY 3.0 许可使用。论文估计西部约 406 平方公里、东部约 628 平方公里。本次矢量按图形近似换算为西部 383 平方公里、东部 617 平方公里。两类数值均保留在数据中。表 1 的钻孔坐标由度分秒换算为十进制度。图层和原型政治分区分别存放，使用该图层不影响城邑归属、疆域变更或存档。[原图 5](http://data.geophy.cn//dzdqs-data/qs/2026/3/PIC/dsjyj-46-3-516-5.jpg) · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)
 
-图 5 的原始 JPG SHA-256 为 `5dd7219831bdd76435a8a40370bd275418f7655dec52a22af530fdc87117e2cc`。运行 `python tools/build_warring_yanghua.py <原图路径>` 可复现 `assets/warring-361/yanghua.js`，依赖 Pillow 与 Shapely。
+图 5 的原始 JPG SHA-256 为 `5dd7219831bdd76435a8a40370bd275418f7655dec52a22af530fdc87117e2cc`。生成脚本使用 Pillow 与 Shapely。
+
+### 古洛水与今洛河对照
+
+图层按胡珂图 5(b) 及 4.3 节描绘商原附近南入西部湖沼的古洛水，标注为战国至西汉早期的范围推定。可勾选“今洛河对照”，查看按图 1 提取的现代河道及渭洛汇合位置。图 1 南北框线上的经度刻度和东西框线上的纬度刻度偏移可见，数字化时分别按相对两边的经纬度刻度配准。河道为图源比例下的概括走向。沿河定界前仍须核对前 361 年沿洛地段的先秦遗存、河岸变化和行政归属。[胡珂，《第四纪研究》46(3)，2026，516–530](https://doi.org/10.11928/j.issn.1001-7410.2026.03.07) · [原图 1](http://data.geophy.cn//dzdqs-data/qs/2026/3/PIC/dsjyj-46-3-516-1.jpg)
+
+原图 1 的 JPG SHA-256 为 `0a77841801f73de62ae2c1f78951deb87cc1649149f8b62aa56cdb2357e030f9`。使用 `python tools/build_warring_yanghua.py <图5路径> <图1路径>` 复现图层矢量，图 1 和图 5(b) 均按 CC BY 3.0 署名胡珂。[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)
 
 ## 可操作范围与验证
 

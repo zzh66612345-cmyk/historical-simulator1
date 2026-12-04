@@ -153,7 +153,7 @@ const Warring361Atlas = (() => {
       title: '秦魏河西与上郡',
       broadLocation: '华州郑县、渭水、洛水及上郡一带',
       confidence: 'medium',
-      note: '孝公元年可确定秦魏接界、魏有上郡。阳华古湖研究提供了渭河与商原间的湖沼线索。华阴段延伸至渭河北岸的说法仍有分歧。',
+      note: '孝公元年可确定秦魏接界、魏有上郡。《史记正义》以华州郑县、渭水、滨洛东岸解释其大致走向。商原以南古洛水入西部湖沼是论文复原，开局的国界线与华阴段是否越过渭河仍待考。',
       sources: ['qin-annals', 'qin-commentary', 'wei-wall-planning', 'wei-wall-survey', 'yanghua-research'],
       paleogeography: true
     },
@@ -188,6 +188,14 @@ const Warring361Atlas = (() => {
     note: '研究推定战国时期古湖分为东西两部，西部可能长期为沼泽。图形源自时期复原，前361年水岸与秦魏界线仍待考证。',
     source: 'yanghua-research',
     basins: yanghua.basins.map(basin => ({...basin, points: basin.ring.map(project)})),
+    channels: [
+      {id: 'old-luo', name: '古洛水（推定）', era: '战国至西汉早期',
+        note: '从商原附近南入西部湖沼。按图 5(b) 复原，证据对应时期范围。',
+        coordinates: yanghua.oldLuo},
+      {id: 'modern-luo', name: '今洛河对照', era: '现代',
+        note: '按图 1 取商原至今渭洛汇合处的河道走向，供比较河道迁移。',
+        coordinates: yanghua.modernLuo}
+    ].map(channel => ({...channel, points: channel.coordinates.map(project)})),
     remnant: {
       id: 'wei-huayin',
       name: '魏长城华阴段遗存',
