@@ -10,6 +10,7 @@ const WarringMapView = (() => {
   const detail = document.getElementById('warring-detail');
   const register = document.getElementById('warring-register-dialog');
   const riverToggle = document.getElementById('warring-rivers');
+  const terrainToggle = document.getElementById('warring-terrain');
   const status = document.getElementById('warring-status');
   const saveButton = document.getElementById('warring-save');
   const native = typeof window.NativeGame?.supportsNativeMapTouch === 'function';
@@ -45,6 +46,14 @@ const WarringMapView = (() => {
   const labelGroup = element('g', {class: 'warring-labels'});
   const selectionPath = element('path', {class: 'warring-selection', 'fill-rule': 'evenodd'});
   const selectionPoint = element('circle', {class: 'warring-selection', r: 6, visibility: 'hidden'});
+  const terrainClip = element('clipPath', {id: 'warring-terrain-clip'});
+  terrainClip.append(element('path', {d: Object.values(cellPaths).join(''), 'clip-rule': 'evenodd'}));
+  svg.querySelector('defs').append(terrainClip);
+  const terrain = element('g', {class: 'warring-terrain', 'clip-path': 'url(#warring-terrain-clip)',
+    'aria-label': '现代地势参考 · 500至3500米等高线'});
+  for (const {level, lines} of Warring361Terrain) {
+    terrain.append(element('path', {'data-elevation': level, d: TangWorld23.path(lines, point => point, false)}));
+  }
   const rivers = element('g', {class: 'warring-rivers', 'aria-label': '现代河谷参考 · 古河道待复原'});
   for (const {name, lines} of Warring361Rivers) {
     const longest = lines.reduce((a, b) => a.length > b.length ? a : b);
@@ -202,7 +211,7 @@ const WarringMapView = (() => {
         fill: state.countries[army.country].color, class: 'warring-army'}));
       armies.append(element('text', {x, y: y + 8}, army.name));
     }
-    world.replaceChildren(land, rivers, lines, labelGroup, armies, selectionPath, selectionPoint);
+    world.replaceChildren(land, terrain, rivers, lines, labelGroup, armies, selectionPath, selectionPoint);
     select(selected);
     scheduleCamera();
   }
@@ -367,6 +376,7 @@ const WarringMapView = (() => {
   document.getElementById('warring-zoom-out').addEventListener('click', () => zoom(.8));
   document.getElementById('warring-overview').addEventListener('click', resetView);
   riverToggle.addEventListener('change', () => screen.classList.toggle('warring-show-rivers', riverToggle.checked));
+  terrainToggle.addEventListener('change', () => screen.classList.toggle('warring-show-terrain', terrainToggle.checked));
   const records = document.getElementById('warring-register-list');
   for (const row of atlas.administration) {
     const item = append(records, 'li', '');

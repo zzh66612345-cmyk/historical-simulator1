@@ -6,6 +6,7 @@ const MapModel = require('../warring-map.js');
 const atlas = require('../assets/warring-361/atlas.js');
 const prototype = require('../assets/warring-361/prototype.js');
 const rivers = require('../assets/warring-361/hydrography.js');
+const terrain = require('../assets/warring-361/terrain.js');
 
 test('the approved prototype round-trips through the common edges and original palette', () => {
   assert.equal(prototype.states.length, 16);
@@ -145,6 +146,15 @@ test('documented jurisdictions, archaeological anchors and modern river referenc
     assert.ok(issue.cells.every(cell => atlas.geometry[cell].evidence.kind === 'game-unit'));
     assert.ok(issue.sources.every(source => atlas.sources[source]));
   }
+});
+
+test('terrain contours use finite projected data without changing any game-unit geometry', () => {
+  assert.deepEqual(terrain.map(band => band.level), [500, 1000, 1600, 2500, 3500]);
+  for (const {lines} of terrain) {
+    assert.ok(lines.length > 0);
+    assert.ok(lines.every(line => line.length >= 2 && line.every(atlas.insideMap)));
+  }
+  assert.equal(terrain.reduce((sum, band) => sum + band.lines.length, 0), 812);
 });
 
 test('field and index coordinates remain independent of the prototype cell linked to each settlement', () => {

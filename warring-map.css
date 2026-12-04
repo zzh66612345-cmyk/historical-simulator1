@@ -55,6 +55,10 @@
 #warring-world .warring-capital circle:not(.warring-city-target) { fill: #88412c; }
 #warring-world .warring-army { stroke: #493425; stroke-width: 1.2; }
 .warring-rivers { display: none; pointer-events: none; }
+.warring-terrain { display: none; pointer-events: none; }
+.warring-show-terrain .warring-terrain { display: initial; }
+.warring-terrain path { fill: none; stroke: #564630; stroke-width: .62; opacity: .29; vector-effect: non-scaling-stroke; }
+.warring-terrain [data-elevation="1600"], .warring-terrain [data-elevation="3500"] { stroke-width: .85; opacity: .44; }
 .warring-show-rivers .warring-rivers { display: initial; }
 .warring-rivers path { fill: none; stroke: #31637d; stroke-width: 1.5; opacity: .8; stroke-linecap: round; }
 #warring-world .warring-rivers text { font-size: 9px; fill: #284d66; stroke-width: 1.5; }
