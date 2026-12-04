@@ -3,10 +3,10 @@
 const TangScenarios23 = (() => {
   const H = typeof module !== 'undefined' ? require('./historical-626.js') : TangHistory;
   const dataVersion626 = 'tang-sources-2026-12-03.8';
-  const dataVersion639 = 'tang-sources-2026-12-04.17';
+  const dataVersion639 = 'tang-sources-2026-12-04.18';
   const readableLateVersions = new Set(['tang-sources-2026-12-03.9', 'tang-sources-2026-12-03.10',
     'tang-sources-2026-12-04.11', 'tang-sources-2026-12-04.12', 'tang-sources-2026-12-04.13', 'tang-sources-2026-12-04.14',
-    'tang-sources-2026-12-04.15', 'tang-sources-2026-12-04.16', dataVersion639]);
+    'tang-sources-2026-12-04.15', 'tang-sources-2026-12-04.16', 'tang-sources-2026-12-04.17', dataVersion639]);
   const readableVersions = new Set([
     'tang-sources-2026-12-02.1', 'tang-sources-2026-12-02.2', 'tang-sources-2026-12-02.3',
     'tang-sources-2026-12-03.4', 'tang-sources-2026-12-03.5', 'tang-sources-2026-12-03.6',
@@ -145,6 +145,10 @@ const TangScenarios23 = (() => {
     yuezhou: ['《旧唐书》卷四十，越州、会稽、余姚及剡条', 'https://zh.wikisource.org/wiki/舊唐書/卷40#越州'],
     xuanzhou: ['《旧唐书》卷四十，歙州、宣州与池州条', 'https://zh.wikisource.org/wiki/舊唐書/卷40#宣州'],
     hongzhou: ['《旧唐书》卷四十，洪州及旧领县条', 'https://zh.wikisource.org/wiki/舊唐書/卷40#洪州'],
+    jiangCoast: ['《旧唐书》卷四十，台、婺、衢、睦、处州条', 'https://zh.wikisource.org/wiki/舊唐書/卷40#台州'],
+    jiangGan: ['《旧唐书》卷四十，饶、虔、抚、吉、江、袁州条', 'https://zh.wikisource.org/wiki/舊唐書/卷40#饒州'],
+    jiangXiang: ['《旧唐书》卷四十，潭、衡、永、道、郴、邵、连州条', 'https://zh.wikisource.org/wiki/舊唐書/卷40#潭州'],
+    jiangRegisterNew: ['《新唐书》卷四十一，江南道州县沿革', 'https://zh.wikisource.org/wiki/新唐書/卷041#江南道'],
     youzhou: ['《旧唐书》卷三十九，幽州、涿州、蓟州、檀州、妫州条', 'https://zh.wikisource.org/wiki/舊唐書/卷39#幽州'],
     bingzhou: ['《旧唐书》卷三十九，北京太原府、代州及汾州条', 'https://zh.wikisource.org/wiki/舊唐書/卷39#北京'],
     puzhou: ['《旧唐书》卷三十九，河中府条', 'https://zh.wikisource.org/wiki/舊唐書/卷39#河中府'],
@@ -772,6 +776,52 @@ const TangScenarios23 = (() => {
     ['li-chu', '澧州', 'jiangLi', '澧阳', [
       ['liyang', '澧阳'], ['anxiang', '安乡'], ['shimen', '石门'], ['cili', '慈利'], ['chongyi', '崇义']
     ], '治澧阳，孱陵已省。天宝时方改属山南东道。', '江南道'],
+    ['tai-linhai', '台州', 'jiangRegisterNew', '临海', [['linhai', '临海'], ['shifeng', '始丰', '贞观八年复置，之后才改称唐兴。']],
+      '治临海。《新唐书》记章安于武德八年省，今按旧志所列临海、始丰二县入录。', '江南道'],
+    ['wu-jinhua', '婺州', 'jiangCoast', '金华', [
+      ['jinhua', '金华'], ['yiwu', '义乌'], ['yongkang', '永康'], ['xinan', '信安'], ['longqiu', '龙丘', '贞观八年置，仍隶婺州。']
+    ], '治金华。衢州已废，信安和龙丘在复置衢州之前仍归婺州。', '江南道'],
+    ['kuo-kuocang', '括州', 'jiangCoast', '括苍', [
+      ['kuocang', '括苍'], ['songyang', '松阳'], ['yongjia', '永嘉'], ['angu', '安固']
+    ], '治括苍，贞观元年罢都督府并接收东嘉州两县。此时尚称括州，处州及温州为后起。', '江南道'],
+    ['mu-zhishan', '睦州', 'jiangCoast', '雉山', [['zhishan', '雉山'], ['suian', '遂安'], ['tonglu', '桐庐']],
+      '治雉山，建德县及其州治为后期复置和迁治。遂安与宣州绥安分别入录。', '江南道'],
+    ['rao-poyang', '饶州', 'jiangGan', '鄱阳', [
+      ['poyang', '鄱阳'], ['yugan', '余干'], ['yiyang', '弋阳', '原饶州属县，乾元元年转隶信州。']
+    ], '治鄱阳。开局按武德省乐平、开元复置的考订，旧志旧领四县统计与逐条年次有差异。', '江南道'],
+    ['qian-gan', '虔州', 'jiangGan', '赣', [
+      ['gan', '赣'], ['qianhua', '虔化'], ['nankang', '南康'], ['yudu', '雩都']
+    ], '治赣。旧志四县口径，南安、大庾为后起。', '江南道'],
+    ['fu-linchuan', '抚州', 'jiangGan', '临川', [['linchuan', '临川'], ['nancheng', '南城'], ['chongren', '崇仁']],
+      '治临川。武德七年邵武转建州，次年省宜黄。', '江南道'],
+    ['ji-luling', '吉州', 'jiangGan', '庐陵', [
+      ['luling', '庐陵'], ['taihe', '太和'], ['anfu', '安福'], ['xingan', '新淦']
+    ], '治庐陵，依迁治前位于子阳城的参考点。武德八年并永新等县于太和，永新至显庆年间才复置。', '江南道'],
+    ['jiang-xunyang', '江州', 'jiangGan', '浔阳', [['xunyang', '浔阳'], ['duchang', '都昌'], ['pengze', '彭泽']],
+      '治浔阳，贞观八年省楚城。彭泽沿用两唐书所记武德八年归江州的沿革，旧志县条另有至德奏置记载。', '江南道'],
+    ['yuan-yichun', '袁州', 'jiangGan', '宜春', [['yichun', '宜春'], ['pingxiang', '萍乡'], ['xinyu', '新喻']],
+      '治宜春，留用贞观旧名新喻。', '江南道'],
+    ['tan-changsha', '潭州', 'jiangXiang', '长沙', [
+      ['changsha', '长沙'], ['hengshan', '衡山', '贞观时属潭州，神龙三年才转属衡州。'],
+      ['liling', '醴陵'], ['xiangxiang', '湘乡'], ['yiyang', '益阳']
+    ], '治长沙，武德七年省新康。湘潭当时仍属衡州。', '江南道'],
+    ['heng-linzheng', '衡州', 'jiangXiang', '临蒸', [
+      ['linzheng', '临蒸', '衡州治。旧志作临蒸，新志作临烝，开元二十年更名衡阳。'],
+      ['xiangtan', '湘潭'], ['leiyang', '耒阳'], ['xinning', '新宁'], ['you', '攸']
+    ], '治临蒸，贞观元年接收旧南云州的攸县，此时衡山县仍属潭州。', '江南道'],
+    ['yong-lingling', '永州', 'jiangXiang', '零陵', [
+      ['lingling', '零陵'], ['xiangyuan', '湘源'], ['qiyang', '祁阳', '贞观元年省，四年复置。']
+    ], '治零陵，灌阳在本期开局已省。', '江南道'],
+    ['dao-yingdao', '道州', 'jiangXiang', '营道', [
+      ['yingdao', '营道'], ['jianghua', '江华'], ['tangxing', '唐兴', '治泠道一带，与台州后来改称唐兴的始丰县分列。']
+    ], '治营道，贞观八年改南营州为道州并省永阳，十七年才废州归永州。', '江南道'],
+    ['chen-chengui', '郴州', 'jiangXiang', '郴', [
+      ['chen', '郴'], ['luyang', '卢阳'], ['yizhang', '义章'], ['linwu', '临武'], ['pingyang', '平阳']
+    ], '治郴，义章、平阳在武德八年复置。按《新唐书》采用贞观八年省晋兴的记法。', '江南道'],
+    ['shao-shaoyang', '邵州', 'jiangXiang', '邵阳', [['shaoyang', '邵阳'], ['wugang', '武冈']],
+      '治邵阳，按旧志州县详条采用贞观十年由南梁州改邵州。', '江南道'],
+    ['lian-guiyang', '连州', 'jiangXiang', '桂阳', [['guiyang', '桂阳'], ['yangshan', '阳山'], ['lianshan', '连山']],
+      '治桂阳，按旧志江南州次和潭州督领复原，与郴州属县及今湖南同名地域分列。', '江南道'],
   ];
 
   // These communities retained local civil administration. A governorate's recorded
@@ -900,10 +950,29 @@ const TangScenarios23 = (() => {
     ['yu-ba', [106.57, 29.56], '治巴县，参考点取今重庆渝中一带。'],
     ['e-chu', [114.30, 30.55], '治江夏，参考点取今武汉武昌旧城一带。'],
     ['yue-chu', [113.10, 29.36], '治巴陵，参考点取今岳阳旧城一带。'],
-    ['li-chu', [111.76, 29.64], '治澧阳，参考点取今澧县旧城一带。']
+    ['li-chu', [111.76, 29.64], '治澧阳，参考点取今澧县旧城一带。'],
+    ['tai-linhai', [121.12060, 28.84313], '临海参考点取今临海旧城一带。', 'tgaz639'],
+    ['wu-jinhua', [119.64992, 29.10471], '金华参考点取今金华旧城一带。', 'tgaz639'],
+    ['kuo-kuocang', [119.93570, 28.44851], '括苍参考点取今丽水旧城一带。', 'tgaz639'],
+    ['mu-zhishan', [118.96516, 29.61229], '雉山参考点取今淳安境新安江水库一带。', 'tgaz639'],
+    ['rao-poyang', [116.66383, 28.99417], '鄱阳参考点取今鄱阳旧城一带。', 'tgaz639'],
+    ['qian-gan', [114.93248, 25.84700], '赣县参考点取今赣州旧城一带。', 'tgaz639'],
+    ['fu-linchuan', [116.33858, 27.98513], '临川参考点取今抚州旧城一带。', 'tgaz639'],
+    ['ji-luling', [115.13931, 27.33241], '庐陵参考点取迁治前的子阳城一带。', 'tgaz639'],
+    ['jiang-xunyang', [115.98568, 29.72236], '浔阳参考点取今九江旧城一带。', 'tgaz639'],
+    ['yuan-yichun', [114.39896, 27.79190], '宜春参考点取今宜春旧城一带。', 'tgaz639'],
+    ['tan-changsha', [112.97813, 28.19820], '长沙参考点取今长沙旧城一带。', 'tgaz639'],
+    ['heng-linzheng', [112.59704, 26.90162], '临蒸参考点取今衡阳旧城一带。', 'tgaz639'],
+    ['yong-lingling', [111.61256, 26.21034], '零陵参考点取今零陵旧城一带。', 'tgaz639'],
+    ['dao-yingdao', [111.37109, 25.57253], '营道参考点取今道县旧城一带。', 'tgaz639'],
+    ['chen-chengui', [113.02514, 25.80272], '郴县参考点取今郴州旧城一带。', 'tgaz639'],
+    ['shao-shaoyang', [111.47494, 27.24932], '邵阳参考点取今邵阳旧城一带。', 'tgaz639'],
+    ['lian-guiyang', [112.37812, 24.77970], '桂阳参考点取今连州旧城一带。', 'tgaz639']
   ];
 
   const governorates639 = [
+    ['tan-changsha-office', '潭州都督府', 'tan-changsha', 'jiangXiang', null,
+      ['tan-changsha', 'heng-linzheng', 'chen-chengui', 'lian-guiyang', 'yong-lingling', 'shao-shaoyang', 'dao-yingdao']],
     ['lu-hedong-office', '潞州都督府', 'lu-hedong', 'hedongRegister', null, ['lu-hedong']],
     ['xiang-hebei-office', '相州都督府', 'xiang-hebei', 'hebeiRegister', null,
       ['xiang-hebei', 'wei-jiujun', 'li-liyang', 'wei-ji', 'ming-hebei', 'xing-hebei', 'bei-hebei']],
@@ -954,7 +1023,10 @@ const TangScenarios23 = (() => {
   function seatForPlace(place, scenarioId) {
     if (place === 1) return 'yong';
     if ([5, 10, 17, 22, 23].includes(place) && scenarioId !== 'tang-639') return undefined;
-    if (place === 30 && scenarioId === 'tang-639') return 'jiao-ling';
+    if (scenarioId === 'tang-639') {
+      const site = {24: 'jiang-xunyang', 25: 'tan-changsha', 26: 'heng-linzheng', 30: 'jiao-ling'}[place];
+      if (site) return site;
+    }
     return regionalSites.find(([, index]) => index === place)?.[0]
       ?? prefectureSeats639.find(([, index]) => index === place)?.[0];
   }
@@ -969,7 +1041,8 @@ const TangScenarios23 = (() => {
     巴州: 'ba-han', 金州: 'jin-han', 渝州: 'yu-ba', 岳州: 'yue-chu', 鄂州: 'e-chu', 澧州: 'li-chu',
     徐州: 'xu-peng', 海州: 'hai-henan', 兖州: 'yan-henan', 青州: 'qing-henan', 密州: 'mi-henan',
     博州: 'bo-hebei', 德州: 'de-hebei', 魏州: 'wei-ji', 相州: 'xiang-hebei', 洺州: 'ming-hebei',
-    定州: 'ding-hebei', 赵州: 'zhao-hebei', 潞州: 'lu-hedong', 晋州: 'jin-pingyang'
+    定州: 'ding-hebei', 赵州: 'zhao-hebei', 潞州: 'lu-hedong', 晋州: 'jin-pingyang',
+    郴州: 'chen-chengui', 永州: 'yong-lingling'
   };
 
   function hostCountyName(key) {
@@ -995,6 +1068,7 @@ const TangScenarios23 = (() => {
     else {
       offices['xia-governorate'] = ['xia', 'sui-north', 'yin-north'];
       offices['dai-bing-office'] = ['dai-bing', 'xin-hedong', 'yu-hedong', 'shuo-hedong', 'ling'];
+      offices['hong-governorate'] = ['hong', 'rao-poyang', 'fu-linchuan', 'ji-luling', 'qian-gan', 'yuan-yichun', 'jiang-xunyang', 'e-chu'];
       for (const [key, , , , , commandedDistricts] of governorates639) offices[key] = commandedDistricts;
     }
     return offices;
@@ -1316,6 +1390,7 @@ const TangScenarios23 = (() => {
       ['nanling-xuan', '南陵县', '县', 'chi-xuan', 'xuan-south', '贞观元年废池州后归宣州。']
     ]],
     ['江南道', 'hongzhou', [
+      ['hong-governorate', '洪州都督府', '都督府', undefined, null, '贞观二年起督洪、饶、抚、吉、虔、袁、江、鄂八州。'],
       ['yuzhang-hong', '豫章县', '县', 'hong', 'hong', '洪州治，武德八年合并南昌、钟陵。'],
       ['fengcheng-hong', '丰城县', '县', 'hong', 'hong', '武德初隶洪州，地理志列为旧领县。'],
       ['gaoan-hong', '高安县', '县', 'hong', 'hong', '武德八年随旧州撤销入洪州。'],
@@ -1378,7 +1453,9 @@ const TangScenarios23 = (() => {
       'you-governorate': 'you', 'yan-liaoxi': 'you', 'yan-liaoxi-governorate': 'you', 'liaoxi-yan': 'you',
       'ying-governorate': 'ying-liao', 'liucheng-ying': 'ying-liao'};
     if (earlier) Object.assign(sharedSeats, {'yan-ling': 'ling', 'wuyuan-yan': 'ling', 'liao-ying': 'ying-liao'});
-    else Object.assign(sharedSeats, {'yanmen-dai': 'dai-bing', 'dai-bing-office': 'dai-bing'});
+    else Object.assign(sharedSeats, {
+      'yanmen-dai': 'dai-bing', 'dai-bing-office': 'dai-bing', 'yuzhang-hong': 'hong', 'hong-governorate': 'hong'
+    });
     const recorded = previous.concat(regional).flatMap(([key, name, level, source, first, later, note, area]) => {
       const parent = earlier ? first : later;
       if (parent === undefined) return [];

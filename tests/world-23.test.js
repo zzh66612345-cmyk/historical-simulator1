@@ -371,6 +371,28 @@ test('the 639 Hedong register distinguishes adjoining prefectures and dated coun
   assert.ok(Scenarios.valid({scenario: {id: 'tang-639', dataVersion: 'tang-sources-2026-12-04.16'}, date: '0640-01-01'}));
 });
 
+test('the 639 Jiangnan register records dated county names and separate Hong and Tan commands', () => {
+  const world = World.create('tang-639');
+  const {districts, seats} = world;
+  assert.equal(districts['shifeng-tai-linhai'].name, '始丰县');
+  assert.equal(districts['longqiu-wu-jinhua'].parent, 'wu-jinhua');
+  assert.equal(districts['yongjia-kuo-kuocang'].area, '江南道');
+  assert.equal(districts['yiyang-rao-poyang'].name, '弋阳县');
+  assert.equal(districts['leping-rao-poyang'], undefined);
+  assert.equal(districts['hengshan-tan-changsha'].parent, 'tan-changsha');
+  assert.equal(districts['xiangtan-heng-linzheng'].parent, 'heng-linzheng');
+  assert.equal(districts['linzheng-heng-linzheng'].seatAt, 'heng-linzheng');
+  assert.equal(districts['yuzhang-hong'].seatAt, 'hong');
+  assert.equal(districts['hong-governorate'].commandedDistricts.length, 8);
+  assert.equal(districts['tan-changsha-office'].commandedDistricts.length, 7);
+  assert.ok(districts['tan-changsha-office'].commandedDistricts.includes('lian-guiyang'));
+  assert.ok(seats['shifeng-tai-linhai'].geographyId);
+  assert.ok(seats['mu-zhishan'].geographyId);
+  assert.equal(Scenarios.seatForPlace(26, 'tang-639'), 'heng-linzheng');
+  assert.ok(Scenarios.valid({scenario: {id: 'tang-639', dataVersion: 'tang-sources-2026-12-04.17'}, date: '0640-01-01'}));
+  assert.ok(World.valid(world, 'tang-639'));
+});
+
 test('Shenzhou reform transfers its five counties only if each original affiliation remains in force', () => {
   const History = require('../history-22.js');
   const reform = History.records.find(row => row.id === 'shen-hebei-division');
