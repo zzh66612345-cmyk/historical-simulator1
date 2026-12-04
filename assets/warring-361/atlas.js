@@ -3,6 +3,7 @@
 const Warring361Atlas = (() => {
   const MapModel = typeof module !== 'undefined' ? require('../../warring-map.js') : WarringStatesMap;
   const prototype = typeof module !== 'undefined' ? require('./prototype.js') : Warring361Prototype;
+  const yanghua = typeof module !== 'undefined' ? require('./yanghua.js') : Warring361Yanghua;
   const sources = {
     'user-map': {title: '用户提供的《战国361地图原型》', url: null},
     'qin-annals': {title: '《史记·秦本纪》', url: 'https://zh.wikisource.org/wiki/史記/卷005'},
@@ -26,6 +27,11 @@ const Warring361Atlas = (() => {
     'zhou-archaeology': {title: '徐昭峰·东周王城研究', url: 'https://www.nopss.gov.cn/n1/2021/1026/c373410-32264810.html'},
     'wei-wall-planning': {title: '陕西省长城保护总体规划·战国魏长城', url: 'https://wwj.shaanxi.gov.cn/zfxxgk/fdzdgknr/ghxx/202209/P020220929419646405882.pdf#page=7'},
     'wei-wall-survey': {title: '陕西魏长城资源调查·洛河沿线与遗址年代', url: 'https://arts.cntv.cn/20100908/103381_print.shtml'},
+    'yanghua-research': {
+      title: '胡珂《陕西关中东部仰韶文化期至汉代水文地貌变化》',
+      url: 'https://doi.org/10.11928/j.issn.1001-7410.2026.03.07',
+      license: 'CC BY 3.0'
+    },
     'yan-capital': {title: '北京市文物局馆藏论文·论北京古代都邑形成与水资源关系', url: 'https://wwj.beijing.gov.cn/bjww/resource/cms/article/bjww_362762/10864871/2020091610081023913.pdf#page=35'},
     'lu-capital': {title: '山东地情档案·曲阜鲁国故城', url: 'https://shandong-chorography.org/database/a/section/70/article/76/'},
     'qufu-index': {title: '维基共享资源·曲阜鲁国故城坐标索引', url: 'https://commons.wikimedia.org/wiki/Category:Ruins_of_the_Capital_of_Lu'},
@@ -147,8 +153,9 @@ const Warring361Atlas = (() => {
       title: '秦魏河西与上郡',
       broadLocation: '华州郑县、渭水、洛水及上郡一带',
       confidence: 'medium',
-      note: '孝公元年可确定秦魏接界、魏有上郡。魏长城分期记载有异，现存墙段也分批修筑。洛河沿线的调查与按文献推测的走向有差别。',
-      sources: ['qin-annals', 'qin-commentary', 'wei-wall-planning', 'wei-wall-survey']
+      note: '孝公元年可确定秦魏接界、魏有上郡。阳华古湖研究提供了渭河与商原间的湖沼线索。华阴段延伸至渭河北岸的说法仍有分歧。',
+      sources: ['qin-annals', 'qin-commentary', 'wei-wall-planning', 'wei-wall-survey', 'yanghua-research'],
+      paleogeography: true
     },
     {
       cells: ['r026', 'r030', 'r032', 'r038', 'r039'],
@@ -175,6 +182,32 @@ const Warring361Atlas = (() => {
   const sites = {};
   const geometry = {};
   const project = ([lon, lat]) => [52 * lon - 5269, 2239 - 52 * lat];
+  const paleogeography = {
+    title: '关中东部 · 阳华古湖',
+    period: '战国至西汉早期 · 推定最大范围',
+    note: '研究推定战国时期古湖分为东西两部，西部可能长期为沼泽。图形源自时期复原，前361年水岸与秦魏界线仍待考证。',
+    source: 'yanghua-research',
+    basins: yanghua.basins.map(basin => ({...basin, points: basin.ring.map(project)})),
+    remnant: {
+      id: 'wei-huayin',
+      name: '魏长城华阴段遗存',
+      note: '按论文图 5(b) 描绘渭河南岸已知遗存的示意走向。华阴段是否北渡渭河、前361年的修筑进度仍有争议。',
+      coordinates: yanghua.huayinWall,
+      points: yanghua.huayinWall.map(project)
+    },
+    // Coordinates and the observed Holocene sediment flag are from the paper's Table 1.
+    boreholes: [
+      ['dujia', '杜家村钻孔', [109.641119, 34.516672], true],
+      ['huanghe', '黄河村钻孔', [109.846303, 34.537406], true],
+      ['yihe', '义合村 B506-1 孔', [109.953119, 34.618483], true],
+      ['yangcun', '阳村 B533 孔', [109.944453, 34.625972], true],
+      ['nanjiao', '渭参 5 井', [109.621167, 34.600222], true],
+      ['yanliang', '渭深十七井', [109.280083, 34.647917], false],
+      ['xuzhuang', '渭参 2 井', [109.940417, 34.86125], false],
+      ['guandi', '平一井', [109.445542, 34.750083], false],
+      ['qiangbai', '荔参 1 井', [109.814392, 34.740342], false]
+    ].map(([id, name, coordinate, sediments]) => ({id, name, coordinate, point: project(coordinate), sediments}))
+  };
   const mapSources = Object.fromEntries(prototype.cells.map(cell => [cell.id, cell]));
   for (const {id, name, country, controller, rings, point, anchor} of prototype.cells) {
     geometry[id] = {rings, point, anchor, evidence: provisionalBoundary};
@@ -219,7 +252,8 @@ const Warring361Atlas = (() => {
 
   const opening = {countries, cells, regions, sites};
   const model = MapModel.compile({scenarioId: MapModel.scenarioId, version, migrate,
-    viewBox: prototype.viewBox, water: prototype.water, sources, geometry, opening, administration, frontierNotes, siteLocations,
+    viewBox: prototype.viewBox, water: prototype.water, sources, geometry, opening, administration,
+    frontierNotes, siteLocations, paleogeography,
     yearBce: 361, reign: '秦孝公元年', player: '秦孝公嬴渠梁', playerCountry: 'qin'});
   for (const cell of prototype.cells) {
     const actual = [...model.topology.neighbors[cell.id]].sort();

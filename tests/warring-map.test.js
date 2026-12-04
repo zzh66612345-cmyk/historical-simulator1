@@ -164,6 +164,30 @@ test('terrain contours use finite projected data without changing any game-unit 
   assert.equal(terrain.reduce((sum, band) => sum + band.lines.length, 0), 812);
 });
 
+test('Yanghua basins, boreholes and the Huayin remnant remain separate research geometry', () => {
+  const study = atlas.paleogeography;
+  assert.equal(atlas.sources[study.source].license, 'CC BY 3.0');
+  assert.match(study.period, /推定最大范围/);
+  assert.equal(study.basins.length, 2);
+  assert.equal(study.boreholes.length, 9);
+  assert.equal(study.boreholes.filter(borehole => borehole.sediments).length, 5);
+  assert.ok(study.boreholes.every(borehole => atlas.insideMap(borehole.point)));
+  assert.equal(study.remnant.id, 'wei-huayin');
+  assert.match(study.remnant.note, /渭河南岸/);
+  assert.ok(study.remnant.points.length >= 3 && study.remnant.points.every(atlas.insideMap));
+  const [west, east] = study.basins;
+  for (const basin of study.basins) {
+    assert.deepEqual(basin.points[0], basin.points.at(-1));
+    assert.ok(basin.points.length > 4 && basin.points.every(atlas.insideMap));
+    assert.ok(Math.abs(basin.digitizedAreaKm2 / basin.publishedAreaKm2 - 1) < .18);
+  }
+  assert.ok(Math.max(...west.ring.map(([lon]) => lon)) < Math.min(...east.ring.map(([lon]) => lon)));
+  const state = MapModel.create(atlas);
+  assert.equal(state.paleogeography, undefined);
+  assert.equal(state.cells.west, undefined);
+  assert.equal(Object.keys(state.cells).length, 45);
+});
+
 test('field and index coordinates remain independent of the prototype cell linked to each settlement', () => {
   assert.equal(Object.keys(atlas.siteLocations).length, 5);
   for (const location of Object.values(atlas.siteLocations)) {

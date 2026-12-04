@@ -11,6 +11,7 @@ const WarringMapView = (() => {
   const register = document.getElementById('warring-register-dialog');
   const riverToggle = document.getElementById('warring-rivers');
   const terrainToggle = document.getElementById('warring-terrain');
+  const paleogeographyButton = document.getElementById('warring-paleogeography');
   const status = document.getElementById('warring-status');
   const saveButton = document.getElementById('warring-save');
   const native = typeof window.NativeGame?.supportsNativeMapTouch === 'function';
@@ -61,6 +62,27 @@ const WarringMapView = (() => {
     rivers.append(element('path', {d: TangWorld23.path(lines, point => point, false)}),
       element('text', {x, y: y - 3}, name));
   }
+  const study = atlas.paleogeography;
+  const paleo = element('g', {class: 'warring-paleogeography', 'aria-label': study.title});
+  for (const basin of study.basins) {
+    const path = element('path', {d: TangWorld23.path([basin.points], point => point), 'data-basin': basin.id});
+    path.append(element('title', {}, basin.name));
+    paleo.append(path);
+  }
+  const remnant = element('path', {d: TangWorld23.path([study.remnant.points], point => point, false),
+    'data-remnant': study.remnant.id});
+  remnant.append(element('title', {}, study.remnant.name));
+  paleo.append(remnant);
+  for (const sample of study.boreholes) {
+    const [x, y] = sample.point;
+    const mark = element('circle', {cx: x, cy: y, r: .8, 'data-sediments': sample.sediments});
+    mark.append(element('title', {}, sample.name));
+    paleo.append(mark);
+  }
+  const studyFocus = [0, 1].map(axis => {
+    const points = study.boreholes.map(sample => sample.point[axis]);
+    return (Math.min(...points) + Math.max(...points)) / 2;
+  });
   const countryName = id => state.countries[id]?.name ?? '未定';
   const edgePath = keys => keys.map(key => 'M' + key.replace('|', 'L')).join('');
   const sitePoint = id => atlas.siteLocations[id]?.point ?? state.sites[id]?.point;
@@ -108,11 +130,27 @@ const WarringMapView = (() => {
       selectionPoint.setAttribute('cx', x);
       selectionPoint.setAttribute('cy', y);
     }
-    detail.querySelector('.warring-detail-content').replaceChildren();
-    detail.hidden = !cellState;
+    const content = detail.querySelector('.warring-detail-content');
+    content.replaceChildren();
+    detail.hidden = !cellState && !target?.paleogeography;
+    if (target?.paleogeography) {
+      append(content, 'h2', study.title);
+      append(content, 'p', study.period, 'warring-muted');
+      append(content, 'p', study.note);
+      for (const basin of study.basins) append(content, 'p', `${basin.name} · 论文估计约 ${basin.publishedAreaKm2} 平方公里`);
+      append(content, 'p', `${study.remnant.name} · ${study.remnant.note}`);
+      const samples = append(content, 'details', '');
+      append(samples, 'summary', '9 处全新世沉积钻孔');
+      append(samples, 'p', '实点见湖沼相沉积，空心点在钻孔中未见该类沉积。', 'warring-muted');
+      const list = append(samples, 'ul', '');
+      for (const sample of study.boreholes) {
+        append(list, 'li', `${sample.name} · ${sample.sediments ? '见湖沼相沉积' : '未见湖沼相沉积'}`);
+      }
+      append(content, 'small', `${atlas.sources[study.source].title} · 图 5(b)、表 1 · CC BY 3.0`, 'warring-muted');
+      return;
+    }
     if (!cellState) return;
     const region = state.regions[cellState.region];
-    const content = detail.querySelector('.warring-detail-content');
     append(content, 'h2', row?.name ?? region.name);
     append(content, 'p', row ? `城邑 · ${cell}` : `${region.level} · ${cell}`, 'warring-muted');
     const values = {
@@ -155,6 +193,11 @@ const WarringMapView = (() => {
       append(notes, 'small', `${confidence} · ${research.broadLocation}`, 'warring-muted');
       append(notes, 'p', research.note);
       append(notes, 'small', research.sources.map(id => atlas.sources[id].title).join(' · '), 'warring-muted');
+      if (research.paleogeography) {
+        const showStudy = append(notes, 'button', '定位阳华古湖', 'warring-details-locate');
+        showStudy.type = 'button';
+        showStudy.addEventListener('click', () => togglePaleogeography(true));
+      }
     }
   }
 
@@ -213,7 +256,7 @@ const WarringMapView = (() => {
         fill: state.countries[army.country].color, class: 'warring-army'}));
       armies.append(element('text', {x, y: y + 8}, army.name));
     }
-    world.replaceChildren(land, terrain, rivers, lines, labelGroup, armies, selectionPath, selectionPoint);
+    world.replaceChildren(land, terrain, rivers, paleo, lines, labelGroup, armies, selectionPath, selectionPoint);
     select(selected);
     scheduleCamera();
   }
@@ -318,11 +361,26 @@ const WarringMapView = (() => {
     cameraBetween(center, center, factor);
   }
 
-  function locate([x, y], target, zoomLevel) {
+  function focusPoint([x, y], zoomLevel) {
     const center = {x: mapWidth / 2, y: 52 + visibleHeight / 2};
     cameraBetween({x: x * camera.scale + camera.x, y: y * camera.scale + camera.y}, center, zoomLevel / camera.scale);
+  }
+
+  function locate(point, target, zoomLevel) {
+    focusPoint(point, zoomLevel);
     select(target);
     register.close();
+  }
+
+  function togglePaleogeography(active) {
+    screen.classList.toggle('warring-show-paleogeography', active);
+    paleogeographyButton.setAttribute('aria-pressed', String(active));
+    if (active) {
+      focusPoint(studyFocus, 7);
+      select({paleogeography: true});
+    } else if (selected?.paleogeography) {
+      select(null);
+    }
   }
 
   function enter() {
@@ -376,6 +434,8 @@ const WarringMapView = (() => {
   document.getElementById('warring-overview').addEventListener('click', resetView);
   riverToggle.addEventListener('change', () => screen.classList.toggle('warring-show-rivers', riverToggle.checked));
   terrainToggle.addEventListener('change', () => screen.classList.toggle('warring-show-terrain', terrainToggle.checked));
+  paleogeographyButton.addEventListener('click', () =>
+    togglePaleogeography(!screen.classList.contains('warring-show-paleogeography')));
   const records = document.getElementById('warring-register-list');
   for (const row of atlas.administration) {
     const item = append(records, 'li', '');
