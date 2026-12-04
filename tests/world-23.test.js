@@ -520,6 +520,23 @@ test('the 639 Central Plains register keeps historical seats and late reforms di
   assert.ok(World.valid(world, 'tang-639'));
 });
 
+test('the 639 southern circuit register separates frontier counties and early Shannan seats', () => {
+  const world = World.create('tang-639');
+  const {districts, seats} = world;
+  assert.equal(districts['qiao-bo-qiao'].parent, 'bo-qiao');
+  assert.equal(districts['zaoyang-sui-suixian'].parent, 'sui-suixian');
+  assert.equal(districts['changshou-wen-jingshan'].parent, 'wen-jingshan');
+  assert.equal(districts['mianyang-fu-mianyang'].seatAt, 'fu-mianyang');
+  assert.equal(districts['hanyang-mian-hanyang'].parent, 'mian-hanyang');
+  assert.equal(districts['chaoyang-chao-haiyang'].parent, 'chao-haiyang');
+  assert.equal(districts['funan-long-wuqin'].name, '扶南县');
+  assert.equal(districts['zhengping-huan-zhengping'].seatAt, 'huan-zhengping');
+  assert.equal(districts['leyu-gu-leyu'].name, '乐预县');
+  assert.ok(seats['rang-rangjiang'].geographyId);
+  assert.ok(Scenarios.valid({scenario: {id: 'tang-639', dataVersion: 'tang-sources-2026-12-04.25'}, date: '0640-01-01'}));
+  assert.ok(World.valid(world, 'tang-639'));
+});
+
 test('Shenzhou reform transfers its five counties only if each original affiliation remains in force', () => {
   const History = require('../history-22.js');
   const reform = History.records.find(row => row.id === 'shen-hebei-division');
