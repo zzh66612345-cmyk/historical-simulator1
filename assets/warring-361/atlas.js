@@ -17,6 +17,8 @@ const Warring361Atlas = (() => {
     'qi-capital': {title: '临淄区志·齐国故城遗址', url: 'https://shandong-chorography.org/database/c34/section/8/article/677/'},
     'zhongshan-capital': {title: '冯金忠·战国中山复国与灵寿城址', url: 'https://mw.hebei.gov.cn/system/2023/08/18/030242432.shtml'},
     'wei-capital': {title: '魏惠王迁都大梁的纪年争议', url: 'https://www.cssn.cn/skgz/bwyc/202208/t20220803_5464162.shtml'},
+    'wei-history': {title: '《史记·魏世家》', url: 'https://zh.wikisource.org/wiki/史記/卷044'},
+    'wu-qi': {title: '《史记·孙子吴起列传》', url: 'https://ctext.org/shiji/sun-zi-wu-qi-lie-zhuan/zhs'},
     'chu-capital': {title: '尹弘兵·纪南城与楚郢都', url: 'https://zgqywhw.ahnu.edu.cn/__local/5/DB/53/FAB861E58FCB29A14BF32802E6E_5B8FC8B2_299CF0.pdf?e=.pdf#page=4'},
     'jinan-fieldwork': {title: '湖北省博物馆、考古所 2020·楚纪南故城考古工作', url: 'https://img.cjyun.org.cn/a/10695/202303/76adee32725a5022b1ed8a5e15c15640.pdf#page=49'},
     'zhou-annals': {title: '《史记·周本纪》', url: 'https://zh.wikisource.org/wiki/史記/卷004'},
@@ -35,6 +37,8 @@ const Warring361Atlas = (() => {
     'hua-chronicle': {title: '陕西地方志·华县志', url: 'https://dfz.shaanxi.gov.cn/zslm/fzzlk/xbsxsxz/xbsxz/wns_16202/201405/P020240923622131799669.pdf#page=51'},
     'chu-annals': {title: '《史记·楚世家》', url: 'https://zh.wikisource.org/wiki/史記/卷040'},
     'chu-counties': {title: '中国人民大学清史研究所·先秦县制研究述评', url: 'https://iqh.ruc.edu.cn/old/zglsdlyj/lsdl_xsdt/ztsp/c675eeae45d04989bab440714341bb76.htm'},
+    'zuo-ai17': {title: '《左传·哀公十七年》', url: 'https://ctext.org/chun-qiu-zuo-zhuan/ai-gong-shi-qi-nian/zh'},
+    'xi-location': {title: '史念海《西周与春秋时期华族与非华族的杂居及其地理分布》（下）', url: 'https://zgld.cbpt.cnki.net/portal/journal/portal/client/paper/25e02e6938e7909fea235da9cfb73930'},
     'yellow-river': {title: '黄河下游先秦河道研究概述', url: 'https://paper.people.com.cn/rmlt/html/2020-09/01/content_2010936.htm'}
   };
   const provisionalBoundary = {
@@ -98,20 +102,42 @@ const Warring361Atlas = (() => {
   // Entries are attested institutions; no Voronoi cell is assigned as an administrative footprint.
   const administration = [
     {id: 'qin-gui', name: '邽', country: 'qin', level: '县', parent: null, seat: null,
+      attestation: '秦武公十年', openingStatus: 'continuity',
       location: '天水一带。上邽及邽戎故地的定位仍需分辨。', sources: ['qin-annals', 'qin-counties']},
     {id: 'qin-ji', name: '冀', country: 'qin', level: '县', parent: null, seat: null,
+      attestation: '秦武公十年', openingStatus: 'continuity',
       location: '今甘肃甘谷一带，县治及辖境待复原。', sources: ['qin-annals', 'qin-counties']},
     {id: 'qin-du', name: '杜', country: 'qin', level: '县', parent: null, seat: null,
+      attestation: '秦武公十一年', openingStatus: 'continuity',
       location: '今西安南部一带。三家注引《括地志》定位。', sources: ['qin-annals', 'qin-commentary']},
     {id: 'qin-zheng', name: '郑', country: 'qin', level: '县', parent: null, seat: null,
+      attestation: '秦武公十一年', openingStatus: 'disputed',
       location: '秦武公时置于今华州一带。361年秦魏交界控制待考。与韩国都城郑分别记录。',
       sources: ['qin-annals', 'hua-chronicle']},
     {id: 'wei-shangjun', name: '上郡', country: 'wei', level: '郡', parent: null, seat: null,
+      attestation: '《秦本纪》秦孝公元年', openingStatus: 'attested',
       location: '《秦本纪》载秦孝公初年魏有上郡。现有上郡原型分区不能确定史实疆界。',
-      sources: ['qin-annals']},
+      referenceCell: 'r005', sources: ['qin-annals']},
+    {id: 'wei-xihe', name: '西河', country: 'wei', level: '边地', parent: null, seat: null,
+      attestation: '魏文侯时已见西河守', openingStatus: 'continuity',
+      location: '黄河以西秦魏接境地带。吴起曾任西河守，开局时西河与上郡的层级及分别辖境仍待核对。',
+      referenceCell: 'r006', sources: ['wu-qi', 'qin-annals']},
+    {id: 'wei-ye', name: '邺', country: 'wei', level: '邑', parent: null, seat: null,
+      attestation: '魏文侯时已见治邺', openingStatus: 'continuity',
+      location: '西门豹守邺见于《魏世家》。后世典籍有称邺令者，先保留邺邑及其任守记录。',
+      sources: ['wei-history', 'chu-counties']},
     {id: 'chu-chen', name: '陈', country: 'chu', level: '县', parent: null, seat: 'chen',
+      attestation: '楚惠王时再县陈', openingStatus: 'continuity',
       location: '今河南淮阳一带。记录楚惠王时灭陈置县，与较早曾恢复独立的陈国分开。',
-      sources: ['chu-annals', 'chu-counties']}
+      referenceCell: 'r027', sources: ['chu-annals', 'chu-counties']},
+    {id: 'chu-shen', name: '申', country: 'chu', level: '县', parent: null, seat: null,
+      attestation: '《左传》追述楚文王置县', openingStatus: 'continuity',
+      location: '楚北申县见于春秋文献。县治不同考证与前361年辖境继续待核。',
+      sources: ['zuo-ai17', 'chu-counties']},
+    {id: 'chu-xi', name: '息', country: 'chu', level: '县', parent: null, seat: null,
+      attestation: '《左传》追述楚文王置县', openingStatus: 'continuity',
+      location: '故息国地涉及今河南息县西南一带。早期设县有文献可查，前361年辖境继续待核。',
+      sources: ['zuo-ai17', 'xi-location']}
   ].map(row => ({...row, extent: null, establishmentConfidence: 'high'}));
 
   // Indexed by the user atlas cells where the historical issue needs to be reviewed.

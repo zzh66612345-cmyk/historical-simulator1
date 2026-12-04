@@ -131,13 +131,20 @@ test('army moves use shared edges and its state saves independently of the two T
 });
 
 test('documented jurisdictions, archaeological anchors and modern river references remain distinct', () => {
-  assert.equal(atlas.administration.length, 6);
-  assert.equal(new Set(atlas.administration.map(row => row.id)).size, 6);
+  assert.equal(atlas.administration.length, 10);
+  assert.equal(new Set(atlas.administration.map(row => row.id)).size, 10);
   for (const row of atlas.administration) {
     assert.ok(atlas.opening.countries[row.country]);
     assert.ok(row.sources.every(source => atlas.sources[source]));
     assert.equal(row.extent, null);
+    if (row.referenceCell) {
+      assert.equal(atlas.geometry[row.referenceCell].evidence.kind, 'game-unit');
+      assert.equal(atlas.opening.regions[row.referenceCell].administrator, null);
+    }
   }
+  assert.deepEqual(atlas.administration.filter(row => row.openingStatus === 'attested').map(row => row.id), ['wei-shangjun']);
+  assert.equal(atlas.administration.find(row => row.id === 'qin-zheng').openingStatus, 'disputed');
+  assert.equal(atlas.administration.find(row => row.id === 'chu-xi').openingStatus, 'continuity');
   assert.notEqual(atlas.administration.find(row => row.id === 'qin-zheng').seat, 'zheng');
   assert.equal(atlas.opening.sites.zheng.coordinate.length, 2);
   assert.equal(rivers.length, 6);

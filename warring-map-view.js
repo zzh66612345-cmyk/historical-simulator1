@@ -67,6 +67,8 @@ const WarringMapView = (() => {
   const locationKinds = {'index': '遗址参考点', 'bounds-midpoint': '遗址范围中点',
     'survey-point': '考古实测点', 'candidate': '候选郢址'};
   const locationConfidence = {'high': '较高', 'medium': '中等', 'low': '较低'};
+  const openingStatus = {attested: '开局当年见于史料', continuity: '此前有记载，开局沿置待核',
+    disputed: '开局归属有争议'};
 
   function resetView() {
     camera = {scale: 1, x: 0, y: 0};
@@ -316,13 +318,10 @@ const WarringMapView = (() => {
     cameraBetween(center, center, factor);
   }
 
-  function locateSite(id) {
-    const row = state.sites[id];
-    if (!row) return;
-    const [x, y] = sitePoint(id);
+  function locate([x, y], target, zoomLevel) {
     const center = {x: mapWidth / 2, y: 52 + visibleHeight / 2};
-    cameraBetween({x: x * camera.scale + camera.x, y: y * camera.scale + camera.y}, center, 2.6 / camera.scale);
-    select({cell: row.cell, site: id});
+    cameraBetween({x: x * camera.scale + camera.x, y: y * camera.scale + camera.y}, center, zoomLevel / camera.scale);
+    select(target);
     register.close();
   }
 
@@ -380,9 +379,15 @@ const WarringMapView = (() => {
   const records = document.getElementById('warring-register-list');
   for (const row of atlas.administration) {
     const item = append(records, 'li', '');
-    append(item, 'strong', `${atlas.opening.countries[row.country].name} · ${row.name}${row.level}`);
+    append(item, 'strong', `${atlas.opening.countries[row.country].name} · ${row.name} · ${row.level}`);
+    append(item, 'p', `${row.attestation} · ${openingStatus[row.openingStatus]}`, 'warring-muted');
     append(item, 'p', row.location);
     append(item, 'small', row.sources.map(id => atlas.sources[id].title).join(' · '), 'warring-muted');
+    if (row.referenceCell) {
+      const link = append(item, 'button', `查看${row.name}原型区域`, 'warring-register-locate');
+      link.type = 'button';
+      link.addEventListener('click', () => locate(atlas.geometry[row.referenceCell].point, {cell: row.referenceCell}, 1.9));
+    }
   }
   const locations = document.getElementById('warring-location-list');
   document.getElementById('warring-register').addEventListener('click', () => {
@@ -390,9 +395,9 @@ const WarringMapView = (() => {
     for (const [id, location] of Object.entries(atlas.siteLocations)) {
       if (!state.sites[id]) continue;
       const item = append(locations, 'li', '');
-      const locate = append(item, 'button', `定位${state.sites[id].name}`);
-      locate.type = 'button';
-      locate.addEventListener('click', () => locateSite(id));
+      const link = append(item, 'button', `定位${state.sites[id].name}`);
+      link.type = 'button';
+      link.addEventListener('click', () => locate(sitePoint(id), {cell: state.sites[id].cell, site: id}, 2.6));
       append(item, 'small', locationKinds[location.kind], 'warring-muted');
     }
     register.showModal();
