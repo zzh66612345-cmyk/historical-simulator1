@@ -563,12 +563,18 @@ test('the 639 prefectural seats retain circuit membership and open from existing
   assert.equal(districts['ping-liao'].area, '河北道');
   assert.equal(districts['sui-north'].area, '关内道');
   assert.equal(districts['lang-chu'].area, '江南道');
+  assert.equal(districts['fuchang-gu-luo'].parent, 'gu-luo');
+  assert.ok(seats['cang-hebei'].geographyId);
+  assert.equal(seats['cang-hebei'].lon, 117.02410);
+  assert.ok(seats['pu-henan'].geographyId);
+  assert.equal(districts['jingxing-jing-jingxing'].seatAt, 'jing-jingxing');
   assert.equal(districts['changyang-xia-han'].parent, 'xia-han');
   assert.equal(seats['xia-han'].locationSource, 'tgaz639');
   assert.equal(seats['long-wuqin'].jurisdiction, 'long-wuqin');
   assert.ok(seats['rong-ling'].geographyId);
   assert.equal(Scenarios.seatForFrontier('容州', 'tang-639'), 'rong-ling');
   assert.ok(Scenarios.valid({scenario: {id: 'tang-639', dataVersion: 'tang-sources-2026-12-04.27'}, date: '0640-01-01'}));
+  assert.ok(Scenarios.valid({scenario: {id: 'tang-639', dataVersion: 'tang-sources-2026-12-04.28'}, date: '0640-01-01'}));
   assert.ok(World.valid(world, 'tang-639'));
 });
 

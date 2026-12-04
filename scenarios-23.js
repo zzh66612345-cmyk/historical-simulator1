@@ -3,14 +3,14 @@
 const TangScenarios23 = (() => {
   const H = typeof module !== 'undefined' ? require('./historical-626.js') : TangHistory;
   const dataVersion626 = 'tang-sources-2026-12-03.8';
-  const dataVersion639 = 'tang-sources-2026-12-04.28';
+  const dataVersion639 = 'tang-sources-2026-12-04.29';
   const readableLateVersions = new Set(['tang-sources-2026-12-03.9', 'tang-sources-2026-12-03.10',
     'tang-sources-2026-12-04.11', 'tang-sources-2026-12-04.12', 'tang-sources-2026-12-04.13', 'tang-sources-2026-12-04.14',
     'tang-sources-2026-12-04.15', 'tang-sources-2026-12-04.16', 'tang-sources-2026-12-04.17',
     'tang-sources-2026-12-04.18', 'tang-sources-2026-12-04.19', 'tang-sources-2026-12-04.20',
     'tang-sources-2026-12-04.21', 'tang-sources-2026-12-04.22', 'tang-sources-2026-12-04.23',
     'tang-sources-2026-12-04.24', 'tang-sources-2026-12-04.25', 'tang-sources-2026-12-04.26',
-    'tang-sources-2026-12-04.27', dataVersion639]);
+    'tang-sources-2026-12-04.27', 'tang-sources-2026-12-04.28', dataVersion639]);
   const readableVersions = new Set([
     'tang-sources-2026-12-02.1', 'tang-sources-2026-12-02.2', 'tang-sources-2026-12-02.3',
     'tang-sources-2026-12-03.4', 'tang-sources-2026-12-03.5', 'tang-sources-2026-12-03.6',
@@ -1440,7 +1440,19 @@ const TangScenarios23 = (() => {
     ['kui-ba', [109.52513, 31.05475], '人复参考点取今奉节旧城一带。', 'tgaz639'],
     ['lang-chu', [111.69130, 29.03481], '武陵参考点取今常德旧城一带。', 'tgaz639'],
     ['long-wuqin', [107.90538, 22.64334], '地名库所录早期州治约址。与武勤县共址的记载待核。', 'tgaz639'],
-    ['gu-leyu', [108.51667, 25.92254], '地名库所录早期州治约址。各县分别定位待核。', 'tgaz639']
+    ['gu-leyu', [108.51667, 25.92254], '地名库所录早期州治约址。各县分别定位待核。', 'tgaz639'],
+    ['cang-hebei', [117.02410, 38.20913], '按贞观元年迁回清池的记载，用清池县考订点，取今沧县旧州一带。', 'tgaz639'],
+    ['guan-hebei', [116.41618, 37.92406], '州治参考点取今阜城西南一带的弓高故城。', 'tgaz639'],
+    ['jing-jingxing', [114.04595, 38.19603], '州治参考点取 TGAZ 所录贞观井陉县旧址。', 'tgaz639'],
+    ['pu-henan', [115.50356, 35.67287], '州治参考点按旧志取鄄城古城，采用地名库的鄄城县点。', 'tgaz639'],
+    ['xing-han', [106.16131, 33.33240], '州治参考点用顺政县记载，取今略阳旧城一带。', 'tgaz639'],
+    ['jun-han', [111.16658, 32.68161], '取地名库记录的迁治前的武当县延岑城。', 'tgaz639'],
+    ['lian-ling', [109.47007, 21.91326], '州治参考点取北宋移治前的合浦旧县城一带。', 'tgaz639'],
+    ['gui-yuping', [109.60844, 23.09909], '州治参考点基于郁平县地理记录，取今贵港旧城一带。', 'tgaz639'],
+    ['shuang-shuangshui', [111.43831, 22.54706], '州治参考点取正式关联泷州的泷水县旧城。', 'tgaz639'],
+    ['gong-wulin', [110.58173, 23.51466], '以武林县治所约址标记，另有此期已迁平南的可能。', 'tgaz639'],
+    ['yan-anji', [110.73591, 23.47564], '按迁安基的沿革采用安基县参考点。', 'tgaz639'],
+    ['pan-dingchuan', [109.96384, 22.60781], '以定川县治所约址标记，与贞观后期迁治茂名的记录区分。', 'tgaz639']
   ];
 
   const governorates639 = [
@@ -1800,6 +1812,10 @@ const TangScenarios23 = (() => {
       ['yangcheng-luo', '阳城县', '县', 'song-luo', 'luo', '嵩州治所。贞观三年州废后归洛州。'],
       ['songyang-luo', '嵩阳县', '县', 'song-luo', 'luo', '贞观三年由嵩州转属洛州。'],
       ['gu-luo', '穀州', '州', null, null, '武德元年改新安郡为穀州，后来曾数次迁治。'],
+      ['fuchang-gu-luo', '福昌县', '县', undefined, 'gu-luo', '据旧志渑池县条，贞观六年穀州迁治福昌。'],
+      ['mianchi-gu-luo', '渑池县', '县', undefined, 'gu-luo', '贞观元年州治迁至渑池，后来州治移福昌，渑池仍归穀州。'],
+      ['yongning-gu-luo', '永宁县', '县', undefined, 'gu-luo', '贞观元年废熊州，永宁归穀州。'],
+      ['changshui-gu-luo', '长水县', '县', undefined, 'gu-luo', '武德初属虢州，贞观元年改穀州。'],
       ['xiong-luo', '熊州', '州', null, undefined, '武德元年由宜阳郡改置。贞观元年省。'],
       ['xinan-luo', '新安县', '县', 'gu-luo', 'luo', '武德初隶穀州，贞观元年归洛州。'],
       ['shouan-luo', '寿安县', '县', 'xiong-luo', 'luo', '武德属熊州。归洛州的具体时间，地理志州条、县条记载有异。']
