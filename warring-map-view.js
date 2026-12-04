@@ -112,6 +112,15 @@ const WarringMapView = (() => {
     append(content, 'p', evidence.note);
     if (row && row.coordinate === null) append(content, 'p', '城邑标记沿用示意锚点，精确坐标待核。', 'warring-muted');
     append(content, 'p', evidence.sources.map(id => atlas.sources[id].title).join(' · '), 'warring-muted');
+    for (const research of atlas.frontierNotes) {
+      if (!research.cells.includes(cell)) continue;
+      const notes = append(content, 'details', '');
+      append(notes, 'summary', research.title);
+      const confidence = research.confidence === 'medium' ? '有依据的地理范围' : '范围待考';
+      append(notes, 'small', `${confidence} · ${research.broadLocation}`, 'warring-muted');
+      append(notes, 'p', research.note);
+      append(notes, 'small', research.sources.map(id => atlas.sources[id].title).join(' · '), 'warring-muted');
+    }
   }
 
   function draw() {

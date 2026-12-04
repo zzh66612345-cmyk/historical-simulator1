@@ -18,6 +18,9 @@ const Warring361Atlas = (() => {
     'chu-capital': {title: '尹弘兵·纪南城与楚郢都', url: 'https://zgqywhw.ahnu.edu.cn/__local/5/DB/53/FAB861E58FCB29A14BF32802E6E_5B8FC8B2_299CF0.pdf?e=.pdf#page=4'},
     'zhou-annals': {title: '《史记·周本纪》', url: 'https://zh.wikisource.org/wiki/史記/卷004'},
     'zhou-divisions': {title: '顾祖禹《读史方舆纪要》卷一', url: 'https://zh.wikisource.org/zh-hans/读史方舆纪要/卷一'},
+    'zhou-archaeology': {title: '徐昭峰·东周王城研究', url: 'https://www.nopss.gov.cn/n1/2021/1026/c373410-32264810.html'},
+    'wei-wall-planning': {title: '陕西省长城保护总体规划·战国魏长城', url: 'https://wwj.shaanxi.gov.cn/zfxxgk/fdzdgknr/ghxx/202209/P020220929419646405882.pdf#page=7'},
+    'wei-wall-survey': {title: '陕西魏长城资源调查·洛河沿线与遗址年代', url: 'https://arts.cntv.cn/20100908/103381_print.shtml'},
     'yan-capital': {title: '北京市文物局馆藏论文·论北京古代都邑形成与水资源关系', url: 'https://wwj.beijing.gov.cn/bjww/resource/cms/article/bjww_362762/10864871/2020091610081023913.pdf#page=35'},
     'lu-capital': {title: '山东地情档案·曲阜鲁国故城', url: 'https://shandong-chorography.org/database/a/section/70/article/76/'},
     'song-city': {title: '《通典》卷一七七·古宋国都城', url: 'https://zh.wikisource.org/zh-hans/通典/卷177'},
@@ -88,6 +91,34 @@ const Warring361Atlas = (() => {
       sources: ['chu-annals', 'chu-counties']}
   ].map(row => ({...row, extent: null, establishmentConfidence: 'high'}));
 
+  // Indexed by the user atlas cells where the historical issue needs to be reviewed.
+  const frontierNotes = [
+    {
+      cells: ['r002', 'r005', 'r006', 'r007'],
+      title: '秦魏河西与上郡',
+      broadLocation: '华州郑县、渭水、洛水及上郡一带',
+      confidence: 'medium',
+      note: '孝公元年可确定秦魏接界、魏有上郡。魏长城分期记载有异，现存墙段也分批修筑。洛河沿线的调查与按文献推测的走向有差别。',
+      sources: ['qin-annals', 'qin-commentary', 'wei-wall-planning', 'wei-wall-survey']
+    },
+    {
+      cells: ['r026', 'r030', 'r032', 'r038', 'r039'],
+      title: '秦楚接界与巴地',
+      broadLocation: '汉中、汉水流域及更南的巴、黔中一带',
+      confidence: 'low',
+      note: '《秦本纪》记楚与秦接界，并将楚与汉中、巴、黔中相联。各地直接控制、地方势力与活动范围仍须分别考证。',
+      sources: ['qin-annals', 'chu-annals']
+    },
+    {
+      cells: ['r033'],
+      title: '周王室、东周与西周',
+      broadLocation: '洛阳王城、成周及巩一带',
+      confidence: 'medium',
+      note: '分治制度及时间各说有别。王城地望可结合考古核对。当前原型用一个周分区，其内部政权和边界仍待复原。',
+      sources: ['zhou-annals', 'zhou-divisions', 'zhou-archaeology']
+    }
+  ];
+
   const countries = Object.fromEntries(prototype.states.map(({id, name, color}) =>
     [id, {name, color, active: true, capital: null, overlord: null}]));
   const cells = {};
@@ -129,7 +160,7 @@ const Warring361Atlas = (() => {
 
   const opening = {countries, cells, regions, sites};
   const model = MapModel.compile({scenarioId: MapModel.scenarioId, version, migrate,
-    viewBox: prototype.viewBox, water: prototype.water, sources, geometry, opening, administration,
+    viewBox: prototype.viewBox, water: prototype.water, sources, geometry, opening, administration, frontierNotes,
     yearBce: 361, reign: '秦孝公元年', player: '秦孝公嬴渠梁', playerCountry: 'qin'});
   for (const cell of prototype.cells) {
     const actual = [...model.topology.neighbors[cell.id]].sort();

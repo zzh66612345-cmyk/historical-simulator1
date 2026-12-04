@@ -141,6 +141,10 @@ test('documented jurisdictions, archaeological anchors and modern river referenc
   assert.equal(atlas.opening.sites.zheng.coordinate.length, 2);
   assert.equal(rivers.length, 6);
   assert.ok(rivers.every(({lines}) => lines.length && lines.every(line => line.length >= 2 && line.every(atlas.insideMap))));
+  for (const issue of atlas.frontierNotes) {
+    assert.ok(issue.cells.every(cell => atlas.geometry[cell].evidence.kind === 'game-unit'));
+    assert.ok(issue.sources.every(source => atlas.sources[source]));
+  }
 });
 
 test('prototype save migration adds evidence without overwriting previous control or the stored bytes', () => {
