@@ -113,7 +113,8 @@ test('Liaoxi maintains separate host seats, county hierarchy and locally governe
   assert.equal(late.districts['huaiyuan-yan'], undefined);
   assert.equal(late.districts['liao-ying'].name, '威州');
   assert.equal(late.districts['liao-ying'].seatAt, undefined);
-  assert.deepEqual(late.districts['ying-governorate'].commandedDistricts, ['ying-liao', 'chang-liao', 'shi-liao', 'shun-liao']);
+  assert.deepEqual(late.districts['ying-governorate'].commandedDistricts,
+    ['ying-liao', 'chang-liao', 'shi-liao', 'shun-liao', 'chong-ying', 'xian-ying']);
   assert.equal(late.districts['chang-liao'].localCommunity, '契丹松漠部');
   assert.equal(late.districts['chang-liao'].administrator, null);
   assert.equal(late.seats['chang-liao'], undefined);
@@ -534,6 +535,22 @@ test('the 639 southern circuit register separates frontier counties and early Sh
   assert.equal(districts['leyu-gu-leyu'].name, '乐预县');
   assert.ok(seats['rang-rangjiang'].geographyId);
   assert.ok(Scenarios.valid({scenario: {id: 'tang-639', dataVersion: 'tang-sources-2026-12-04.25'}, date: '0640-01-01'}));
+  assert.ok(World.valid(world, 'tang-639'));
+});
+
+test('the 639 affiliated register keeps military supervision separate from resident civil authority', () => {
+  const world = World.create('tang-639');
+  const {districts, seats} = world;
+  assert.equal(districts['yucheng-gui-song'].parent, 'gui-song');
+  assert.equal(districts['gui-song'].administrator, null);
+  assert.equal(districts['gui-song-office'].administrator, 'tang');
+  assert.deepEqual(districts['gui-song-office'].commandedDistricts, ['gui-song']);
+  assert.ok(districts['song-min-office'].commandedDistricts.includes('peng-song'));
+  assert.equal(districts['xian-ying'].administrator, null);
+  assert.equal(districts['changli-chong-ying'].parent, 'chong-ying');
+  assert.equal(districts['bincong-xian-ying'], undefined);
+  assert.equal(seats['chong-ying'], undefined);
+  assert.ok(Scenarios.valid({scenario: {id: 'tang-639', dataVersion: 'tang-sources-2026-12-04.26'}, date: '0640-01-01'}));
   assert.ok(World.valid(world, 'tang-639'));
 });
 

@@ -6,7 +6,12 @@ const World = require('../world-23.js');
 const Scenarios = require('../scenarios-23.js');
 const History = require('../historical-626.js');
 
-const nationalRegister639 = {prefectures: 358, counties: 1551};
+const nationalRegister639 = {
+  prefectures: 358,
+  counties: 1551,
+  source: '《旧唐书》卷三十八与《初学记》卷八所引贞观十三年大簿',
+  note: '州府、县总数用于历史参照。正州、正县与各道的完整分类分母仍待核实。'
+};
 const coveragePct = (count, total) => total ? Number((count * 100 / total).toFixed(1)) : null;
 
 function catalog(id) {
@@ -25,11 +30,17 @@ function catalog(id) {
       names.add(key);
     }
   }
-  const located = Object.entries(world.districts).filter(([key, district]) =>
-    world.seats[key]?.geographyId || world.seats[district.seatAt]?.geographyId);
+  const locatedKeys = new Set(Object.entries(world.districts).filter(([key, district]) =>
+    world.seats[key]?.geographyId || world.seats[district.seatAt]?.geographyId).map(([key]) => key));
   const circuits = {};
-  for (const row of districts) {
-    if (row.area) circuits[row.area] = (circuits[row.area] ?? 0) + 1;
+  const coverageByCircuit = {};
+  for (const [key, row] of Object.entries(world.districts)) {
+    if (!row.area) continue;
+    circuits[row.area] = (circuits[row.area] ?? 0) + 1;
+    const coverage = coverageByCircuit[row.area] ??= {civilPrefectures: 0, civilCounties: 0, locatedRecords: 0};
+    if (locatedKeys.has(key)) coverage.locatedRecords += 1;
+    if (!row.localCommunity && row.level === '州') coverage.civilPrefectures += 1;
+    if (!row.localCommunity && row.level === '县') coverage.civilCounties += 1;
   }
   return {
     dataVersion: Scenarios.versionFor(id),
@@ -40,11 +51,12 @@ function catalog(id) {
     locallyGovernedCounties: districts.filter(row => row.localCommunity && row.level === '县').length,
     catalogRecords: districts.length,
     recordsByCircuit: circuits,
+    coverageByCircuit,
     recordedGeographicPoints: seats.length,
     tangAdministrativeRecordsWithOwnPoint: seats.filter(seat => seat.sovereign === 'tang' && seat.jurisdiction).length,
     catalogRecordsWithSharedReferencePoint: districts.filter(row => row.seatAt).length,
-    catalogRecordsWithLocatedSeat: located.length,
-    locatedSeatPctOfCatalog: coveragePct(located.length, districts.length),
+    catalogRecordsWithLocatedSeat: locatedKeys.size,
+    locatedSeatPctOfCatalog: coveragePct(locatedKeys.size, districts.length),
     simulationProvincesLinkedToASeat: History.places.filter(
       place => place.simulated && world.seats[Scenarios.seatForPlace(place.id, id)]
     ).map(place => place.name),

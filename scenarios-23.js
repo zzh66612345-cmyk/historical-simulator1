@@ -3,13 +3,13 @@
 const TangScenarios23 = (() => {
   const H = typeof module !== 'undefined' ? require('./historical-626.js') : TangHistory;
   const dataVersion626 = 'tang-sources-2026-12-03.8';
-  const dataVersion639 = 'tang-sources-2026-12-04.26';
+  const dataVersion639 = 'tang-sources-2026-12-04.27';
   const readableLateVersions = new Set(['tang-sources-2026-12-03.9', 'tang-sources-2026-12-03.10',
     'tang-sources-2026-12-04.11', 'tang-sources-2026-12-04.12', 'tang-sources-2026-12-04.13', 'tang-sources-2026-12-04.14',
     'tang-sources-2026-12-04.15', 'tang-sources-2026-12-04.16', 'tang-sources-2026-12-04.17',
     'tang-sources-2026-12-04.18', 'tang-sources-2026-12-04.19', 'tang-sources-2026-12-04.20',
     'tang-sources-2026-12-04.21', 'tang-sources-2026-12-04.22', 'tang-sources-2026-12-04.23',
-    'tang-sources-2026-12-04.24', 'tang-sources-2026-12-04.25', dataVersion639]);
+    'tang-sources-2026-12-04.24', 'tang-sources-2026-12-04.25', 'tang-sources-2026-12-04.26', dataVersion639]);
   const readableVersions = new Set([
     'tang-sources-2026-12-02.1', 'tang-sources-2026-12-02.2', 'tang-sources-2026-12-02.3',
     'tang-sources-2026-12-03.4', 'tang-sources-2026-12-03.5', 'tang-sources-2026-12-03.6',
@@ -168,6 +168,7 @@ const TangScenarios23 = (() => {
     centralRegister: ['《新唐书》卷三十八，陕、虢、滑、豫、郓、济州条', 'https://zh.wikisource.org/wiki/新唐書/卷038#河南道'],
     northwestHenan: ['《旧唐书》卷三十九，怀州、镇州及早期恒州州县条', 'https://zh.wikisource.org/wiki/舊唐書/卷39#河北道'],
     lingBorder: ['《新唐书》卷四十三上，瀼、笼、环、古州及辖县条', 'https://zh.wikisource.org/wiki/新唐書/卷043上#瀼州'],
+    localRegister639: ['《新唐书》卷四十三下，陇右、关内与河北羁縻建制', 'https://zh.wikisource.org/wiki/新唐書/卷043下'],
     youzhou: ['《旧唐书》卷三十九，幽州、涿州、蓟州、檀州、妫州条', 'https://zh.wikisource.org/wiki/舊唐書/卷39#幽州'],
     bingzhou: ['《旧唐书》卷三十九，北京太原府、代州及汾州条', 'https://zh.wikisource.org/wiki/舊唐書/卷39#北京'],
     puzhou: ['《旧唐书》卷三十九，河中府条', 'https://zh.wikisource.org/wiki/舊唐書/卷39#河中府'],
@@ -1109,6 +1110,48 @@ const TangScenarios23 = (() => {
   // These communities retained local civil administration. A governorate's recorded
   // supervision is separate from control of any site and from the state totals.
   const communities639 = [
+    ['cong-song', '丛州', 'localRegister639', '党项入附部众', [
+      ['ningyuan', '宁远'], ['linquan', '临泉'], ['linhe', '临河']
+    ], '贞观间设州。采用新志明确列出的三县，旧志五县统计及部落名断句待考。', '陇右道'],
+    ['yan-stone-song', '岩州', 'longSong', '入附羌部', [['jinchi', '金池'], ['gansong', '甘松'], ['danyan', '丹岩']],
+      '贞观五年置西金州，八年改岩州。与岭南岩州分列。', '陇右道'],
+    ['nuo-song', '诺州', 'longSong', '入附羌部', [['nuochuan', '诺川'], ['guide', '归德'], ['liwei', '篱渭']],
+      '贞观五年置。同名县另按隶属辨认。', '陇右道'],
+    ['e-song', '蛾州', 'longSong', '入附羌部', [['changping', '常平'], ['nachuan', '那川']],
+      '贞观五年置，州治与两县地理位置待考。', '陇右道'],
+    ['peng-song', '彭州', 'localRegister639', '党项入附部众', [
+      ['hongchuan', '洪川'], ['guiyuan', '归远'], ['linjin', '临津'], ['guizheng', '归正']
+    ], '贞观三年设洪州，七年改彭州。与江南洪州及后来益州析置的彭州分别入录。', '陇右道'],
+    ['gui-song', '轨州', 'localRegister639', '细封步赖部', [
+      ['tongchuan', '通川'], ['yucheng', '玉成'], ['jinyuan', '金原'], ['eche', '俄彻']
+    ], '贞观二年置。玉成从新志，旧志作玉城。州与管理军政督领的轨州都督府分别入录。', '陇右道'],
+    ['gai-song', '盖州', 'localRegister639', '入附羌部', [
+      ['xiangshui', '湘水'], ['hetang', '河唐'], ['quling', '曲岭'], ['kuchuan', '枯川']
+    ], '贞观四年置西唐州，八年改名。州名旧志另作盍，县名按新志断为四县。督领分期有异。', '陇右道'],
+    ['zhi-song', '直州', 'longSong', '入附羌部', [['jichuan', '集川'], ['xinchuan', '新川']],
+      '贞观五年置西集州，八年改直州。与山南集州分列。', '陇右道'],
+    ['si-song', '肆州', 'longSong', '入附羌部', [
+      ['guitang', '归唐'], ['fangcong', '芳丛'], ['yanshui', '盐水'], ['moshan', '磨山']
+    ], '贞观五年置。保存以地方部众自理的羁縻管理关系。', '陇右道'],
+    ['wei-song', '位州', 'longSong', '入附羌部', [['weifeng', '位丰'], ['xishi', '西使']],
+      '贞观四年置西盐州，八年改位州。与关内盐州分列。', '陇右道'],
+    ['yu-song', '玉州', 'longSong', '入附羌部', [['yushan', '玉山'], ['daihe', '带河']],
+      '贞观五年置。与山南曾设的玉州分列。', '陇右道'],
+    ['zhang-song', '嶂州', 'longSong', '入附羌部', [
+      ['luoping', '洛平'], ['xianchuan', '显川'], ['guichuan', '桂川'], ['xianping', '显平']
+    ], '贞观四年置。新志另列静边州都督府督领，相关转隶需分年核对。', '陇右道'],
+    ['you-song', '祐州', 'longSong', '入附羌部', [['kuochuan', '廓川'], ['guiding', '归定']],
+      '贞观四年置。与幽州及旧名相近的建制分列。', '陇右道'],
+    ['tai-song', '台州', 'longSong', '党项入附部众', [],
+      '贞观六年置西沧州，八年改台州，无领县记载。与治临海的江南台州分列。', '陇右道'],
+    ['qiao-song', '桥州', 'longSong', '入附羌部', [],
+      '贞观六年设，无领县记载。旧志先后列多处都督督领，精确时序尚待核实。', '陇右道'],
+    ['xu-song', '序州', 'longSong', '党项入附部众', [],
+      '贞观十年置，无领县记载。', '陇右道'],
+    ['chong-ying', '崇州', 'localRegister639', '奚可汗部', [['changli', '昌黎']],
+      '武德末有崇州、贞观初又见北黎州。两志以贞观八年复名，昌黎沿用本期开局记法。', '河北道'],
+    ['xian-ying', '鲜州', 'localRegister639', '奚部落', [],
+      '武德五年置。宾从见较晚寄治记载，贞观时县名与治所待核。', '河北道'],
     ['yuan-pinggao-local', '缘州', 'guanRegister', '寄治平高县界的突厥部众', [],
       '贞观六年于他楼城设寄治缘州。参考平高县界定位，开局不划定寄治辖境。', '关内道'],
     ['lao-yiquan', '牢州', 'qianRegister', '黔中羁縻州部众', [
@@ -1398,7 +1441,7 @@ const TangScenarios23 = (() => {
     ['lu-shu-office', '泸州都督府', 'lu-shu', 'jianLu', null, ['lu-shu']],
     ['rong-bodao-office', '戎州都督府', 'rong-bodao', 'jianRongBodao', null, ['rong-bodao']],
     ['song-min-office', '松州都督府', 'song-min', 'longSong', null,
-      ['song-min', 'wen-min', 'fu-min', ...communities639.filter(row => row[5] === '陇右道').map(row => row[0])]],
+      ['song-min', 'wen-min', 'fu-min', ...communities639.filter(row => row[0].endsWith('-song')).map(row => row[0])]],
     ['liang-han-office', '梁州都督府', 'liang-han', 'shanLiang', null, ['liang-han', 'yang-han', 'ji-han', 'bi-han']],
     ['jing-han-office', '荆州都督府', 'jing-han', 'shanJing', null, ['jing-han', 'xia-han', 'li-chu', 'lang-chu', 'yue-chu']]
   ];
@@ -1472,7 +1515,7 @@ const TangScenarios23 = (() => {
     const youCommand = ['you', 'ping-liao', 'yan-liaoxi', 'tan-you', 'gui-you', 'liao-ying'];
     offices['you-governorate'] = earlier ? [...youCommand, 'ying-liao', 'xuan-you', 'beiyi'] : youCommand;
     offices['ying-governorate'] = earlier ? ['ying-liao', 'liao-ying']
-      : ['ying-liao', 'chang-liao', 'shi-liao', 'shun-liao'];
+      : ['ying-liao', 'chang-liao', 'shi-liao', 'shun-liao', 'chong-ying', 'xian-ying'];
     if (earlier) offices['su-governorate'] = ['su-hex', 'gua-hex', 'sha-hex'];
     else {
       offices['xia-governorate'] = ['xia', 'sui-north', 'yin-north'];
@@ -1480,6 +1523,7 @@ const TangScenarios23 = (() => {
       offices['hong-governorate'] = ['hong', 'rao-poyang', 'fu-linchuan', 'ji-luling', 'qian-gan', 'yuan-yichun', 'jiang-xunyang', 'e-chu'];
       offices['shan-long-office'] = ['shan-long'];
       offices['lan-governorate'] = ['lan-long', 'he-long', 'kuo-long', 'liang-hex'];
+      offices['gui-song-office'] = ['gui-song'];
       for (const [key, , , , , commandedDistricts] of governorates639) offices[key] = commandedDistricts;
     }
     return offices;
@@ -1594,6 +1638,9 @@ const TangScenarios23 = (() => {
       ['kuo-long', '廓州', '州', null, null, '武德二年置。'],
       ['hualong-kuo', '化隆县', '县', 'kuo-long', 'kuo-long', '先天以后才改化成，天宝改广威。'],
       ['dahua-kuo', '达化县', '县', 'kuo-long', 'kuo-long', '《旧唐书》所列廓州旧领县。']
+    ]],
+    ['陇右道', 'localRegister639', [
+      ['gui-song-office', '轨州都督府', '都督府', undefined, null, '贞观二年以细封步赖部置。已录督领保留轨州本州，其余督州分期仍待核。']
     ]],
     ['陇右道', 'hexi', [
       ['liang-governorate', '凉州都督府', '都督府', null, null, '武德七年由总管府改都督府，咸亨方为大都督府。早期督州名单含后置政区，待厘清。'],
