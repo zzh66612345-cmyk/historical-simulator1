@@ -481,6 +481,22 @@ test('the 639 Lingnan interior register keeps dated affiliations while Guilin re
   assert.ok(World.valid(state.world23, 'tang-639'));
 });
 
+test('the 639 Lingnan frontier register distinguishes county transfers and pre-Enzhou capitals', () => {
+  const world = World.create('tang-639');
+  const {districts, seats} = world;
+  assert.equal(districts['wulin-gong-wulin'].parent, 'gong-wulin');
+  assert.equal(districts['huanghua-gong-wulin'].parent, 'gong-wulin');
+  assert.equal(districts['xiping-gao-xiping'].seatAt, 'gao-xiping');
+  assert.equal(districts['yongning-yao-nanjian'].parent, 'yao-nanjian');
+  assert.equal(districts['yongping-teng-yongping'].parent, 'teng-yongping');
+  assert.ok(districts['gao-xiping-office'].commandedDistricts.includes('bian-shilong'));
+  assert.equal(districts['gong-wulin-office'].parent, 'gui-ling-office');
+  assert.ok(districts['gong-wulin-office'].commandedDistricts.includes('yan-anji'));
+  assert.ok(seats['gao-xiping'].geographyId);
+  assert.ok(Scenarios.valid({scenario: {id: 'tang-639', dataVersion: 'tang-sources-2026-12-04.22'}, date: '0640-01-01'}));
+  assert.ok(World.valid(world, 'tang-639'));
+});
+
 test('Shenzhou reform transfers its five counties only if each original affiliation remains in force', () => {
   const History = require('../history-22.js');
   const reform = History.records.find(row => row.id === 'shen-hebei-division');

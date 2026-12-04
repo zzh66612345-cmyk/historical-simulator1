@@ -3,12 +3,12 @@
 const TangScenarios23 = (() => {
   const H = typeof module !== 'undefined' ? require('./historical-626.js') : TangHistory;
   const dataVersion626 = 'tang-sources-2026-12-03.8';
-  const dataVersion639 = 'tang-sources-2026-12-04.22';
+  const dataVersion639 = 'tang-sources-2026-12-04.23';
   const readableLateVersions = new Set(['tang-sources-2026-12-03.9', 'tang-sources-2026-12-03.10',
     'tang-sources-2026-12-04.11', 'tang-sources-2026-12-04.12', 'tang-sources-2026-12-04.13', 'tang-sources-2026-12-04.14',
     'tang-sources-2026-12-04.15', 'tang-sources-2026-12-04.16', 'tang-sources-2026-12-04.17',
     'tang-sources-2026-12-04.18', 'tang-sources-2026-12-04.19', 'tang-sources-2026-12-04.20',
-    'tang-sources-2026-12-04.21', dataVersion639]);
+    'tang-sources-2026-12-04.21', 'tang-sources-2026-12-04.22', dataVersion639]);
   const readableVersions = new Set([
     'tang-sources-2026-12-02.1', 'tang-sources-2026-12-02.2', 'tang-sources-2026-12-02.3',
     'tang-sources-2026-12-03.4', 'tang-sources-2026-12-03.5', 'tang-sources-2026-12-03.6',
@@ -1019,6 +1019,35 @@ const TangScenarios23 = (() => {
     ['dou-xinyi', '窦州', 'lingRegisterNew', '信义', [
       ['xinyi', '信义'], ['huaide', '怀德'], ['tane', '潭峨'], ['teliang', '特亮']
     ], '治信义。贞观六年复置南扶州，取新志八年改窦州的记法。旧志旧领五县与可识别的县名数有异。', '岭南道'],
+    ['xin-xinxing', '新州', 'lingRegisterNew', '新兴', [
+      ['xinxing', '新兴'], ['suolu', '索卢'], ['yongshun', '永顺']
+    ], '治新兴。新昌、单牒记为后省，省并年代待核。暂录两志可互证的县。', '岭南道'],
+    ['feng-fengchuan', '封州', 'lingRegisterNew', '封川', [['fengchuan', '封川'], ['kaijian', '开建']],
+      '治封川。旧领先后统计与新志列县有差异，封兴裁撤年及同期其他县名仍待考。', '岭南道'],
+    ['shuang-shuangshui', '泷州', 'lingRegisterNew', '泷水', [['shuangshui', '泷水'], ['kaiyang', '开阳']],
+      '治泷水。据新志，贞观十八年才接收药州永宁和安南。怀德当时已属窦州。', '岭南道'],
+    ['yao-nanjian', '药州', 'lingRegisterNew', null, [['yongning', '永宁'], ['annan', '安南'], ['yongye', '永业']],
+      '采用贞观八年改南建州、十八年废州的记法。治所和安遂县在康州复置后的隶属待考。', '岭南道'],
+    ['chun-yangchun', '春州', 'lingRegister', '阳春', [['yangchun', '阳春']],
+      '治阳春。流南、西城已见早期设置，撤并具体时间不详，暂采用旧领一县的记法。', '岭南道'],
+    ['gao-xiping', '高州', 'lingRegister', '西平', [
+      ['xiping', '西平'], ['qi-an', '齐安'], ['duling', '杜陵'], ['liangde', '良德'], ['dianbai', '电白'], ['lianjiang', '连江']
+    ], '按新志高涼县于武德五年已更名西平。贞观二十三年才分置恩州并徙治良德。', '岭南道'],
+    ['bian-shilong', '辩州', 'lingRegister', '石龙', [
+      ['shilong', '石龙'], ['lingluo', '陵罗'], ['longhua', '龙化'], ['luobian', '罗辩']
+    ], '治石龙。贞观九年由南石州改辩州，慈廉、罗肥已省。采用旧领四县口径。', '岭南道'],
+    ['bai-bobai', '白州', 'lingRegisterNew', '博白', [
+      ['bobai', '博白'], ['jianning', '建宁'], ['zhouluo', '周罗'], ['longhao', '龙豪']
+    ], '治博白。贞观十二年已省朗平与淳良。大都置废年次待核。', '岭南道'],
+    ['gong-wulin', '龚州', 'lingRegister', '武林', [
+      ['wulin', '武林'], ['pingnan', '平南'], ['suijian', '隋建'], ['datong', '大同'],
+      ['guiping', '桂平'], ['dabin', '大宾'], ['huanghua', '皇化']
+    ], '暂按武林为开局府治。两志均记贞观十二至十三年吸收浔州三县，迁平南的确年待考。西平省县从新志。', '岭南道'],
+    ['teng-yongping', '藤州', 'lingRegisterNew', '永平', [
+      ['yongping', '永平'], ['anchang', '安昌'], ['ganyi', '感义'], ['liangshi', '梁石'], ['luofeng', '罗风']
+    ], '按先治永平的记载，沿用旧治分期。永平转昭州、镡津重设及戎城转隶的具体年代待考。', '岭南道'],
+    ['yan-anji', '燕州', 'lingRegisterNew', '安基', [['anji', '安基'], ['ningfeng', '宁风'], ['xinle', '新乐']],
+      '贞观八年由泰州复名燕州并移治安基，十二年省龙阳、承恩。与幽州辖境燕州分别登记。', '岭南道'],
   ];
 
   // These communities retained local civil administration. A governorate's recorded
@@ -1240,13 +1269,24 @@ const TangScenarios23 = (() => {
     ['qin-qinjiang', [108.62, 21.97], '钦江参考点沿用旧图的钦州治所位置，城址范围待核。'],
     ['yi-longcheng', [111.00085, 22.92906], '龙城参考点取 TGAZ 所录旧址一带。', 'tgaz639'],
     ['luo-shicheng', [110.32371, 21.74403], '石城参考点取今廉江一带。', 'tgaz639'],
-    ['dou-xinyi', [110.87321, 22.20830], '信义参考点取 TGAZ 所录旧址一带。', 'tgaz639']
+    ['dou-xinyi', [110.87321, 22.20830], '信义参考点取 TGAZ 所录旧址一带。', 'tgaz639'],
+    ['xin-xinxing', [112.22508, 22.70292], '新兴参考点取今新兴旧城一带。', 'tgaz639'],
+    ['feng-fengchuan', [111.50941, 23.40005], '封川参考点取 TGAZ 所录封水入江口附近。', 'tgaz639'],
+    ['chun-yangchun', [111.79068, 22.17591], '阳春参考点取今阳春旧城一带。', 'tgaz639'],
+    ['gao-xiping', [111.88705, 21.86499], '西平参考点取贞观二十三年迁治前的旧址。', 'tgaz639'],
+    ['bian-shilong', [110.62531, 21.65403], '石龙参考点取今化州旧城一带。', 'tgaz639'],
+    ['bai-bobai', [109.97141, 22.27587], '博白参考点取今博白旧城一带。', 'tgaz639']
   ];
 
   const governorates639 = [
+    ['gao-xiping-office', '高州都督府', 'gao-xiping', 'lingRegister', null,
+      ['gao-xiping', 'chun-yangchun', 'luo-shicheng', 'bian-shilong']],
+    ['gong-wulin-office', '龚州都督府', 'gong-wulin', 'lingRegister', 'gui-ling-office',
+      ['gong-wulin', 'meng-lishan', 'bin-lingfang', 'cheng-shanglin', 'yan-anji']],
     ['gui-ling-office', '桂州都督府', 'gui-ling', 'lingRegister', null, [
       'gui-ling', 'zhao-pingle', 'he-linhe', 'fu-longping', 'wu-ling', 'rong-ling', 'lian-ling', 'xiu-changlin',
-      'qin-qinjiang', 'heng-ningpu', 'yong-xuanhua', 'rong-rongshui', 'liu-maping', 'gui-yuping', 'xiang-wuhua', 'bin-lingfang'
+      'qin-qinjiang', 'heng-ningpu', 'yong-xuanhua', 'rong-rongshui', 'liu-maping', 'gui-yuping', 'xiang-wuhua', 'bin-lingfang',
+      'teng-yongping', 'bai-bobai'
     ]],
     ['yong-xuanhua-office', '邕州都督府', 'yong-xuanhua', 'lingRegister', 'gui-ling-office', ['yong-xuanhua']],
     ['die-hechuan-office', '叠州都督府', 'die-hechuan', 'longyou', null,
