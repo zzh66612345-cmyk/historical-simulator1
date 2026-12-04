@@ -217,7 +217,6 @@ test('639 gazetteer points extend independent civil records and preserve the fro
   assert.equal(current.seats.haozhi.gazetteerRef, 'hvd_70265');
   assert.equal(current.districts.haozhi.source, 'qianzhou');
   assert.equal(current.seats.haozhi.confidence, '地名库约定位');
-  assert.equal(current.seats['anxiang-he'], undefined);
   assert.ok(World.valid(current, 'tang-639'));
   assert.ok(Scenarios.valid({scenario: {id: 'tang-639', dataVersion: 'tang-sources-2026-12-03.9'}, date: '0640-01-01'}));
   assert.ok(Scenarios.valid({scenario: {id: 'tang-639', dataVersion: 'tang-sources-2026-12-03.10'}, date: '0640-01-01'}));
@@ -436,6 +435,28 @@ test('the 639 Guannei register preserves early county names and border governanc
   assert.ok(seats['long-qianyuan'].geographyId);
   assert.equal(Scenarios.seatForPlace(12, 'tang-639'), 'long-qianyuan');
   assert.ok(Scenarios.valid({scenario: {id: 'tang-639', dataVersion: 'tang-sources-2026-12-04.19'}, date: '0640-01-01'}));
+  assert.ok(World.valid(world, 'tang-639'));
+});
+
+test('the 639 Longyou and Shannan register distinguishes early names, county transfers and seats', () => {
+  const world = World.create('tang-639');
+  const {districts, seats} = world;
+  assert.equal(districts['meixiang-tao-lintan'].parent, 'tao-lintan');
+  assert.equal(districts['jicheng-min-yile'].name, '基城县');
+  assert.equal(districts['michuan-he'].parent, 'he-long');
+  assert.equal(seats['anxiang-he'].gazetteerRef, 'hvd_70128');
+  assert.equal(seats['anxiang-he'].parent, 'he-long');
+  assert.ok(districts['die-hechuan-office'].commandedDistricts.includes('min-yile'));
+  assert.ok(districts['lan-governorate'].commandedDistricts.includes('liang-hex'));
+  assert.equal(districts['shan-long-office'].seatAt, 'shan-long');
+  assert.equal(seats['fang-changfen'], undefined);
+  assert.equal(districts['fuyang-ji-nanjiang'].parent, 'ji-nanjiang');
+  assert.equal(districts['wuning-wan-nanpu'].parent, 'wan-nanpu');
+  assert.equal(districts['qingshui-zhong-linjiang'].name, '清水县');
+  assert.equal(districts['longhua-fu-fuling'].name, '隆化县');
+  assert.ok(seats['shang-shangluo'].geographyId);
+  assert.equal(Scenarios.seatForFrontier('商州', 'tang-639'), 'shang-shangluo');
+  assert.ok(Scenarios.valid({scenario: {id: 'tang-639', dataVersion: 'tang-sources-2026-12-04.20'}, date: '0640-01-01'}));
   assert.ok(World.valid(world, 'tang-639'));
 });
 
