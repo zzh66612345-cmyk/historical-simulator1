@@ -393,6 +393,30 @@ test('the 639 Jiangnan register records dated county names and separate Hong and
   assert.ok(World.valid(world, 'tang-639'));
 });
 
+test('the 639 Qian and Huai register separates local governance, civil jurisdiction and same-named places', () => {
+  const world = World.create('tang-639');
+  const {districts, seats} = world;
+  assert.equal(districts['suiyang-yi-suiyang'].parent, 'yi-suiyang');
+  assert.equal(districts['suiyang-past-lao-yiquan'].name, '绥养县');
+  assert.equal(districts['lao-yiquan'].administrator, null);
+  assert.equal(districts['yiquan-lao-yiquan'].administrator, null);
+  assert.equal(districts['qian-pengshui-office'].seatAt, 'qian-pengshui');
+  assert.ok(districts['qian-pengshui-office'].commandedDistricts.includes('lao-yiquan'));
+  assert.equal(districts['gongshui-bo-gongshui'].seatAt, 'bo-gongshui');
+  assert.equal(districts['santing-chen-yuanling'].parent, 'chen-yuanling');
+  assert.equal(districts['an-anlu-office'], undefined);
+  assert.equal(districts['mian-hanyang'].area, '淮南道');
+  assert.equal(districts['lanxi-qi-qichun'].name, '兰溪县');
+  assert.equal(districts['quan-min'].area, '岭南道');
+  assert.equal(districts['longxi-quan-min'].parent, 'quan-min');
+  assert.ok(seats['longxi-quan-min'].gazetteerRef);
+  assert.equal(districts['changxi-quan-min'], undefined);
+  assert.equal(Scenarios.seatForFrontier('黄州', 'tang-639'), 'huang-huanggang');
+  assert.equal(Scenarios.seatForFrontier('泉州', 'tang-639'), 'quan-min');
+  assert.ok(Scenarios.valid({scenario: {id: 'tang-639', dataVersion: 'tang-sources-2026-12-04.18'}, date: '0640-01-01'}));
+  assert.ok(World.valid(world, 'tang-639'));
+});
+
 test('Shenzhou reform transfers its five counties only if each original affiliation remains in force', () => {
   const History = require('../history-22.js');
   const reform = History.records.find(row => row.id === 'shen-hebei-division');
