@@ -501,6 +501,25 @@ test('the 639 Lingnan frontier register distinguishes county transfers and pre-E
   assert.ok(World.valid(world, 'tang-639'));
 });
 
+test('the 639 Central Plains register keeps historical seats and late reforms distinct', () => {
+  const world = World.create('tang-639');
+  const {districts, seats} = world;
+  assert.equal(districts['xiao-shan-shanxian'].name, '崤县');
+  assert.equal(districts['guo-hongnong'].area, '河南道');
+  assert.equal(districts['changqing-ji-lu'].parent, 'ji-lu');
+  assert.equal(districts['juye-dai-shanfu'].parent, 'dai-shanfu');
+  assert.equal(districts['jingxing-jing-jingxing'].parent, 'jing-jingxing');
+  assert.equal(districts['xie-yu-anyi'].parent, 'yu-anyi');
+  assert.equal(districts['yuxiang-pu'].parent, 'pu');
+  assert.equal(districts['jiachuan-jing-diping'].parent, 'jing-diping');
+  assert.equal(districts['xincheng-deng-rang'].name, '新城县');
+  assert.equal(Scenarios.seatForPlace(18, 'tang-639'), 'hua-baima');
+  assert.equal(Scenarios.seatForFrontier('恒州', 'tang-639'), 'heng-zhending');
+  assert.ok(seats['heng-zhending'].geographyId);
+  assert.ok(Scenarios.valid({scenario: {id: 'tang-639', dataVersion: 'tang-sources-2026-12-04.24'}, date: '0640-01-01'}));
+  assert.ok(World.valid(world, 'tang-639'));
+});
+
 test('Shenzhou reform transfers its five counties only if each original affiliation remains in force', () => {
   const History = require('../history-22.js');
   const reform = History.records.find(row => row.id === 'shen-hebei-division');
