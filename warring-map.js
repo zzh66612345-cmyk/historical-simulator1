@@ -141,7 +141,9 @@ const WarringStatesMap = (() => {
     }
     for (const [id, army] of Object.entries(armies)) {
       if (!safeId(id) || !record(army) || !label(army.name) || !active(army.country) || army.country === null
-          || !has(cells, army.cell) || army.next !== null && !atlas.topology.neighbors[army.cell].has(army.next)
+          || !has(cells, army.cell)
+          || (army.retiredLeg === true ? !atlas.retiredEdge?.(army.cell, army.next)
+            : army.next !== null && !atlas.topology.neighbors[army.cell].has(army.next))
           || !Number.isFinite(army.progress) || army.progress < 0 || army.progress >= 1
           || army.next === null && army.progress !== 0) return false;
     }
@@ -253,8 +255,10 @@ const WarringStatesMap = (() => {
       case 'march-progress':
         if (!targetArmy || targetArmy.next === null || !Number.isFinite(progress)
             || progress < targetArmy.progress || progress > 1) return false;
-        if (progress === 1) Object.assign(targetArmy, {cell: targetArmy.next, next: null, progress: 0});
-        else targetArmy.progress = progress;
+        if (progress === 1) {
+          Object.assign(targetArmy, {cell: targetArmy.next, next: null, progress: 0});
+          delete targetArmy.retiredLeg;
+        } else targetArmy.progress = progress;
         break;
       default:
         return false;

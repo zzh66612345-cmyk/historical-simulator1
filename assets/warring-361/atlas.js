@@ -6,8 +6,9 @@ const Warring361Atlas = (() => {
   const base = typeof module !== 'undefined' ? require('./base.js') : Warring361Base;
   const data = typeof module !== 'undefined' ? require('./national.js') : Warring361National;
   const {patches, alignments, traces} = typeof module !== 'undefined' ? require('./districts.js') : Warring361Districts;
-  const previousVersion = 'warring-361-prototype.6';
-  const version = 'warring-361-prototype.7';
+  const shore = typeof module !== 'undefined' ? require('./shore.js') : Warring361Shore;
+  const version = 'warring-361-prototype.8';
+  const retiredEdge = (from, to) => from === 'r016' && to === 'r019' || from === 'r019' && to === 'r016';
   const sources = {...base.sources, etopo: {title: 'NOAA NCEI · ETOPO 2022 地势参考',
     url: 'https://oceanwatch.pifsc.noaa.gov/erddap/griddap/ETOPO_2022_v1_60s.html'}};
   const opening = structuredClone(base.opening);
@@ -95,6 +96,21 @@ const Warring361Atlas = (() => {
     geometry[id] = {...original, ...alignment, evidence};
   }
 
+  const earlierMaps = new Map([
+    ['warring-361-prototype.6', previousGeometry],
+    ['warring-361-prototype.7', {...geometry}]
+  ]);
+  for (const [id, coast] of Object.entries(shore)) {
+    const original = geometry[id];
+    const center = administrationById[districts[id]?.center];
+    if (!original || !map.contains(coast.point, coast.rings) ||
+        center && !map.contains(center.placement.point, coast.rings)) throw new Error('海岸线偏离地望 · ' + id);
+    const evidence = {...original.evidence, confidence: 'low',
+      sources: [...new Set([...original.evidence.sources, 'frontier-map-350'])],
+      note: original.evidence.note + '海岸参照前350年形势图概化，开局海陆位置可信度较低。沿海势力范围另须考证。'};
+    geometry[id] = {...original, ...coast, evidence};
+  }
+
   const matching = point => Object.keys(geometry).filter(id => map.contains(point, geometry[id].rings));
   for (const location of Object.values(siteLocations)) location.matchingCells = matching(location.point);
   for (const record of administration) {
@@ -122,14 +138,22 @@ const Warring361Atlas = (() => {
   // An old political transaction covered the whole parent. Never replace a
   // transferred city, edited region or army with the revised opening state.
   function migrate(save) {
-    if (save.atlasVersion === previousVersion) {
-      // No topology change in this revision. Keep the site attached to its
-      // original cell even if the earlier display point now lies outside.
-      if (!map.valid({...model, version: previousVersion, geometry: previousGeometry}, save)) return null;
+    const earlier = earlierMaps.get(save.atlasVersion);
+    if (earlier) {
+      // The .6 and .7 meshes shared the same graph, including a false
+      // land bridge across the Bohai. Validate before adapting old orders.
+      const neighbors = {...model.topology.neighbors};
+      for (const [from, to] of [['r016', 'r019'], ['r019', 'r016']]) {
+        neighbors[from] = new Set([...neighbors[from], to]);
+      }
+      if (!map.valid({...model, version: save.atlasVersion, geometry: earlier, topology: {neighbors}}, save)) return null;
       const revision = structuredClone(save);
       for (const site of Object.values(revision.sites)) {
         const cell = geometry[site.cell];
         if (!map.contains(site.point, cell.rings)) site.point = [...cell.point];
+      }
+      for (const army of Object.values(revision.armies)) {
+        if (retiredEdge(army.cell, army.next)) army.retiredLeg = true;
       }
       revision.atlasVersion = version;
       return revision;
@@ -160,6 +184,10 @@ const Warring361Atlas = (() => {
     }
     for (const army of Object.values(result.armies)) {
       if (!army.next || model.topology.neighbors[army.cell].has(army.next)) continue;
+      if (retiredEdge(army.cell, army.next)) {
+        army.retiredLeg = true;
+        continue;
+      }
       const destination = membersOf(army.next);
       const source = membersOf(army.cell).find(id => destination.some(next => model.topology.neighbors[id].has(next)));
       if (!source) return null;
@@ -171,11 +199,12 @@ const Warring361Atlas = (() => {
   }
 
   const model = map.compile({...base, version, sources, opening, geometry, administration, administrationById,
-    siteLocations, districts, migrate});
+    siteLocations, districts, migrate, retiredEdge});
   for (const [parent, neighbors] of Object.entries(base.topology.neighbors)) {
     const adjacent = new Set(membersOf(parent).flatMap(id => [...model.topology.neighbors[id]].map(parentOf)));
     adjacent.delete(parent);
-    if (neighbors.size !== adjacent.size || [...neighbors].some(id => !adjacent.has(id))) {
+    const surviving = [...neighbors].filter(id => !retiredEdge(parent, id));
+    if (surviving.length !== adjacent.size || surviving.some(id => !adjacent.has(id))) {
       throw new Error('分区破坏原图相邻关系 · ' + parent);
     }
   }

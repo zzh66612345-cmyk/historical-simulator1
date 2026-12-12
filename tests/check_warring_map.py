@@ -176,6 +176,17 @@ def run(browser, url, native=False):
         expect(page.locator('#warring-detail h2')).to_have_text(expected)
         button(page, '关闭详情').click()
 
+    point = svg_point(1010, 199)
+    touch('touchStart', [(1, *point)])
+    touch('touchEnd')
+    expect(page.locator('#warring-detail')).to_be_hidden()
+    point = svg_point(1010, 280)
+    touch('touchStart', [(1, *point)])
+    touch('touchEnd')
+    expect(page.locator('#warring-detail h2')).to_have_text('即墨')
+    expect(page.locator('#warring-detail')).to_contain_text('海岸参照前350年形势图概化')
+    button(page, '关闭详情').click()
+
     origin = svg_point(380, 450)
     touch('touchStart', [(1, *origin)])
     touch('touchMove', [(1, origin[0] + 38, origin[1] - 25)])

@@ -422,6 +422,9 @@ const {patches, alignments, traces} = require('../assets/warring-361/districts.j
 const previousMap = MapModel.compile({...atlas, version: 'warring-361-prototype.6',
   geometry: Object.fromEntries(Object.entries(atlas.geometry).map(([id, geo]) =>
     [id, {...geo, ...(patches[id] ?? base.geometry[id]), evidence: geo.evidence}]))});
+const inland = MapModel.compile({...previousMap, version: 'warring-361-prototype.7',
+  geometry: Object.fromEntries(Object.entries(previousMap.geometry).map(([id, geo]) =>
+    [id, {...geo, ...alignments[id]}]))});
 const parentOf = id => atlas.districts[id]?.parent ?? id;
 const polygonArea = rings => rings.reduce((area, ring) => area + Math.abs(ring.slice(1)
   .reduce((sum, [x, y], i) => sum + ring[i][0] * y - x * ring[i][1], 0)) / 2, 0);
@@ -441,7 +444,7 @@ test('terrain districts cover each original footprint, preserve coast and align 
     assert.ok(members.includes(parent));
     const area = members.reduce((sum, id) => sum + polygonArea(previousMap.geometry[id].rings), 0);
     assert.ok(Math.abs(area - polygonArea(original.rings)) < .001, parent);
-    const neighbors = new Set(members.flatMap(id => [...atlas.topology.neighbors[id]].map(parentOf)));
+    const neighbors = new Set(members.flatMap(id => [...inland.topology.neighbors[id]].map(parentOf)));
     neighbors.delete(parent);
     assert.deepEqual(neighbors, base.topology.neighbors[parent]);
     const perimeter = MapModel.cellBoundary(previousMap, id => parentOf(id) === parent);
@@ -450,7 +453,7 @@ test('terrain districts cover each original footprint, preserve coast and align 
   }
   const coast = model => MapModel.boundaries(model, MapModel.create(model)).exterior
     .reduce((sum, key) => sum + segmentLength(key), 0);
-  assert.ok(Math.abs(coast(atlas) - coast(base)) < .0001);
+  assert.ok(Math.abs(coast(inland) - coast(base)) < .0001);
   for (const [id, {center}] of Object.entries(atlas.districts)) {
     const record = atlas.administrationById[center];
     const {rings, point, evidence} = atlas.geometry[id];
@@ -531,7 +534,10 @@ test('every older marching edge maps to a traversable pair while retaining order
     assert.equal(parentOf(army.cell), old.armies[id].cell);
     assert.equal(parentOf(army.next), old.armies[id].next);
     assert.equal(army.progress, .61);
-    assert.ok(atlas.topology.neighbors[army.cell].has(army.next));
+    if (atlas.retiredEdge(army.cell, army.next)) {
+      assert.equal(army.retiredLeg, true);
+      assert.equal(atlas.topology.neighbors[army.cell].has(army.next), false);
+    } else assert.ok(atlas.topology.neighbors[army.cell].has(army.next));
   }
   const done = MapModel.apply(atlas, result, Object.keys(result.armies).map(target =>
     ({type: 'march-progress', target, progress: 1})));
@@ -574,12 +580,12 @@ test('north, Suiyang and southern revisions change hit tests without new gaps, l
     assert.deepEqual(hits(previousMap), [before]);
     assert.deepEqual(hits(atlas), [after]);
   }
-  const delta = Object.keys(alignments).reduce((sum, id) => sum + polygonArea(atlas.geometry[id].rings)
+  const delta = Object.keys(alignments).reduce((sum, id) => sum + polygonArea(inland.geometry[id].rings)
     - polygonArea(previousMap.geometry[id].rings), 0);
   assert.ok(Math.abs(delta) < .00001);
-  assert.deepEqual(atlas.topology.neighbors, previousMap.topology.neighbors);
+  assert.deepEqual(inland.topology.neighbors, previousMap.topology.neighbors);
   assert.deepEqual(new Set(MapModel.boundaries(previousMap, previousMap.opening).exterior),
-    new Set(MapModel.boundaries(atlas, atlas.opening).exterior));
+    new Set(MapModel.boundaries(inland, inland.opening).exterior));
   assert.equal(atlas.gameplayFrontiers['qin-wei-comparison'], undefined);
   assert.equal(atlas.administrationById['chu-ku'].openingStatus, 'disputed');
   for (const site of ['shangqiu', 'xiao', 'pengcheng', 'chen', 'lingshou', 'xi']) {
@@ -606,4 +612,67 @@ test('v6 save retains custom seat, territory, city controller and in-flight cros
   assert.deepEqual(upgraded.sites['old-town'], {...world.sites['old-town'], point: atlas.geometry.r034.point});
   world.sites['old-town'].point = [-1, 0];
   assert.throws(() => MapModel.readSave(atlas, {getItem: () => JSON.stringify(world)}), /损坏/);
+});
+
+test('period shoreline removes the spurious Qi triangle, keeps towns inland and has no internal rifts', () => {
+  const shore = require('../assets/warring-361/shore.js');
+  assert.equal(Object.keys(shore).length, 7);
+  assert.equal(atlas.geometry.r019.rings.length, 1);
+  for (const [id, neighbors] of Object.entries(inland.topology.neighbors)) {
+    const unchanged = new Set([...neighbors].filter(other =>
+      !(id === 'r016' && other === 'r019' || id === 'r019' && other === 'r016')));
+    assert.deepEqual(atlas.topology.neighbors[id], unchanged);
+  }
+  const outer = new Map();
+  for (const [key, sides] of atlas.topology.edges) {
+    if (sides.length !== 1) continue;
+    const [a, b] = key.split('|');
+    for (const [u, v] of [[a, b], [b, a]]) {
+      if (!outer.has(u)) outer.set(u, []);
+      outer.get(u).push(v);
+    }
+  }
+  const seen = new Set();
+  const queue = [outer.keys().next().value];
+  for (const vertex of queue) {
+    if (seen.has(vertex)) continue;
+    seen.add(vertex);
+    assert.equal(outer.get(vertex).length, 2, vertex);
+    queue.push(...outer.get(vertex));
+  }
+  assert.equal(seen.size, outer.size);
+  assert.ok(MapModel.contains([1010, 199], inland.geometry.r019.rings));
+  assert.equal(Object.values(atlas.geometry).some(cell => MapModel.contains([1010, 199], cell.rings)), false);
+  assert.ok(!MapModel.contains([1010, 280], inland.geometry.r019.rings));
+  assert.ok(MapModel.contains([1010, 280], atlas.geometry.r019.rings));
+  for (const id of ['jimo', 'linzi', 'wu', 'kuaiji']) {
+    const {cell} = atlas.opening.sites[id];
+    assert.ok(MapModel.contains(atlas.siteLocations[id].point, atlas.geometry[cell].rings));
+    assert.ok(atlas.geometry[cell].evidence.sources.includes('frontier-map-350'));
+    assert.equal(atlas.geometry[cell].evidence.confidence, 'low');
+  }
+});
+
+test('old crossing can finish exactly once, and new marches cannot traverse the Bohai', () => {
+  const start = MapModel.create(inland);
+  const orders = [{type: 'create-army', target: 'old', name: '旧档行军', country: 'qi', cell: 'r019'},
+    {type: 'march', target: 'old', next: 'r016'}, {type: 'march-progress', target: 'old', progress: .35}];
+  assert.equal(MapModel.apply(atlas, MapModel.create(atlas), orders), null);
+  start.sites['legacy-port'] = {...structuredClone(start.sites.jimo), point: [1010, 199]};
+  const earlier = MapModel.apply(inland, start, orders);
+  const current = MapModel.readSave(atlas, {getItem: () => JSON.stringify(earlier)});
+  assert.deepEqual(current.sites['legacy-port'].point, atlas.geometry.r019.point);
+  assert.equal(current.sites['legacy-port'].cell, 'r019');
+  assert.equal(current.armies.old.progress, .35);
+  assert.equal(current.armies.old.retiredLeg, true);
+  const stored = new Map();
+  const storage = {getItem: key => stored.get(key), setItem: (key, value) => stored.set(key, value)};
+  MapModel.writeSave(atlas, current, storage);
+  const arrived = MapModel.apply(atlas, MapModel.readSave(atlas, storage),
+    [{type: 'march-progress', target: 'old', progress: 1}]);
+  assert.equal(arrived.armies.old.cell, 'r016');
+  assert.equal(arrived.armies.old.retiredLeg, undefined);
+  assert.equal(MapModel.apply(atlas, arrived, [{type: 'march', target: 'old', next: 'r019'}]), null);
+  current.armies.old.next = 'r003';
+  assert.equal(MapModel.valid(atlas, current), false);
 });

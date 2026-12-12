@@ -313,3 +313,9 @@
 - 分区提交 `00f5ac5` 已推送，[GitHub Actions 战国地图专项](https://github.com/zzh66612345-cmyk/historical-simulator1/actions/runs/49025754447/job/150797726421)通过。后续资料版本 `.7` 将燕与中山、宋与楚、楚与越三段接界的部分走向用于游戏几何。合计 7 段、19 个地块、10 个势力，可信度均较低。秦魏河西仍限前350年对照。[几何来源及局限](docs/warring-361-coverage.md)
 - `node --test --test-isolation=none tests/warring-map.test.js` 24 项通过。旧档治所、军队、领土迁移、原有 69 区邻接及三个接界落点通过。分区生成 `--check` 复现通过。`HISTSIM_CHROMIUM=/usr/bin/chromium python3 tests/check_warring_map.py` 横屏点选新边线、局部割地、原生转发协议模拟和断网进入通过。
 - 剩余重点为其余疆界及名录空缺、海岸与古水系、关津道路和未核定的行政边界。完整地图、Android 真机及正式发布条件尚未满足。仅修改战国地图，唐朝两个年份继续暂停。
+
+### V2.3 战国地图 · 渤海至越地海岸
+
+- 接界更新 `1f83a67` 已推送，[战国地图专项](https://github.com/zzh66612345-cmyk/historical-simulator1/actions/runs/49026193410/job/150799147932)通过。沿用相同许可的前350年地图，复原燕、齐、越沿海 7 个地块的可点击轮廓，公开标为低可信度。移除即墨跨海三角形及燕东至即墨的错误陆路，保留原型文件、69 个地块和其余相邻关系。
+- 地图资料版本 `.8` 允许旧档已经出发的行军完成本次行程，抵达后不能沿已撤销的陆路再次出发。旧城邑落海时校正游戏点，保留原关联合属及独立史料坐标。
+- `node --test --test-isolation=none tests/warring-map.test.js` 26 项通过，海岸生成 `--check` 通过。横屏 Chromium 的实际改线坐标、海面点选、触控转发和断网重开通过。剩余各地疆域、史实行政辖境、古水系关津与 Android 实机测试待继续，未合并或正式发布。[史料、统计和验收范围](docs/warring-361-coverage.md)
