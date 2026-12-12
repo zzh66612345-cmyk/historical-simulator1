@@ -3,6 +3,7 @@
 const Warring361Atlas = (() => {
   const MapModel = typeof module !== 'undefined' ? require('../../warring-map.js') : WarringStatesMap;
   const prototype = typeof module !== 'undefined' ? require('./prototype.js') : Warring361Prototype;
+  const nationalData = typeof module !== 'undefined' ? require('./national.js') : Warring361National;
   const yanghua = typeof module !== 'undefined' ? require('./yanghua.js') : Warring361Yanghua;
   const sources = {
     'user-map': {title: '用户提供的《战国361地图原型》', url: null},
@@ -48,7 +49,8 @@ const Warring361Atlas = (() => {
     'chu-counties': {title: '中国人民大学清史研究所·先秦县制研究述评', url: 'https://iqh.ruc.edu.cn/old/zglsdlyj/lsdl_xsdt/ztsp/c675eeae45d04989bab440714341bb76.htm'},
     'zuo-ai17': {title: '《左传·哀公十七年》', url: 'https://ctext.org/chun-qiu-zuo-zhuan/ai-gong-shi-qi-nian/zh'},
     'xi-location': {title: '史念海《西周与春秋时期华族与非华族的杂居及其地理分布》（下）', url: 'https://zgld.cbpt.cnki.net/portal/journal/portal/client/paper/25e02e6938e7909fea235da9cfb73930'},
-    'yellow-river': {title: '黄河下游先秦河道研究概述', url: 'https://paper.people.com.cn/rmlt/html/2020-09/01/content_2010936.htm'}
+    'yellow-river': {title: '黄河下游先秦河道研究概述', url: 'https://paper.people.com.cn/rmlt/html/2020-09/01/content_2010936.htm'},
+    ...nationalData.sources
   };
   const provisionalBoundary = {
     kind: 'game-unit', confidence: 'low', sources: ['user-map'],
@@ -139,10 +141,10 @@ const Warring361Atlas = (() => {
       attestation: '魏文侯时已见西河守', openingStatus: 'continuity',
       location: '黄河以西秦魏接境地带。吴起曾任西河守，开局时西河与上郡的层级及分别辖境仍待核对。',
       referenceCell: 'r006', sources: ['wu-qi', 'qin-annals']},
-    {id: 'wei-ye', name: '邺', country: 'wei', level: '邑', parent: null, seat: null,
+    {id: 'wei-ye', name: '邺', country: 'wei', level: '邑', parent: null, seat: 'ye',
       attestation: '魏文侯时已见治邺', openingStatus: 'continuity',
       location: '西门豹守邺见于《魏世家》。后世典籍有称邺令者，先保留邺邑及其任守记录。',
-      sources: ['wei-history', 'chu-counties']},
+      referenceCell: 'r010', sources: ['wei-history', 'chu-counties']},
     {id: 'chu-chen', name: '陈', country: 'chu', level: '县', parent: null, seat: 'chen',
       attestation: '楚惠王时再县陈', openingStatus: 'continuity',
       location: '今河南淮阳一带。记录楚惠王时灭陈置县，与较早曾恢复独立的陈国分开。',
@@ -154,7 +156,19 @@ const Warring361Atlas = (() => {
     {id: 'chu-xi', name: '息', country: 'chu', level: '县', parent: null, seat: null,
       attestation: '《左传》追述楚文王置县', openingStatus: 'continuity',
       location: '故息国地涉及今河南息县西南一带。早期设县有文献可查，前361年辖境继续待核。',
-      sources: ['zuo-ai17', 'xi-location']}
+      referenceCell: 'r027', sources: ['zuo-ai17', 'xi-location']},
+    {id: 'han-yiyang', name: '宜阳', country: 'han', level: '邑', parent: null, seat: 'yiyang',
+      attestation: '韩列侯时秦攻宜阳', openingStatus: 'continuity',
+      location: '洛水南岸宜阳一带。文献记秦攻取六邑，开局的具体邑界与制度层级待考。',
+      referenceCell: 'r023', sources: ['han-history']},
+    {id: 'han-yangdi', name: '阳翟', country: 'han', level: '邑', parent: null, seat: 'yangdi',
+      attestation: '《韩世家》韩景侯九年', openingStatus: 'continuity',
+      location: '郑曾围攻阳翟。韩国迁郑后的管辖范围及阳翟下属建制待考。',
+      referenceCell: 'r022', sources: ['han-history']},
+    {id: 'zhou-henan', name: '河南', country: 'zhou', level: '封地', parent: null, seat: null,
+      attestation: '《周本纪》周考王封弟于河南', openingStatus: 'continuity',
+      location: '今洛阳盆地。区分周王室与封地治理，暂未重划封地内外界线。',
+      referenceCell: 'r033', sources: ['zhou-annals', 'zhou-archaeology']}
   ].map(row => ({...row, extent: null, establishmentConfidence: 'high'}));
 
   // Indexed by the user atlas cells where the historical issue needs to be reviewed.
@@ -243,6 +257,23 @@ const Warring361Atlas = (() => {
     if (capital) countries[sovereign].capital = id;
   }
 
+  for (const [id, referenceCell, name, confidence, note, references, coordinate, tgazId, locationNote] of nationalData.places) {
+    const sovereign = cells[referenceCell].sovereign;
+    const point = project(coordinate);
+    const matchingCell = Object.keys(geometry).find(cell =>
+      cells[cell].sovereign === sovereign && MapModel.contains(point, geometry[cell].rings));
+    const cell = matchingCell ?? referenceCell;
+    sites[id] = {name, kind: 'settlement', cell, sovereign, controller: sovereign,
+      point: matchingCell ? point : geometry[cell].point, coordinate,
+      evidence: {kind: 'historical', confidence, note, sources: references}};
+    locationReferences[id] = {coordinate, tgazId, kind: 'retrospective', confidence: 'medium',
+      note: locationNote, sources: [...references, 'tgaz-2018']};
+  }
+  for (const [id, [coordinate, tgazId, note]] of Object.entries(nationalData.comparisons)) {
+    locationReferences[id] = {coordinate, tgazId, kind: 'retrospective', confidence: 'medium', note,
+      sources: [...sites[id].evidence.sources, 'tgaz-2018']};
+  }
+
   const siteLocations = Object.fromEntries(Object.entries(locationReferences).map(([id, reference]) => {
     const coordinate = reference.coordinate ?? sites[id].coordinate;
     const point = project(coordinate);
@@ -253,8 +284,8 @@ const Warring361Atlas = (() => {
     return [id, {...reference, coordinate, point, matchingCells}];
   }));
 
-  const version = 'warring-361-prototype.3';
-  const legacyVersions = new Set(['warring-361-prototype.1', 'warring-361-prototype.2']);
+  const version = 'warring-361-prototype.4';
+  const legacyVersions = new Set(['warring-361-prototype.1', 'warring-361-prototype.2', 'warring-361-prototype.3']);
   function migrate(save) {
     if (!legacyVersions.has(save.atlasVersion) ||
         !MapModel.valid({...model, version: save.atlasVersion}, save)) return null;
@@ -286,6 +317,46 @@ const Warring361Atlas = (() => {
       throw new Error('战国原型邻接关系不一致 · ' + cell.id);
     }
   }
+  const hasSources = refs => refs.length > 0 && refs.every(ref => Object.hasOwn(sources, ref));
+  const countryProfiles = Object.fromEntries(Object.entries(nationalData.countries).map(([id, [core, note, refs]]) => {
+    if (!Object.hasOwn(countries, id) || !hasSources(refs)) throw new Error('战国势力史源有误 · ' + id);
+    return [id, {core, note, sources: refs}];
+  }));
+  const divisionByCell = {};
+  const divisions = {};
+  for (const [id, name, members, confidence, note, refs] of nationalData.divisions) {
+    const country = cells[members[0]]?.sovereign;
+    if (!country || Object.hasOwn(divisions, id) || !hasSources(refs)
+        || !['low', 'medium'].includes(confidence)) throw new Error('战国地域数据有误 · ' + id);
+    const area = new Set(members);
+    const remaining = new Set(area);
+    const queue = [members[0]];
+    for (const member of queue) {
+      if (!remaining.delete(member)) continue;
+      queue.push(...[...model.topology.neighbors[member]].filter(neighbor => remaining.has(neighbor)));
+    }
+    if (remaining.size || members.length !== area.size) throw new Error('战国地域分区不连通 · ' + id);
+    for (const member of area) {
+      if (divisionByCell[member] || cells[member]?.sovereign !== country) {
+        throw new Error('战国地域归属或覆盖有误 · ' + member);
+      }
+      divisionByCell[member] = id;
+    }
+    divisions[id] = {id, name, members, country, confidence, boundaryConfidence: 'low', note, sources: refs,
+      edges: MapModel.cellBoundary(model, member => area.has(member))};
+  }
+  if (nationalData.yearBce !== model.yearBce || Object.keys(countryProfiles).length !== Object.keys(countries).length
+      || Object.keys(divisionByCell).length !== Object.keys(cells).length) throw new Error('战国全国地域资料覆盖不全');
+  const districtEdges = {medium: [], low: []};
+  for (const [key, [a, b]] of model.topology.edges) {
+    if (!b || cells[a.id].sovereign !== cells[b.id].sovereign) continue;
+    const left = divisions[divisionByCell[a.id]];
+    const right = divisions[divisionByCell[b.id]];
+    if (left === right) continue;
+    const confidence = left.confidence === 'medium' && right.confidence === 'medium' ? 'medium' : 'low';
+    districtEdges[confidence].push(key);
+  }
+  model.national = {countryProfiles, divisions, divisionByCell, districtEdges};
   return model;
 })();
 

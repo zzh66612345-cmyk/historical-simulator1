@@ -7,6 +7,7 @@ const atlas = require('../assets/warring-361/atlas.js');
 const prototype = require('../assets/warring-361/prototype.js');
 const rivers = require('../assets/warring-361/hydrography.js');
 const terrain = require('../assets/warring-361/terrain.js');
+const nationalData = require('../assets/warring-361/national.js');
 
 test('the approved prototype round-trips through the common edges and original palette', () => {
   assert.equal(prototype.states.length, 16);
@@ -24,6 +25,26 @@ test('the approved prototype round-trips through the common edges and original p
   }
   for (const {id, color} of prototype.states) assert.equal(atlas.opening.countries[id].color, color);
   assert.equal(atlas.geometry.r019.rings.length, 2);
+});
+
+test('national reference divisions cover all polities and dissolve shared internal edges', () => {
+  const {divisions, countryProfiles, divisionByCell, districtEdges} = atlas.national;
+  assert.deepEqual(Object.keys(countryProfiles).sort(), Object.keys(atlas.opening.countries).sort());
+  assert.deepEqual(Object.keys(divisionByCell).sort(), Object.keys(atlas.geometry).sort());
+  assert.equal(Object.keys(divisions).length, 38);
+  const shared = [...atlas.topology.edges].find(([, edge]) =>
+    edge.length === 2 && edge.every(({id}) => id === 'r038' || id === 'r039'))[0];
+  assert.equal(divisionByCell.r038, divisionByCell.r039);
+  assert.ok(!divisions[divisionByCell.r038].edges.includes(shared));
+  assert.ok(![...districtEdges.medium, ...districtEdges.low].includes(shared));
+  assert.ok(Object.values(divisions).every(({boundaryConfidence}) => boundaryConfidence === 'low'));
+
+  const opening = MapModel.create(atlas);
+  const weiBorder = state => MapModel.cellBoundary(atlas, id => state.cells[id].sovereign === 'wei');
+  const ceded = MapModel.apply(atlas, opening, [{type: 'cede-cell', target: 'r038', country: 'wei'}]);
+  assert.notDeepEqual(weiBorder(ceded), weiBorder(opening));
+  assert.equal(divisionByCell.r038, 'ba-valley');
+  assert.equal(divisions[divisionByCell.r038].country, 'ba');
 });
 
 test('occupying a capital city leaves sovereignty, its enclosing cell and all national borders intact', () => {
@@ -131,8 +152,8 @@ test('army moves use shared edges and its state saves independently of the two T
 });
 
 test('documented jurisdictions, archaeological anchors and modern river references remain distinct', () => {
-  assert.equal(atlas.administration.length, 10);
-  assert.equal(new Set(atlas.administration.map(row => row.id)).size, 10);
+  assert.equal(atlas.administration.length, 13);
+  assert.equal(new Set(atlas.administration.map(row => row.id)).size, atlas.administration.length);
   for (const row of atlas.administration) {
     assert.ok(atlas.opening.countries[row.country]);
     assert.ok(row.sources.every(source => atlas.sources[source]));
@@ -196,7 +217,7 @@ test('Yanghua basins, boreholes and the Huayin remnant remain separate research 
 });
 
 test('field and index coordinates remain independent of the prototype cell linked to each settlement', () => {
-  assert.equal(Object.keys(atlas.siteLocations).length, 7);
+  assert.equal(Object.keys(atlas.siteLocations).length, 25);
   for (const location of Object.values(atlas.siteLocations)) {
     assert.ok(location.sources.every(source => atlas.sources[source]));
     assert.ok(location.matchingCells.length > 0);
@@ -214,6 +235,27 @@ test('field and index coordinates remain independent of the prototype cell linke
   ]);
   assert.equal(changed.sites.yong.controller, 'qin');
   assert.equal(changed.countries.qin.capital, 'yong');
+});
+
+test('batch location records keep marker provenance and preserve prior political play', () => {
+  for (const [id] of nationalData.places) {
+    const site = atlas.opening.sites[id];
+    assert.ok(MapModel.contains(site.point, atlas.geometry[site.cell].rings));
+    assert.match(atlas.siteLocations[id].tgazId, /^hvd_[0-9]+$/);
+  }
+  assert.equal(atlas.opening.sites.yangdi.cell, 'r022');
+  assert.equal(atlas.opening.sites.ye.sovereign, 'wei');
+  assert.deepEqual(atlas.siteLocations.ye.matchingCells, ['r012']);
+  assert.equal(atlas.opening.sites.ye.cell, 'r010');
+
+  const older = MapModel.create(atlas);
+  older.atlasVersion = 'warring-361-prototype.3';
+  for (const [id] of nationalData.places) delete older.sites[id];
+  older.cells.r010.controller = 'zhao';
+  const migrated = MapModel.readSave(atlas, {getItem: () => JSON.stringify(older)});
+  assert.equal(migrated.cells.r010.controller, 'zhao');
+  assert.equal(migrated.sites.ye, undefined);
+  assert.equal(migrated.sites.yangdi.sovereign, 'han');
 });
 
 test('retrospective Hexi reference points preserve the opening date and prior control', () => {

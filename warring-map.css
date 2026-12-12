@@ -37,6 +37,20 @@
 .warring-lines [data-boundary="administrative"] { stroke: #655e53; stroke-width: .55; }
 .warring-lines [data-boundary="occupation"] { stroke: #682f22; stroke-dasharray: 4 2; stroke-width: 1; }
 .warring-lines [data-boundary="exterior"], .warring-lines [data-boundary="political"] { stroke: #655e53; stroke-width: 1.35; }
+.warring-national-lines, .warring-national-labels { display: none; pointer-events: none; }
+.warring-show-national .warring-national-lines,
+.warring-show-national[data-zoom="region"] .warring-national-labels { display: initial; }
+.warring-show-national .warring-lines [data-boundary="administrative"],
+#warring-screen.warring-show-national[data-zoom="region"] .warring-region-name { display: none; }
+.warring-national-lines path {
+  fill: none;
+  stroke: #60412d;
+  stroke-width: .7;
+  stroke-dasharray: 3 3;
+  vector-effect: non-scaling-stroke;
+}
+.warring-national-lines [data-confidence="low"] { stroke-dasharray: 1 3; }
+#warring-world .warring-national-labels text { font: 650 8px system-ui; stroke-width: 1.8; }
 .warring-selection { stroke: #fff2b8; stroke-width: 3; filter: drop-shadow(0 0 1px #352519); }
 #warring-world text {
   fill: #28241c;
@@ -130,6 +144,7 @@
 #warring-detail p { margin: .4rem 0; }
 #warring-detail dl { display: grid; grid-template-columns: max-content 1fr; gap: .22rem .55rem; }
 #warring-detail dd { margin: 0; }
+#warring-detail a { color: #f1d395; }
 .warring-muted { color: #c5b59a; }
 #warring-legend {
   display: flex;
@@ -141,8 +156,8 @@
   overflow-x: auto;
   font-size: 12px;
 }
-#warring-legend span { white-space: nowrap; }
-#warring-legend span::before {
+#warring-legend button { white-space: nowrap; font-size: inherit; padding: .2em .38em; }
+#warring-legend button::before {
   content: '';
   display: inline-block;
   width: .6rem;

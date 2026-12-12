@@ -9,6 +9,7 @@ const WarringMapView = (() => {
   const legend = document.getElementById('warring-legend');
   const detail = document.getElementById('warring-detail');
   const register = document.getElementById('warring-register-dialog');
+  const nationalButton = document.getElementById('warring-national');
   const riverToggle = document.getElementById('warring-rivers');
   const terrainToggle = document.getElementById('warring-terrain');
   const paleogeographyButton = document.getElementById('warring-paleogeography');
@@ -47,6 +48,8 @@ const WarringMapView = (() => {
   const labelGroup = element('g', {class: 'warring-labels'});
   const selectionPath = element('path', {class: 'warring-selection', 'fill-rule': 'evenodd'});
   const selectionPoint = element('circle', {class: 'warring-selection', r: 6, visibility: 'hidden'});
+  const nationalLines = element('g', {class: 'warring-national-lines', 'aria-hidden': 'true'});
+  const nationalLabels = element('g', {class: 'warring-national-labels', 'aria-hidden': 'true'});
   const terrainClip = element('clipPath', {id: 'warring-terrain-clip'});
   terrainClip.append(element('path', {d: Object.values(cellPaths).join(''), 'clip-rule': 'evenodd'}));
   svg.querySelector('defs').append(terrainClip);
@@ -90,6 +93,14 @@ const WarringMapView = (() => {
   });
   const countryName = id => state.countries[id]?.name ?? '未定';
   const edgePath = keys => keys.map(key => 'M' + key.replace('|', 'L')).join('');
+  for (const [confidence, keys] of Object.entries(atlas.national.districtEdges)) {
+    nationalLines.append(element('path', {d: edgePath(keys), 'data-confidence': confidence}));
+  }
+  for (const division of Object.values(atlas.national.divisions)) {
+    const points = division.members.map(id => atlas.geometry[id].point);
+    const [x, y] = [0, 1].map(axis => points.reduce((sum, point) => sum + point[axis], 0) / points.length);
+    nationalLabels.append(element('text', {x, y}, division.name));
+  }
   const sitePoint = id => atlas.siteLocations[id]?.point ?? state.sites[id]?.point;
   const locationKinds = {'index': '遗址参考点', 'bounds-midpoint': '遗址范围中点',
     'survey-point': '考古实测点', 'candidate': '候选郢址', 'retrospective': '后世县治比对'};
@@ -124,11 +135,16 @@ const WarringMapView = (() => {
 
   function select(target) {
     selected = target;
-    const {cell, site} = selected ?? {};
+    const {cell, site, country, division} = selected ?? {};
     const cellState = state.cells[cell];
     const row = state.sites[site];
+    const territory = atlas.national.divisions[division];
+    const polity = state.countries[country];
     const location = atlas.siteLocations[site];
-    selectionPath.setAttribute('d', cellState && !row ? edgePath(model.regionBoundary(atlas, state, cellState.region)) : '');
+    const edges = territory?.edges ?? (polity
+      ? model.cellBoundary(atlas, id => state.cells[id].sovereign === country)
+      : cellState && !row ? model.regionBoundary(atlas, state, cellState.region) : []);
+    selectionPath.setAttribute('d', edgePath(edges));
     selectionPoint.setAttribute('visibility', row ? 'visible' : 'hidden');
     if (row) {
       const [x, y] = sitePoint(site);
@@ -137,7 +153,11 @@ const WarringMapView = (() => {
     }
     const content = detail.querySelector('.warring-detail-content');
     content.replaceChildren();
-    detail.hidden = !cellState && !target?.paleogeography;
+    detail.hidden = !cellState && !polity && !territory && !target?.paleogeography;
+    if (polity || territory) {
+      showNationalDetail(content, country, polity, territory);
+      return;
+    }
     if (target?.paleogeography) {
       append(content, 'h2', study.title);
       append(content, 'p', study.period, 'warring-muted');
@@ -193,8 +213,14 @@ const WarringMapView = (() => {
     const evidence = row?.evidence ?? atlas.geometry[cell].evidence;
     append(content, 'p', evidence.note);
     append(content, 'p', evidence.sources.map(id => atlas.sources[id].title).join(' · '), 'warring-muted');
+    if (!row) {
+      const reference = atlas.national.divisions[atlas.national.divisionByCell[cell]];
+      const link = append(content, 'button', `查看史料 · ${reference.name}`);
+      link.type = 'button';
+      link.addEventListener('click', () => select({division: reference.id}));
+    }
     if (location) {
-      append(content, 'p', location.note);
+      append(content, 'p', location.tgazId ? `${location.note}（${location.tgazId}）` : location.note);
       if (!location.matchingCells.includes(cell)) {
         append(content, 'p', `遗址落在原型分区 ${location.matchingCells.join('、')}，城邑仍关联分区 ${cell}。`, 'warring-muted');
       }
@@ -215,6 +241,47 @@ const WarringMapView = (() => {
         showStudy.type = 'button';
         showStudy.addEventListener('click', () => togglePaleogeography(true));
       }
+    }
+  }
+
+  function showSources(content, references) {
+    const list = append(content, 'ul', '');
+    for (const id of references) {
+      const {url, title} = atlas.sources[id];
+      const item = append(list, 'li', '');
+      const link = append(item, 'a', title);
+      link.href = url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+    }
+  }
+
+  function showNationalDetail(content, country, polity, territory) {
+    if (territory) {
+      append(content, 'h2', territory.name);
+      append(content, 'p', `前361年地理参考区 · 原型开局归属 ${atlas.opening.countries[territory.country].name}`, 'warring-muted');
+      append(content, 'p', `地域地望可信度 ${locationConfidence[territory.confidence]} · 绘制边线可信度 ${locationConfidence[territory.boundaryConfidence]}`);
+      append(content, 'p', territory.note);
+      append(content, 'p', '边线沿用原型分区。县、邑及部族活动区的实际覆盖范围需另行考证。');
+      const owners = new Set(territory.members.map(id => countryName(state.cells[id].sovereign)));
+      append(content, 'p', `当前政治归属 ${[...owners].join('、')} · ${territory.members.length} 个分区`, 'warring-muted');
+      showSources(content, territory.sources);
+      return;
+    }
+    const profile = atlas.national.countryProfiles[country];
+    const owned = Object.values(state.cells).filter(cell => cell.sovereign === country);
+    append(content, 'h2', polity.name);
+    append(content, 'p', `当前 ${owned.length} 个辖区 · 都城 ${state.sites[polity.capital]?.name ?? '未定'}`, 'warring-muted');
+    if (profile) {
+      append(content, 'p', `前361年核心地理范围 · ${profile.core}`);
+      append(content, 'p', profile.note);
+      showSources(content, profile.sources);
+    }
+    for (const division of Object.values(atlas.national.divisions)) {
+      if (division.country !== country) continue;
+      const link = append(content, 'button', division.name);
+      link.type = 'button';
+      link.addEventListener('click', () => select({division: division.id}));
     }
   }
 
@@ -251,8 +318,10 @@ const WarringMapView = (() => {
       const point = sitePoint(country.capital) ?? countryLabels.get(id);
       if (!country.active || !point) continue;
       labelGroup.append(element('text', {x: point[0], y: point[1], class: 'warring-country-name'}, country.name));
-      const badge = append(legend, 'span', country.name);
+      const badge = append(legend, 'button', country.name);
+      badge.type = 'button';
       badge.style.setProperty('--warring-swatch', country.color);
+      badge.addEventListener('click', () => select({country: id}));
     }
     for (const [id, site] of Object.entries(state.sites)) {
       const [x, y] = sitePoint(id);
@@ -273,7 +342,8 @@ const WarringMapView = (() => {
         fill: state.countries[army.country].color, class: 'warring-army'}));
       armies.append(element('text', {x, y: y + 8}, army.name));
     }
-    world.replaceChildren(land, terrain, rivers, paleo, lines, labelGroup, armies, selectionPath, selectionPoint);
+    world.replaceChildren(land, terrain, rivers, paleo, lines, nationalLines, labelGroup, nationalLabels,
+      armies, selectionPath, selectionPoint);
     select(selected);
     scheduleCamera();
   }
@@ -291,7 +361,11 @@ const WarringMapView = (() => {
     if (!points.length) {
       if (released && gesture && !gesture.dragged && time - gesture.start <= 550) {
         const target = mapTarget(released.x, released.y);
-        if (target === gesture.target) select(target ? {cell: target.dataset.cell, site: target.dataset.site} : null);
+        if (target === gesture.target) {
+          const {cell, site} = target?.dataset ?? {};
+          const showNational = nationalButton.getAttribute('aria-pressed') === 'true';
+          select(cell ? showNational && !site ? {division: atlas.national.divisionByCell[cell]} : {cell, site} : null);
+        }
       }
       gesture = null;
       return;
@@ -451,6 +525,13 @@ const WarringMapView = (() => {
   document.getElementById('warring-overview').addEventListener('click', resetView);
   riverToggle.addEventListener('change', () => screen.classList.toggle('warring-show-rivers', riverToggle.checked));
   terrainToggle.addEventListener('change', () => screen.classList.toggle('warring-show-terrain', terrainToggle.checked));
+  nationalButton.addEventListener('click', () => {
+    const open = screen.classList.toggle('warring-show-national');
+    nationalButton.setAttribute('aria-pressed', String(open));
+    if (open && selected?.cell && !selected.site) {
+      select({division: atlas.national.divisionByCell[selected.cell]});
+    } else if (!open && selected?.division) select(null);
+  });
   paleogeographyButton.addEventListener('click', () =>
     togglePaleogeography(!screen.classList.contains('warring-show-paleogeography')));
   const records = document.getElementById('warring-register-list');

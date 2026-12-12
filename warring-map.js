@@ -284,9 +284,13 @@ const WarringStatesMap = (() => {
     return result;
   }
 
-  function regionBoundary(atlas, state, region) {
+  function cellBoundary(atlas, includes) {
     return [...atlas.topology.edges].filter(([, edge]) =>
-      edge.filter(({id}) => inRegion(state, id, region)).length === 1).map(([key]) => key);
+      edge.filter(({id}) => includes(id)).length === 1).map(([key]) => key);
+  }
+
+  function regionBoundary(atlas, state, region) {
+    return cellBoundary(atlas, id => inRegion(state, id, region));
   }
 
   function writeSave(atlas, state, storage) {
@@ -306,7 +310,7 @@ const WarringStatesMap = (() => {
   }
 
   return Object.freeze({scenarioId, saveKey, compile, create, valid, apply, boundaries,
-    contains, adjacentRegions, regionBoundary, writeSave, readSave});
+    contains, adjacentRegions, cellBoundary, regionBoundary, writeSave, readSave});
 })();
 
 if (typeof module !== 'undefined') module.exports = WarringStatesMap;
