@@ -41,6 +41,14 @@
 .warring-national-lines, .warring-national-labels { display: none; pointer-events: none; }
 .warring-show-national .warring-national-lines,
 .warring-show-national[data-zoom="region"] .warring-national-labels { display: initial; }
+.warring-administration-layer { display: none; }
+.warring-show-national[data-zoom="city"] .warring-administration-layer { display: initial; }
+.warring-administration-layer path {
+  fill: #f4ce85;
+  stroke: #503623;
+  stroke-width: 1.25;
+  vector-effect: non-scaling-stroke;
+}
 .warring-show-national .warring-lines [data-boundary="administrative"],
 #warring-screen.warring-show-national[data-zoom="region"] .warring-region-name { display: none; }
 .warring-national-lines path {

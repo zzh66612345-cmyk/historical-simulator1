@@ -236,7 +236,7 @@ test('army moves use shared edges and its state saves independently of the two T
 });
 
 test('documented jurisdictions, archaeological anchors and modern river references remain distinct', () => {
-  assert.equal(atlas.administration.length, 13);
+  assert.equal(atlas.administration.length, 22);
   assert.equal(new Set(atlas.administration.map(row => row.id)).size, atlas.administration.length);
   for (const row of atlas.administration) {
     assert.ok(atlas.opening.countries[row.country]);
@@ -258,6 +258,30 @@ test('documented jurisdictions, archaeological anchors and modern river referenc
     assert.ok(issue.cells.every(cell => atlas.geometry[cell].evidence.kind === 'game-unit'));
     assert.ok(issue.sources.every(source => atlas.sources[source]));
   }
+});
+
+test('administrative references carry their source, evidence status and game-cell comparison separately', () => {
+  const entries = atlas.administration.filter(row => row.placement);
+  assert.equal(entries.length, 15);
+  for (const {id, seat, placement} of entries) {
+    assert.equal(atlas.administrationById[id].placement, placement);
+    assert.ok(atlas.insideMap(placement.point));
+    assert.ok(placement.sources.every(source => Object.hasOwn(atlas.sources, source)));
+    assert.ok(placement.matchingCells.every(cell => MapModel.contains(placement.point, atlas.geometry[cell].rings)));
+    if (seat) assert.deepEqual(placement.point, atlas.siteLocations[seat].point);
+  }
+  const {['qin-pu']: pu, ['qin-lantian']: lantian, ['qin-shanming']: shanming,
+    ['zhou-gong']: gong, ['chu-yong']: yong, ['zhao-jinyang']: jinyang} = atlas.administrationById;
+  for (const row of [pu, lantian, shanming]) assert.match(row.attestation, /前379年/);
+  assert.equal(pu.placement, null);
+  assert.equal(shanming.placement, null);
+  assert.equal(lantian.placement.tgazId, 'hvd_70749');
+  assert.equal(gong.openingStatus, 'disputed');
+  assert.equal(gong.country, 'zhou');
+  assert.equal(atlas.opening.cells[gong.placement.matchingCells[0]].sovereign, 'han');
+  assert.equal(yong.level, '故国治地');
+  assert.equal(jinyang.placement.kind, 'index');
+  assert.deepEqual(jinyang.placement.matchingCells, ['r011']);
 });
 
 test('terrain contours use finite projected data without changing any game-unit geometry', () => {

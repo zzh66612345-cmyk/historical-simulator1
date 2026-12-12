@@ -51,6 +51,13 @@ const WarringMapView = (() => {
   const selectionPoint = element('circle', {class: 'warring-selection', r: 6, visibility: 'hidden'});
   const nationalLines = element('g', {class: 'warring-national-lines', 'aria-hidden': 'true'});
   const nationalLabels = element('g', {class: 'warring-national-labels', 'aria-hidden': 'true'});
+  const administrationLayer = element('g', {class: 'warring-administration-layer', 'aria-label': '建制与治所参考点'});
+  for (const {id, name, placement} of atlas.administration) {
+    if (!placement) continue;
+    const [x, y] = placement.point;
+    administrationLayer.append(element('path', {d: `M${x},${y - 4}l4,4 -4,4 -4,-4Z`,
+      'data-jurisdiction': id, 'aria-label': name + '治地参考'}));
+  }
   const frontierLayer = element('g', {class: 'warring-frontier-layer', 'aria-label': '前361年接界候选范围与前350年对照'});
   const frontierPaths = {};
   for (const feature of Object.values(atlas.frontierSketches)) {
@@ -119,7 +126,8 @@ const WarringMapView = (() => {
   }
   const sitePoint = id => atlas.siteLocations[id]?.point ?? state.sites[id]?.point;
   const locationKinds = {'index': '遗址参考点', 'bounds-midpoint': '遗址范围中点',
-    'survey-point': '考古实测点', 'candidate': '候选郢址', 'retrospective': '后世县治比对'};
+    'survey-point': '考古实测点', 'candidate': '候选郢址', 'retrospective': '后世县治比对',
+    'gazetteer': '历史地名库参考点'};
   const locationConfidence = {'high': '较高', 'medium': '中等', 'low': '较低'};
   const openingStatus = {attested: '开局当年见于史料', continuity: '此前有记载，开局沿置待核',
     disputed: '开局归属有争议'};
@@ -151,26 +159,32 @@ const WarringMapView = (() => {
 
   function select(target) {
     selected = target;
-    const {cell, site, country, division, frontier} = selected ?? {};
+    const {cell, site, country, division, frontier, jurisdiction} = selected ?? {};
     const cellState = state.cells[cell];
     const row = state.sites[site];
     const territory = atlas.national.divisions[division];
     const polity = state.countries[country];
+    const record = atlas.administrationById[jurisdiction];
     const location = atlas.siteLocations[site];
     const edges = territory?.edges ?? (polity
       ? model.cellBoundary(atlas, id => state.cells[id].sovereign === country)
       : cellState && !row ? model.regionBoundary(atlas, state, cellState.region) : []);
     selectionPath.setAttribute('d', frontierPaths[frontier] ?? edgePath(edges));
-    selectionPoint.setAttribute('visibility', row ? 'visible' : 'hidden');
-    if (row) {
-      const [x, y] = sitePoint(site);
+    const marker = row ? sitePoint(site) : record?.placement?.point;
+    selectionPoint.setAttribute('visibility', marker ? 'visible' : 'hidden');
+    if (marker) {
+      const [x, y] = marker;
       selectionPoint.setAttribute('cx', x);
       selectionPoint.setAttribute('cy', y);
     }
     const content = detail.querySelector('.warring-detail-content');
     content.replaceChildren();
     const showFrontiers = frontier || target?.frontiers;
-    detail.hidden = !cellState && !polity && !territory && !showFrontiers && !target?.paleogeography;
+    detail.hidden = !cellState && !polity && !territory && !record && !showFrontiers && !target?.paleogeography;
+    if (record) {
+      showJurisdiction(content, record);
+      return;
+    }
     if (showFrontiers) {
       showFrontierDetail(content, atlas.frontierSketches[frontier]);
       return;
@@ -281,6 +295,28 @@ const WarringMapView = (() => {
       link.target = '_blank';
       link.rel = 'noopener noreferrer';
     }
+  }
+
+  function showJurisdiction(content, record) {
+    const {country, level, attestation, placement, establishmentConfidence} = record;
+    append(content, 'h2', record.name);
+    append(content, 'p', `${atlas.opening.countries[country].name} · ${level} · ${openingStatus[record.openingStatus]}`, 'warring-muted');
+    append(content, 'p', `${attestation} · 记载可信度${locationConfidence[establishmentConfidence]}`);
+    append(content, 'p', record.location);
+    if (placement) {
+      append(content, 'p', `${locationKinds[placement.kind]} · 地望可信度${locationConfidence[placement.confidence]}`);
+      append(content, 'p', `经纬度 ${placement.coordinate.join('，')}`);
+      append(content, 'p', placement.tgazId ? `${placement.note}（${placement.tgazId}）` : placement.note);
+      const mapped = placement.matchingCells.map(id => {
+        const cell = state.cells[id];
+        return `${state.regions[cell.region].name}（${countryName(cell.sovereign)}）`;
+      });
+      append(content, 'p', mapped.length ? `当前游戏地图位置 · ${mapped.join('、')}` : '参考点位于当前游戏地块范围之外。', 'warring-muted');
+    } else {
+      append(content, 'p', '具体治所待考。', 'warring-muted');
+    }
+    append(content, 'p', '实际辖境待考。', 'warring-muted');
+    showSources(content, new Set([...record.sources, ...(placement?.sources ?? [])]));
   }
 
   function showFrontierDetail(content, feature) {
@@ -413,14 +449,14 @@ const WarringMapView = (() => {
         fill: state.countries[army.country].color, class: 'warring-army'}));
       armies.append(element('text', {x, y: y + 8}, army.name));
     }
-    world.replaceChildren(land, terrain, rivers, paleo, lines, nationalLines, frontierLayer, labelGroup, nationalLabels,
+    world.replaceChildren(land, terrain, rivers, paleo, lines, nationalLines, frontierLayer, administrationLayer, labelGroup, nationalLabels,
       armies, selectionPath, selectionPoint);
     select(selected);
     scheduleCamera();
   }
 
   function mapTarget(x, y) {
-    return document.elementFromPoint(x, y)?.closest('[data-cell], [data-frontier]');
+    return document.elementFromPoint(x, y)?.closest('[data-cell], [data-frontier], [data-jurisdiction]');
   }
 
   function mapPoint(contact, inverse) {
@@ -433,9 +469,10 @@ const WarringMapView = (() => {
       if (released && gesture && !gesture.dragged && time - gesture.start <= 550) {
         const target = mapTarget(released.x, released.y);
         if (target === gesture.target) {
-          const {cell, site, frontier} = target?.dataset ?? {};
+          const {cell, site, frontier, jurisdiction} = target?.dataset ?? {};
           const showNational = nationalButton.getAttribute('aria-pressed') === 'true';
-          if (frontier) select({frontier});
+          if (jurisdiction) select({jurisdiction});
+          else if (frontier) select({frontier});
           else if (cell) select(showNational && !site ? {division: atlas.national.divisionByCell[cell]} : {cell, site});
           else select(null);
         }
@@ -624,6 +661,16 @@ const WarringMapView = (() => {
     append(item, 'p', `${row.attestation} · ${openingStatus[row.openingStatus]}`, 'warring-muted');
     append(item, 'p', row.location);
     append(item, 'small', row.sources.map(id => atlas.sources[id].title).join(' · '), 'warring-muted');
+    const action = append(item, 'button', `${row.placement ? '定位考证点' : '查看建制'} · ${row.name}`, 'warring-register-locate');
+    action.type = 'button';
+    action.addEventListener('click', () => {
+      const target = {jurisdiction: row.id};
+      if (row.placement) locate(row.placement.point, target, 4.5);
+      else {
+        select(target);
+        register.close();
+      }
+    });
     if (row.referenceCell) {
       const link = append(item, 'button', `查看${row.name}原型区域`, 'warring-register-locate');
       link.type = 'button';

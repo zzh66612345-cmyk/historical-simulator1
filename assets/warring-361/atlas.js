@@ -48,6 +48,11 @@ const Warring361Atlas = (() => {
     'hua-chronicle': {title: '陕西地方志·华县志', url: 'https://dfz.shaanxi.gov.cn/zslm/fzzlk/xbsxsxz/xbsxz/wns_16202/201405/P020240923622131799669.pdf#page=51'},
     'chu-annals': {title: '《史记·楚世家》', url: 'https://zh.wikisource.org/wiki/史記/卷040'},
     'chu-counties': {title: '中国人民大学清史研究所·先秦县制研究述评', url: 'https://iqh.ruc.edu.cn/old/zglsdlyj/lsdl_xsdt/ztsp/c675eeae45d04989bab440714341bb76.htm'},
+    'laozi-annals': {title: '《史记·老子韩非列传》', url: 'https://zh.wikisource.org/wiki/史記/卷063'},
+    'cai-annals': {title: '《史记·管蔡世家》', url: 'https://zh.wikisource.org/wiki/史記/卷035'},
+    'guoyu-jin-nine': {title: '《国语·晋语九》', url: 'https://zh.wikisource.org/wiki/國語/卷15'},
+    'analects-yongye': {title: '《论语·雍也》', url: 'https://zh.wikisource.org/wiki/論語/雍也第六'},
+    'jinyang-ruins': {title: '晋阳古城遗址·位置与考古资料索引', url: 'https://zh.wikipedia.org/wiki/晉陽古城遺址'},
     'zuo-ai17': {title: '《左传·哀公十七年》', url: 'https://ctext.org/chun-qiu-zuo-zhuan/ai-gong-shi-qi-nian/zh'},
     'xi-location': {title: '史念海《西周与春秋时期华族与非华族的杂居及其地理分布》（下）', url: 'https://zgld.cbpt.cnki.net/portal/journal/portal/client/paper/25e02e6938e7909fea235da9cfb73930'},
     'yellow-river': {title: '黄河下游先秦河道研究概述', url: 'https://paper.people.com.cn/rmlt/html/2020-09/01/content_2010936.htm'},
@@ -126,21 +131,37 @@ const Warring361Atlas = (() => {
       sources: ['lu-capital', 'qufu-index']}
   };
 
-  // Entries are attested institutions; no Voronoi cell is assigned as an administrative footprint.
-  const administration = [
+  const tgazSeat = (coordinate, tgazId, note, confidence = 'medium') =>
+    ({coordinate, tgazId, note, confidence, kind: 'gazetteer', sources: ['tgaz-2018']});
+
+  // Geographic references locate seats or centers of activity independently of any jurisdiction.
+  const jurisdictionRecords = [
     {id: 'qin-gui', name: '邽', country: 'qin', level: '县', parent: null, seat: null,
       attestation: '秦武公十年', openingStatus: 'continuity',
       location: '天水一带。上邽及邽戎故地的定位仍需分辨。', sources: ['qin-annals', 'qin-counties']},
     {id: 'qin-ji', name: '冀', country: 'qin', level: '县', parent: null, seat: null,
       attestation: '秦武公十年', openingStatus: 'continuity',
-      location: '今甘肃甘谷一带，县治及辖境待复原。', sources: ['qin-annals', 'qin-counties']},
+      location: '今甘肃甘谷一带，县治及辖境待复原。', sources: ['qin-annals', 'qin-counties'],
+      placement: tgazSeat([105.38878, 34.73837], 'hvd_70038', '按 TGAZ 冀县治所参考点定位。')},
     {id: 'qin-du', name: '杜', country: 'qin', level: '县', parent: null, seat: null,
       attestation: '秦武公十一年', openingStatus: 'continuity',
-      location: '今西安南部一带。三家注引《括地志》定位。', sources: ['qin-annals', 'qin-commentary']},
+      location: '今西安南部一带。三家注引《括地志》定位。', sources: ['qin-annals', 'qin-commentary'],
+      placement: tgazSeat([108.92208, 34.18450], 'hvd_70630', '按 TGAZ 杜县的位置参照西安南部地望。')},
     {id: 'qin-zheng', name: '郑', country: 'qin', level: '县', parent: null, seat: null,
       attestation: '秦武公十一年', openingStatus: 'disputed',
       location: '秦武公时置于今华州一带。361年秦魏交界控制待考。与韩国都城郑分别记录。',
-      sources: ['qin-annals', 'hua-chronicle']},
+      sources: ['qin-annals', 'hua-chronicle'],
+      placement: tgazSeat([109.85004, 34.53556], 'hvd_70427', '秦统一后郑县的地望对照。开局时城邑与周边控制权仍待考。')},
+    {id: 'qin-pu', name: '蒲', country: 'qin', level: '县', parent: null, seat: null,
+      attestation: '前379年 · 《六国年表》秦献公六年', openingStatus: 'continuity',
+      location: '与蓝田、善明氏同年记为初县。具体治所及与其他同名地的关系待考。', sources: ['six-states']},
+    {id: 'qin-lantian', name: '蓝田', country: 'qin', level: '县', parent: null, seat: null,
+      attestation: '前379年 · 《六国年表》秦献公六年', openingStatus: 'continuity',
+      location: '今陕西蓝田一带。初置见于《六国年表》，前361年的县治与辖界仍需核定。', sources: ['six-states'],
+      placement: tgazSeat([109.14697, 34.23927], 'hvd_70749', 'TGAZ 蓝田县地望用于地图定位。')},
+    {id: 'qin-shanming', name: '善明氏', country: 'qin', level: '县', parent: null, seat: null,
+      attestation: '前379年 · 《六国年表》秦献公六年', openingStatus: 'continuity',
+      location: '按年表原字登记。开局沿置、治所和辖境均待考。', sources: ['six-states']},
     {id: 'wei-shangjun', name: '上郡', country: 'wei', level: '郡', parent: null, seat: null,
       attestation: '《秦本纪》秦孝公元年', openingStatus: 'attested',
       location: '《秦本纪》载秦孝公初年魏有上郡。现有上郡原型分区不能确定史实疆界。',
@@ -164,7 +185,23 @@ const Warring361Atlas = (() => {
     {id: 'chu-xi', name: '息', country: 'chu', level: '县', parent: null, seat: null,
       attestation: '《左传》追述楚文王置县', openingStatus: 'continuity',
       location: '故息国地涉及今河南息县西南一带。早期设县有文献可查，前361年辖境继续待核。',
-      referenceCell: 'r027', sources: ['zuo-ai17', 'xi-location']},
+      referenceCell: 'r027', sources: ['zuo-ai17', 'xi-location'],
+      placement: tgazSeat([114.72909, 32.34243], 'hvd_82584', '汉新息县供地望比较，楚息县治仍待核实。', 'low')},
+    {id: 'chu-ku', name: '苦', country: 'chu', level: '县', parent: null, seat: null,
+      attestation: '《史记·老子韩非列传》追记楚苦县', openingStatus: 'disputed',
+      location: '《史记》采用楚苦县地名追述老子籍贯；置县年代与前361年沿置均待核。',
+      sources: ['laozi-annals'], establishmentConfidence: 'medium',
+      placement: tgazSeat([115.48136, 33.86077], 'hvd_82089', 'TGAZ 苦县条目供地望比较。条目的起始年另需文献证实。', 'low')},
+    {id: 'chu-yong', name: '庸地', country: 'chu', level: '故国治地', parent: null, seat: null,
+      attestation: '《史记·楚世家》楚庄王时灭庸', openingStatus: 'continuity',
+      location: '楚控制后的旧庸地以今鄂西北作地望参照。此处保留故国治地的称谓，前361年是否已设置上庸县待考。',
+      sources: ['chu-annals'],
+      placement: tgazSeat([110.10535, 32.07405], 'hvd_45934', '以 TGAZ 上庸县治所参照旧庸地的一处可能位置。', 'low')},
+    {id: 'chu-cai', name: '下蔡', country: 'chu', level: '故国治地', parent: null, seat: null,
+      attestation: '《史记·管蔡世家》蔡迁州来、楚惠王灭蔡', openingStatus: 'continuity',
+      location: '州来是蔡后期都地。开局为故蔡治地参考，楚在当地的行政层级和辖界待核。',
+      sources: ['cai-annals', 'chu-annals'],
+      placement: tgazSeat([116.72009, 32.70559], 'hvd_43187', '秦代下蔡县的治所用作州来一带地望参考。')},
     {id: 'han-yiyang', name: '宜阳', country: 'han', level: '邑', parent: null, seat: 'yiyang',
       attestation: '韩列侯时秦攻宜阳', openingStatus: 'continuity',
       location: '洛水南岸宜阳一带。文献记秦攻取六邑，开局的具体邑界与制度层级待考。',
@@ -176,8 +213,24 @@ const Warring361Atlas = (() => {
     {id: 'zhou-henan', name: '河南', country: 'zhou', level: '封地', parent: null, seat: null,
       attestation: '《周本纪》周考王封弟于河南', openingStatus: 'continuity',
       location: '今洛阳盆地。区分周王室与封地治理，暂未重划封地内外界线。',
-      referenceCell: 'r033', sources: ['zhou-annals', 'zhou-archaeology']}
-  ].map(row => ({...row, extent: null, establishmentConfidence: 'high'}));
+      referenceCell: 'r033', sources: ['zhou-annals', 'zhou-archaeology']},
+    {id: 'zhou-gong', name: '巩', country: 'zhou', level: '封地', parent: null, seat: null,
+      attestation: '《史记·周本纪》载惠公封少子于巩', openingStatus: 'disputed',
+      location: '今巩义一带。分封的绝对年代仍有争议，开局是否已形成独立东周辖境待考。',
+      sources: ['zhou-annals', 'zhou-divisions'],
+      placement: tgazSeat([112.92985, 34.76676], 'hvd_82874', '以曹魏巩县治所比对周代巩地，封地范围待考。')},
+    {id: 'zhao-jinyang', name: '晋阳', country: 'zhao', level: '军政治地', parent: null, seat: null,
+      attestation: '《国语·晋语九》赵简子使尹铎为晋阳', openingStatus: 'continuity',
+      location: '晋阳为赵氏据点，以太原晋源区古城营一带为参照。尹铎事迹提供早期治理线索，开局建制与辖境待考。',
+      sources: ['guoyu-jin-nine', 'zhao-history'],
+      placement: {coordinate: [112.471106, 37.743231], kind: 'index', confidence: 'medium',
+        note: '采用晋阳古城遗址索引点，古城多期遗存和战国治所遗迹需分别确认。', sources: ['jinyang-ruins']}},
+    {id: 'lu-fei', name: '费', country: 'lu', level: '邑', parent: null, seat: null,
+      attestation: '《论语·雍也》记季氏命费宰', openingStatus: 'continuity',
+      location: '登记鲁季氏治邑及费宰的早期记载。费邑的开局权属和辖境待考。',
+      sources: ['analects-yongye', 'lu-history'],
+      placement: tgazSeat([117.93291, 35.35534], 'hvd_85597', '以汉费侯国的记录比对先秦费邑地望。')}
+  ];
 
   // Indexed by the user atlas cells where the historical issue needs to be reviewed.
   const frontierNotes = [
@@ -303,6 +356,15 @@ const Warring361Atlas = (() => {
     return [id, {...reference, coordinate, point, matchingCells}];
   }));
 
+  const administration = jurisdictionRecords.map(({placement, ...row}) => {
+    const reference = placement ?? siteLocations[row.seat];
+    if (!reference) return {establishmentConfidence: 'high', ...row, extent: null, placement: null};
+    const point = reference.point ?? project(reference.coordinate);
+    const matchingCells = reference.matchingCells ?? Object.keys(geometry)
+      .filter(cell => MapModel.contains(point, geometry[cell].rings));
+    return {establishmentConfidence: 'high', ...row, extent: null, placement: {...reference, point, matchingCells}};
+  });
+
   const previousMapVersion = 'warring-361-prototype.4';
   const version = 'warring-361-prototype.5';
   const legacyVersions = new Set(['warring-361-prototype.1', 'warring-361-prototype.2', 'warring-361-prototype.3']);
@@ -347,6 +409,17 @@ const Warring361Atlas = (() => {
     }
   }
   const hasSources = refs => refs.length > 0 && refs.every(ref => Object.hasOwn(sources, ref));
+  model.administrationById = Object.fromEntries(administration.map(row => {
+    const {id, country, seat, placement, referenceCell, sources: references} = row;
+    if (!Object.hasOwn(countries, country) || !hasSources(references)
+        || seat !== null && sites[seat]?.sovereign !== country
+        || referenceCell && !Object.hasOwn(geometry, referenceCell)
+        || placement && (!model.insideMap(placement.point) || !hasSources(placement.sources))) {
+      throw new Error('战国治所资料有误 · ' + id);
+    }
+    return [id, row];
+  }));
+  if (Object.keys(model.administrationById).length !== administration.length) throw new Error('战国建制标识重复');
   const frontierSketches = Object.fromEntries(frontierData.features.map(feature => {
     const {id, countries: parties, sources: refs, sourceYearBce, openingYearBce, line, corridor, radiusKm} = feature;
     const candidate = openingYearBce === model.yearBce;
