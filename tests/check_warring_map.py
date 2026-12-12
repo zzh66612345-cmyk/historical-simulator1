@@ -23,7 +23,7 @@ def run(browser, url, native=False):
     button(page, '战国 · 地图开发预览').click()
     expect(page.locator('#warring-screen')).to_be_visible()
     expect(page.locator('#warring-world .warring-land [data-cell]')).to_have_count(69)
-    expect(page.locator('[data-reconstructed-boundary]')).to_have_count(4)
+    expect(page.locator('[data-reconstructed-boundary]')).to_have_count(7)
     expect(page.locator('#warring-legend button')).to_have_count(16)
     page.locator('#warring-legend').get_by_role('button', name='巴', exact=True).click()
     expect(page.locator('#warring-detail')).to_contain_text('当前 5 个辖区')
@@ -169,6 +169,13 @@ def run(browser, url, native=False):
     expect(button(page, '查看复原段 · 齐鲁之间 · 泰山山地')).to_be_visible()
     button(page, '关闭详情').click()
 
+    for coords, expected in [((700, 204), '灵寿'), ((725, 474), '陈'), ((855, 649), '淮水中游')]:
+        point = svg_point(*coords)
+        touch('touchStart', [(1, *point)])
+        touch('touchEnd')
+        expect(page.locator('#warring-detail h2')).to_have_text(expected)
+        button(page, '关闭详情').click()
+
     origin = svg_point(380, 450)
     touch('touchStart', [(1, *origin)])
     touch('touchMove', [(1, origin[0] + 38, origin[1] - 25)])
@@ -214,17 +221,21 @@ def run(browser, url, native=False):
     original_path = page.locator('path.warring-selection').get_attribute('d')
     expect(page.locator('[data-cell="r002"]').first).to_have_attribute('fill', '#b59a69')
 
+    southern = page.locator('[data-reconstructed-boundary="song-chu-suiyang"]')
+    before = southern.get_attribute('d')
     assert page.evaluate("""() => {
         localStorage.setItem('historySimV1.tang-626', '{"old":626}');
         localStorage.setItem('historySimV1.tang-639', '{"old":639}');
         return WarringMapView.apply([{type:'cede-cell', target:'r002', country:'wei'},
           {type:'cede-cell', target:'r035', country:'qi'},
-          {type:'cede-cell', target:'wei-ye', country:'zhao'}]);
+          {type:'cede-cell', target:'wei-ye', country:'zhao'},
+          {type:'cede-cell', target:'song-pengcheng', country:'chu'}]);
     }""")
     expect(page.locator('[data-cell="r002"]').first).to_have_attribute('fill', '#7299c4')
     expect(page.locator('[data-reconstructed-boundary="qi-lu-taishan"]')).to_have_count(0)
     expect(page.locator('[data-estimated-border="wei-ye"]')).to_have_count(0)
-    expect(page.locator('[data-estimated-border]')).to_have_count(3)
+    expect(page.locator('[data-estimated-border]')).to_have_count(2)
+    assert 0 < len(southern.get_attribute('d')) < len(before)
     expect(page.locator('[data-cell="qin-lantian"]').first).to_have_attribute('fill', '#b59a69')
     assert page.locator('path.warring-selection').get_attribute('d') == original_path
     page.reload()

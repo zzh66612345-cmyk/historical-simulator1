@@ -307,3 +307,9 @@
 - 核对远端上次推送 `1041b65`。建制和治地记录增至 58 条，51 处有地望参考。45 个不同 TGAZ 标识和坐标已逐一比对原始备份。按 40 个地点和 ETOPO 地势细分 16 个原地块，游戏地块由 45 增至 69。新局调整代、邺、宜阳、彭城四处的归属。均属低可信度游戏推定，实际历史辖境待核。[分国统计与史源](docs/warring-361-coverage.md)
 - 地图资料版本 `.6` 保留此前五版存档的原有政治与军事变更。原有 228 个有向相邻路线逐个通过行军迁移检查。旧档读取不写盘。保留原型文件及两个唐朝剧本。
 - `node --test --test-isolation=none tests/warring-map.test.js` 22 项通过。原型与分区生成器的 `--check` 通过。`HISTSIM_CHROMIUM=/usr/bin/chromium python3 tests/check_warring_map.py` 横屏指针、原生转发协议模拟和离线重开通过。全国疆界和地方建制仍有缺项，Android 真机尚未验收，未正式发布。
+
+### V2.3 战国地图 · 燕南、睢阳以南及江南接界
+
+- 分区提交 `00f5ac5` 已推送，[GitHub Actions 战国地图专项](https://github.com/zzh66612345-cmyk/historical-simulator1/actions/runs/49025754447/job/150797726421)通过。后续资料版本 `.7` 将燕与中山、宋与楚、楚与越三段接界的部分走向用于游戏几何。合计 7 段、19 个地块、10 个势力，可信度均较低。秦魏河西仍限前350年对照。[几何来源及局限](docs/warring-361-coverage.md)
+- `node --test --test-isolation=none tests/warring-map.test.js` 24 项通过。旧档治所、军队、领土迁移、原有 69 区邻接及三个接界落点通过。分区生成 `--check` 复现通过。`HISTSIM_CHROMIUM=/usr/bin/chromium python3 tests/check_warring_map.py` 横屏点选新边线、局部割地、原生转发协议模拟和断网进入通过。
+- 剩余重点为其余疆界及名录空缺、海岸与古水系、关津道路和未核定的行政边界。完整地图、Android 真机及正式发布条件尚未满足。仅修改战国地图，唐朝两个年份继续暂停。

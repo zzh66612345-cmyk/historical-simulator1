@@ -121,8 +121,7 @@ def partition(area, anchors, elevation):
     return result
 
 
-def generate(elevation):
-    geometry, groups, transfers, points = sources()
+def generate(elevation, geometry, groups, transfers, points):
     patches, junctions, originals = {}, defaultdict(set), {}
     for parent, centers in groups.items():
         ring, = geometry[parent]["rings"]
@@ -189,17 +188,131 @@ def generate(elevation):
             if code in originals or patch["rings"] != geometry[code]["rings"]}
 
 
+def align_frontiers(patches, geometry):
+    """Splice only selected, documented portions of the 350 BCE comparison.
+
+    Keep the .6 mesh for old saves. Identify vertices by their adjacent cells,
+    not rounded coordinates. Preserve the previous shared-edge graph, with the
+    same junctions on both sides, including all four Suiyang junctions.
+    """
+    sketches = json.loads(subprocess.check_output([
+        "node", "-p", "JSON.stringify(require('./base.js').frontierSketches)"
+    ], cwd=ROOT, text=True))
+    rings = {code: [list(map(tuple, ring)) for ring in cell['rings']]
+             for code, cell in {**geometry, **patches}.items()}
+
+    def index(mesh):
+        cells_at, sides = defaultdict(set), defaultdict(set)
+        for code, loops in mesh.items():
+            for ring in loops:
+                for a, b in zip(ring, ring[1:]):
+                    cells_at[a].add(code)
+                    sides[tuple(sorted((a, b)))].add(code)
+        return cells_at, sides
+
+    vertices, sides = index(rings)
+    moved, inserts, traces = {}, {}, {}
+
+    def trace(key, start, stop):
+        feature = sketches[key]
+        route = list(map(tuple, feature["line"][start:stop]))
+        if feature["openingYearBce"] != 361 or not Polygon(feature["corridor"]).covers(LineString(route)):
+            raise ValueError(f"Unsupported frontier: {key}")
+        traces[key] = route
+        return route
+
+    def junction(*members):
+        point, = [p for p, group in vertices.items() if group == set(members)]
+        return point
+
+    def connect(a, b, route):
+        if len(sides[tuple(sorted((a, b)))]) != 2:
+            raise ValueError("Only internal edges may be revised")
+        inserts[(a, b)] = route
+        inserts[(b, a)] = route[::-1]
+
+    # Wuyang remains to the northeast of the line, Lingshou to the southwest.
+    north = junction('r017', 'r037', 'zhao-dai')
+    south = junction('r017', 'r037', 'zhongshan-fangzi')
+    connect(north, south, trace('yan-zhongshan-north', 2, 5))
+
+    # Follow the south bank comparison in the reach between the lower Huai
+    # and the Wu/Kuaiji catchments. The final sample lies outside this pair.
+    north = junction('r028', 'r043', 'r021')
+    south = junction('r028', 'r043', 'r031')
+    connect(north, south, trace('chu-yue-south', 0, 7))
+
+    # Between Chen and Shangqiu the original southward wedge separated Chu
+    # from the Ku reference point. Connect south of Shangqiu, Xiao and Pengcheng.
+    course = trace('song-chu-suiyang', 0, 10)
+    west = junction('r009', 'r027', 'r034')
+    a = junction('r027', 'chu-xi', 'r034')
+    b = junction('chu-xi', 'r028', 'r034')
+    c = junction('r028', 'r034', 'song-xiao')
+    d = junction('r028', 'song-xiao', 'song-pengcheng')
+    east = junction('r028', 'song-pengcheng', 'r021')
+    moved.update({a: course[2], b: course[4], c: course[5], d: course[8]})
+    connect(west, a, course[:2])
+    connect(a, b, [course[3]])
+    connect(c, d, course[6:8])
+    connect(d, east, [course[9]])
+    # Retain the old turn between the two closely spaced town anchors.
+    corner = junction('r034', 'song-xiao', 'song-pengcheng')
+    connect(corner, d, [d])
+
+    output, changed = {}, {}
+    for code, loops in rings.items():
+        updated = []
+        for loop in loops:
+            ring = [moved.get(loop[0], loop[0])]
+            for a, b in zip(loop, loop[1:]):
+                ring.extend(inserts.get((a, b), []))
+                ring.append(moved.get(b, b))
+            updated.append(ring)
+        output[code] = updated
+        if updated == loops:
+            continue
+        ring, = updated
+        area = Polygon(ring)
+        if not area.is_valid or not area.exterior.is_ccw:
+            raise ValueError(f"Invalid adjusted district {code}")
+        center = polylabel(area, tolerance=.25)
+        changed[code] = dict(rings=updated, point=[round(center.x, 2), round(center.y, 2)])
+
+    _, final_sides = index(output)
+    def adjacency(edges):
+        return {tuple(sorted(pair)) for pair in edges.values() if len(pair) == 2}
+    if adjacency(sides) != adjacency(final_sides):
+        raise ValueError('Changed adjacency')
+    before = unary_union([Polygon(rings[key][0]) for key in changed])
+    after = unary_union([Polygon(output[key][0]) for key in changed])
+    if before.symmetric_difference(after).area > 1e-6 or abs(
+            sum(Polygon(output[key][0]).area for key in changed) - after.area) > 1e-6:
+        raise ValueError("New frontiers leave gaps or overlap")
+    for key, route in traces.items():
+        for a, b in zip(route, route[1:]):
+            if len(final_sides[tuple(sorted((a, b)))]) != 2:
+                raise ValueError(f"Unpaired trace {key}")
+    return dict(geometry=changed, traces=traces)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
-    patches = generate(terrain(args.source))
+    inputs = sources()
+    patches = generate(terrain(args.source), *inputs)
     rows = ',\n'.join(f'  "{code}": ' + json.dumps(row, separators=(',', ':')) for code, row in patches.items())
+    aligned = align_frontiers(patches, inputs[0])
+    amended = ',\n'.join(f'  "{code}": ' + json.dumps(row, separators=(',', ':'))
+                          for code, row in sorted(aligned['geometry'].items()))
+    traces = json.dumps(aligned['traces'], separators=(',', ':'))
     result = ("// Generated by tools/build_warring_districts.py. Gameplay estimates only.\n"
               "// Includes frontier fragments adapted from Jiu Qiaozai, CC BY-SA 3.0.\n"
               "// See docs/warring-361-coverage.md for sources, licensing and modifications.\n"
-              "'use strict';\nconst Warring361Districts = {\n" + rows + "\n};\n"
+              "'use strict';\nconst Warring361Districts = {patches: {\n" + rows + "\n},\n"
+              "alignments: {\n" + amended + "\n},\ntraces: " + traces + "};\n"
               "if (typeof module !== 'undefined') module.exports = Warring361Districts;\n")
     output = ROOT / 'districts.js'
     if args.check:

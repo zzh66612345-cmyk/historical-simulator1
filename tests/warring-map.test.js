@@ -418,6 +418,10 @@ test('prototype save migration adds evidence without overwriting previous contro
   assert.equal(updated.cells.r035.controller, 'qi');
 });
 
+const {patches, alignments, traces} = require('../assets/warring-361/districts.js');
+const previousMap = MapModel.compile({...atlas, version: 'warring-361-prototype.6',
+  geometry: Object.fromEntries(Object.entries(atlas.geometry).map(([id, geo]) =>
+    [id, {...geo, ...(patches[id] ?? base.geometry[id]), evidence: geo.evidence}]))});
 const parentOf = id => atlas.districts[id]?.parent ?? id;
 const polygonArea = rings => rings.reduce((area, ring) => area + Math.abs(ring.slice(1)
   .reduce((sum, [x, y], i) => sum + ring[i][0] * y - x * ring[i][1], 0)) / 2, 0);
@@ -435,12 +439,12 @@ test('terrain districts cover each original footprint, preserve coast and align 
   for (const [parent, original] of Object.entries(base.geometry)) {
     const members = Object.keys(atlas.geometry).filter(id => parentOf(id) === parent);
     assert.ok(members.includes(parent));
-    const area = members.reduce((sum, id) => sum + polygonArea(atlas.geometry[id].rings), 0);
+    const area = members.reduce((sum, id) => sum + polygonArea(previousMap.geometry[id].rings), 0);
     assert.ok(Math.abs(area - polygonArea(original.rings)) < .001, parent);
     const neighbors = new Set(members.flatMap(id => [...atlas.topology.neighbors[id]].map(parentOf)));
     neighbors.delete(parent);
     assert.deepEqual(neighbors, base.topology.neighbors[parent]);
-    const perimeter = MapModel.cellBoundary(atlas, id => parentOf(id) === parent);
+    const perimeter = MapModel.cellBoundary(previousMap, id => parentOf(id) === parent);
     const length = keys => keys.reduce((sum, key) => sum + segmentLength(key), 0);
     assert.ok(Math.abs(length(perimeter) - length(MapModel.cellBoundary(base, id => id === parent))) < .0001);
   }
@@ -535,12 +539,17 @@ test('every older marching edge maps to a traversable pair while retaining order
   assert.throws(() => MapModel.readSave(atlas, {getItem: () => JSON.stringify({...old, cells: {}})}), /损坏/);
 });
 
-test('all four dated frontier fragments survive subdivision and retain exact total lengths', () => {
+test('all seven dated frontier fragments retain shared edges and exact total lengths', () => {
+  assert.equal(Object.keys(atlas.gameplayFrontiers).length, 7);
   const {political} = MapModel.boundaries(atlas, MapModel.create(atlas));
   for (const [id, {route, segments}] of Object.entries(atlas.gameplayFrontiers)) {
     const sum = segments.reduce((length, {key, members}) => {
       assert.ok(political.includes(key));
-      assert.deepEqual(new Set(members.map(parentOf)), new Set(base.gameplayFrontiers[id].members));
+      if (base.gameplayFrontiers[id]) {
+        assert.deepEqual(new Set(members.map(parentOf)), new Set(base.gameplayFrontiers[id].members));
+      }
+      assert.deepEqual(new Set(members.map(member => atlas.opening.cells[member].sovereign)),
+        new Set(atlas.frontierSketches[id].countries));
       return length + segmentLength(key);
     }, 0);
     const original = route.slice(1).reduce((total, pt, i) => total + segmentLength(route[i] + '|' + pt), 0);
@@ -553,4 +562,48 @@ test('all four dated frontier fragments survive subdivision and retain exact tot
     const matches = Object.keys(atlas.geometry).filter(id => MapModel.contains(point, atlas.geometry[id].rings));
     assert.deepEqual(matches.map(parentOf), [owner]);
   }
+});
+
+test('north, Suiyang and southern revisions change hit tests without new gaps, lost towns or isolated cells', () => {
+  assert.deepEqual(Object.keys(traces).sort(), ['chu-yue-south', 'song-chu-suiyang', 'yan-zhongshan-north']);
+  for (const [point, before, after] of [
+    [[700, 204], 'r017', 'r037'], [[855, 649], 'r043', 'r028'], [[725, 474], 'r034', 'r027'],
+    [[800, 484], 'r028', 'song-xiao'], [[745, 469], 'r034', 'chu-xi']
+  ]) {
+    const hits = model => Object.keys(model.geometry).filter(id => MapModel.contains(point, model.geometry[id].rings));
+    assert.deepEqual(hits(previousMap), [before]);
+    assert.deepEqual(hits(atlas), [after]);
+  }
+  const delta = Object.keys(alignments).reduce((sum, id) => sum + polygonArea(atlas.geometry[id].rings)
+    - polygonArea(previousMap.geometry[id].rings), 0);
+  assert.ok(Math.abs(delta) < .00001);
+  assert.deepEqual(atlas.topology.neighbors, previousMap.topology.neighbors);
+  assert.deepEqual(new Set(MapModel.boundaries(previousMap, previousMap.opening).exterior),
+    new Set(MapModel.boundaries(atlas, atlas.opening).exterior));
+  assert.equal(atlas.gameplayFrontiers['qin-wei-comparison'], undefined);
+  assert.equal(atlas.administrationById['chu-ku'].openingStatus, 'disputed');
+  for (const site of ['shangqiu', 'xiao', 'pengcheng', 'chen', 'lingshou', 'xi']) {
+    assert.ok(MapModel.contains(atlas.siteLocations[site].point, atlas.geometry[atlas.opening.sites[site].cell].rings));
+  }
+});
+
+test('v6 save retains custom seat, territory, city controller and in-flight crossing after a boundary moves', () => {
+  const old = MapModel.create(previousMap);
+  old.sites['old-town'] = {...structuredClone(old.sites.shangqiu), point: [725, 474], name: '旧档治所'};
+  old.regions.r034.seat = 'old-town';
+  const world = MapModel.apply(previousMap, old, [
+    {type: 'occupy-site', target: 'old-town', country: 'lu'},
+    {type: 'cede-cell', target: 'r034', country: 'han'},
+    {type: 'create-army', target: 'marching', name: '行军', country: 'song', cell: 'r034'},
+    {type: 'march', target: 'marching', next: 'r027'},
+    {type: 'march-progress', target: 'marching', progress: .84}
+  ]);
+  const upgraded = MapModel.readSave(atlas, {getItem: () => JSON.stringify(world),
+    setItem: () => assert.fail('unexpected write')});
+  assert.deepEqual(upgraded.cells, world.cells);
+  assert.deepEqual(upgraded.regions, world.regions);
+  assert.deepEqual(upgraded.armies, world.armies);
+  assert.deepEqual(upgraded.sites['old-town'], {...world.sites['old-town'], point: atlas.geometry.r034.point});
+  world.sites['old-town'].point = [-1, 0];
+  assert.throws(() => MapModel.readSave(atlas, {getItem: () => JSON.stringify(world)}), /损坏/);
 });

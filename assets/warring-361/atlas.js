@@ -5,8 +5,9 @@ const Warring361Atlas = (() => {
   const map = typeof module !== 'undefined' ? require('../../warring-map.js') : WarringStatesMap;
   const base = typeof module !== 'undefined' ? require('./base.js') : Warring361Base;
   const data = typeof module !== 'undefined' ? require('./national.js') : Warring361National;
-  const patches = typeof module !== 'undefined' ? require('./districts.js') : Warring361Districts;
-  const version = 'warring-361-prototype.6';
+  const {patches, alignments, traces} = typeof module !== 'undefined' ? require('./districts.js') : Warring361Districts;
+  const previousVersion = 'warring-361-prototype.6';
+  const version = 'warring-361-prototype.7';
   const sources = {...base.sources, etopo: {title: 'NOAA NCEI · ETOPO 2022 地势参考',
     url: 'https://oceanwatch.pifsc.noaa.gov/erddap/griddap/ETOPO_2022_v1_60s.html'}};
   const opening = structuredClone(base.opening);
@@ -77,6 +78,23 @@ const Warring361Atlas = (() => {
     if (families[parent].some(id => !id)) throw new Error('战国分区数据需要重新生成 · ' + parent);
   }
 
+  // The prototype names a much later capital here. Use a geographic label
+  // in the 361 opening only. Never rename a player's saved region.
+  regions.r028.name = '淮水中游';
+  const previousGeometry = {...geometry};
+  for (const [id, alignment] of Object.entries(alignments)) {
+    const center = administrationById[districts[id]?.center];
+    const original = geometry[id];
+    if (!original || !map.contains(alignment.point, alignment.rings) ||
+        center && !map.contains(center.placement.point, alignment.rings)) {
+      throw new Error('接界复原偏离已知地方中心 · ' + id);
+    }
+    const evidence = {...original.evidence, confidence: 'low',
+      sources: [...new Set([...original.evidence.sources, 'frontier-map-350'])],
+      note: (center ? original.evidence.note : '保留原型游戏地块。') + '部分边线依接界地望和前350年图推定。'};
+    geometry[id] = {...original, ...alignment, evidence};
+  }
+
   const matching = point => Object.keys(geometry).filter(id => map.contains(point, geometry[id].rings));
   for (const location of Object.values(siteLocations)) location.matchingCells = matching(location.point);
   for (const record of administration) {
@@ -104,6 +122,18 @@ const Warring361Atlas = (() => {
   // An old political transaction covered the whole parent. Never replace a
   // transferred city, edited region or army with the revised opening state.
   function migrate(save) {
+    if (save.atlasVersion === previousVersion) {
+      // No topology change in this revision. Keep the site attached to its
+      // original cell even if the earlier display point now lies outside.
+      if (!map.valid({...model, version: previousVersion, geometry: previousGeometry}, save)) return null;
+      const revision = structuredClone(save);
+      for (const site of Object.values(revision.sites)) {
+        const cell = geometry[site.cell];
+        if (!map.contains(site.point, cell.rings)) site.point = [...cell.point];
+      }
+      revision.atlasVersion = version;
+      return revision;
+    }
     const old = save.atlasVersion === base.version ? save : base.migrate(save);
     if (!map.valid(base, old)) return null;
     const result = structuredClone(old);
@@ -182,6 +212,23 @@ const Warring361Atlas = (() => {
       }
     }
     if (segments.length < route.length - 1) throw new Error('分区破坏复原疆界 · ' + id);
+    model.gameplayFrontiers[id] = {members: [...new Set(segments.flatMap(part => part.members))], route, segments};
+  }
+  for (const [id, route] of Object.entries(traces)) {
+    const sketch = model.frontierSketches[id];
+    if (!sketch?.corridor || route.length < 2 || !route.every(point =>
+      map.contains(point, [sketch.corridor]) && sketch.line.some(vertex => String(vertex) === String(point)))) {
+      throw new Error('接界复原超出考证范围 · ' + id);
+    }
+    const segments = route.slice(1).map((point, index) => {
+      const key = [String(point), String(route[index])].sort().join('|');
+      const members = model.topology.edges.get(key)?.map(side => side.id);
+      if (members?.length !== 2 || !sketch.countries.every(country =>
+        members.some(cell => cells[cell].sovereign === country))) {
+        throw new Error('接界复原破坏两侧归属 · ' + id);
+      }
+      return {key, members};
+    });
     model.gameplayFrontiers[id] = {members: [...new Set(segments.flatMap(part => part.members))], route, segments};
   }
   return model;
