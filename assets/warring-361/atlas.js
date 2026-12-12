@@ -214,6 +214,16 @@ const Warring361Atlas = (() => {
   const regions = {};
   const sites = {};
   const geometry = {};
+  const legacyGeometry = {};
+  const tracedEdges = new Map();
+  const tracedCells = new Set();
+  for (const {edge: [from, to], route, cells: members} of frontierData.gameplayEdges) {
+    tracedEdges.set(`${from}|${to}`, route);
+    tracedEdges.set(`${to}|${from}`, [...route].reverse());
+    members.forEach(id => tracedCells.add(id));
+  }
+  const reconstruct = ring => [ring[0], ...ring.slice(1).flatMap((point, index) =>
+    [...(tracedEdges.get(`${ring[index]}|${point}`) ?? []), point])];
   const project = ([lon, lat]) => [52 * lon - 5269, 2239 - 52 * lat];
   const paleogeography = {
     title: '关中东部 · 阳华古湖',
@@ -251,7 +261,8 @@ const Warring361Atlas = (() => {
   };
   const mapSources = Object.fromEntries(prototype.cells.map(cell => [cell.id, cell]));
   for (const {id, name, country, controller, rings, point, anchor} of prototype.cells) {
-    geometry[id] = {rings, point, anchor, evidence: provisionalBoundary};
+    legacyGeometry[id] = {rings, point, anchor, evidence: provisionalBoundary};
+    geometry[id] = tracedCells.has(id) ? {...legacyGeometry[id], rings: rings.map(reconstruct)} : legacyGeometry[id];
     cells[id] = {region: id, sovereign: country, controller};
     regions[id] = {name, level: '游戏地理单元', parent: null, seat: null,
       administrator: null, evidence: provisionalBoundary};
@@ -292,22 +303,32 @@ const Warring361Atlas = (() => {
     return [id, {...reference, coordinate, point, matchingCells}];
   }));
 
-  const version = 'warring-361-prototype.4';
+  const previousMapVersion = 'warring-361-prototype.4';
+  const version = 'warring-361-prototype.5';
   const legacyVersions = new Set(['warring-361-prototype.1', 'warring-361-prototype.2', 'warring-361-prototype.3']);
   function migrate(save) {
-    if (!legacyVersions.has(save.atlasVersion) ||
-        !MapModel.valid({...model, version: save.atlasVersion}, save)) return null;
+    const needsEarlierMigration = legacyVersions.has(save.atlasVersion);
+    if ((!needsEarlierMigration && save.atlasVersion !== previousMapVersion) ||
+        !MapModel.valid({...model, geometry: legacyGeometry, version: save.atlasVersion}, save)) return null;
     const migrated = structuredClone(save);
-    const {point, coordinate, evidence} = sites.zheng;
-    if (save.atlasVersion === 'warring-361-prototype.1' && migrated.sites.zheng) {
-      Object.assign(migrated.sites.zheng, {point, coordinate, evidence});
+    if (needsEarlierMigration) {
+      const {point, coordinate, evidence} = sites.zheng;
+      if (save.atlasVersion === 'warring-361-prototype.1' && migrated.sites.zheng) {
+        Object.assign(migrated.sites.zheng, {point, coordinate, evidence});
+      }
+      if (migrated.sites.shaoliang) migrated.sites.shaoliang.evidence = structuredClone(sites.shaoliang.evidence);
+      for (const [id, site] of Object.entries(sites)) {
+        const current = migrated.cells[site.cell];
+        const original = cells[site.cell];
+        if (!migrated.sites[id] && current.sovereign === original.sovereign && current.controller === original.controller) {
+          migrated.sites[id] = structuredClone(site);
+        }
+      }
     }
-    if (migrated.sites.shaoliang) migrated.sites.shaoliang.evidence = structuredClone(sites.shaoliang.evidence);
-    for (const [id, site] of Object.entries(sites)) {
-      const current = migrated.cells[site.cell];
-      const original = cells[site.cell];
-      if (!migrated.sites[id] && current.sovereign === original.sovereign && current.controller === original.controller) {
-        migrated.sites[id] = structuredClone(site);
+    for (const site of Object.values(migrated.sites)) {
+      const cell = geometry[site.cell];
+      if (!MapModel.contains(site.point, cell.rings)) {
+        site.point = [...cell.point];
       }
     }
     migrated.atlasVersion = version;
@@ -342,6 +363,19 @@ const Warring361Atlas = (() => {
   }));
   if (Object.keys(frontierSketches).length !== frontierData.features.length) throw new Error('战国接界范围标识重复');
   model.frontierSketches = frontierSketches;
+  model.gameplayFrontiers = Object.fromEntries(frontierData.gameplayEdges.map(({frontier, edge, route, cells: members}) => {
+    const feature = frontierSketches[frontier];
+    const points = [edge[0], ...route, edge[1]];
+    const followsSharedEdge = points.slice(1).every((point, index) => {
+      const key = [String(points[index]), String(point)].sort().join('|');
+      const neighbors = model.topology.edges.get(key);
+      return neighbors?.length === 2 && neighbors.every(({id}) => members.includes(id));
+    });
+    if (!feature?.corridor || !followsSharedEdge || !members.every(id => feature.countries.includes(cells[id].sovereign))) {
+      throw new Error('战国游戏边线复原有误 · ' + frontier);
+    }
+    return [frontier, {members, route}];
+  }));
   const countryProfiles = Object.fromEntries(Object.entries(nationalData.countries).map(([id, [core, note, refs]]) => {
     if (!Object.hasOwn(countries, id) || !hasSources(refs)) throw new Error('战国势力史源有误 · ' + id);
     return [id, {core, note, sources: refs}];

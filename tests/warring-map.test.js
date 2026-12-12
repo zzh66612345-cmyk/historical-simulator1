@@ -9,23 +9,85 @@ const rivers = require('../assets/warring-361/hydrography.js');
 const terrain = require('../assets/warring-361/terrain.js');
 const nationalData = require('../assets/warring-361/national.js');
 const frontierData = require('../assets/warring-361/frontiers.js');
+const originalMap = MapModel.compile({
+  ...atlas, version: 'warring-361-prototype.4',
+  geometry: Object.fromEntries(prototype.cells.map(({id, rings}) => [id, {...atlas.geometry[id], rings}]))
+});
 
-test('the approved prototype round-trips through the common edges and original palette', () => {
+test('the reconstructed map keeps the exterior, original neighbors, cell IDs and palette', () => {
   assert.equal(prototype.states.length, 16);
   assert.equal(prototype.cells.length, 45);
-  assert.equal(atlas.topology.edges.size, 157);
+  assert.equal(originalMap.topology.edges.size, 157);
+  assert.equal(atlas.topology.edges.size, 179);
+  assert.deepEqual(MapModel.boundaries(atlas, MapModel.create(atlas)).exterior,
+    MapModel.boundaries(originalMap, MapModel.create(originalMap)).exterior);
   assert.equal(atlas.opening.countries.qin.capital, 'yueyang');
   assert.equal(atlas.opening.sites.yueyang.evidence.kind, 'historical');
+  const reconstructed = new Set(Object.values(atlas.gameplayFrontiers).flatMap(({members}) => members));
   for (const cell of prototype.cells) {
     assert.deepEqual([...atlas.topology.neighbors[cell.id]].sort(), [...cell.neighbors].sort());
     assert.equal(atlas.opening.cells[cell.id].sovereign, cell.country);
     assert.equal(atlas.opening.regions[cell.id].level, '游戏地理单元');
     assert.equal(atlas.opening.regions[cell.id].administrator, null);
     assert.equal(atlas.geometry[cell.id].evidence.kind, 'game-unit');
-    assert.deepEqual(atlas.geometry[cell.id].rings, cell.rings);
+    if (reconstructed.has(cell.id)) assert.notDeepEqual(atlas.geometry[cell.id].rings, cell.rings);
+    else assert.deepEqual(atlas.geometry[cell.id].rings, cell.rings);
   }
   for (const {id, color} of prototype.states) assert.equal(atlas.opening.countries[id].color, color);
   assert.equal(atlas.geometry.r019.rings.length, 2);
+});
+
+test('opening borders and hit regions follow four documented reconstruction sections', () => {
+  const sections = Object.keys(atlas.gameplayFrontiers);
+  assert.equal(sections.length, 4);
+  const {political, exterior} = MapModel.boundaries(atlas, MapModel.create(atlas));
+  for (const {frontier, edge, cells, route} of frontierData.gameplayEdges) {
+    const oldKey = edge.map(String).sort().join('|');
+    assert.ok(!political.includes(oldKey));
+    const points = [edge[0], ...route, edge[1]];
+    assert.equal(atlas.frontierSketches[frontier].confidence, 'low');
+    for (const point of route) assert.ok(MapModel.contains(point, [atlas.frontierSketches[frontier].corridor]));
+    for (let i = 1; i < points.length; i++) {
+      const key = [String(points[i - 1]), String(points[i])].sort().join('|');
+      assert.ok(political.includes(key));
+      assert.ok(!exterior.includes(key));
+      assert.deepEqual(atlas.topology.edges.get(key).map(({id}) => id).sort(), [...cells].sort());
+    }
+  }
+  for (const [point, before, after] of [
+    [[665.91, 285.72], 'r037', 'r012'], [[814.50, 350.61], 'r020', 'r035'],
+    [[661.15, 470.31], 'r027', 'r022'], [[436.16, 616.34], 'r039', 'r032']
+  ]) {
+    assert.ok(MapModel.contains(point, originalMap.geometry[before].rings));
+    assert.ok(!MapModel.contains(point, atlas.geometry[before].rings));
+    assert.ok(MapModel.contains(point, atlas.geometry[after].rings));
+  }
+});
+
+test('v4 migration preserves region administration and marching armies across reconstructed edges', () => {
+  const old = MapModel.create(originalMap);
+  old.sites['old-post'] = {...structuredClone(old.sites.qufu), name: '旧存档测试城邑', cell: 'r020',
+    point: [814.5, 350.61], sovereign: 'qi', controller: 'qi'};
+  old.regions.r020.seat = 'old-post';
+  old.regions.r020.administrator = 'qi';
+  delete old.sites.ye;
+  const state = MapModel.apply(originalMap, old, [
+    {type: 'occupy-cell', target: 'r035', country: 'qi'},
+    {type: 'create-army', target: 'frontier-army', name: '测试军', country: 'qi', cell: 'r020'},
+    {type: 'march', target: 'frontier-army', next: 'r035'},
+    {type: 'march-progress', target: 'frontier-army', progress: .65}
+  ]);
+  const raw = JSON.stringify(state);
+  const migrated = MapModel.readSave(atlas, {getItem: () => raw, setItem: () => assert.fail('unexpected write')});
+  assert.equal(migrated.atlasVersion, atlas.version);
+  assert.deepEqual(migrated.cells, state.cells);
+  assert.deepEqual(migrated.regions, state.regions);
+  assert.deepEqual(migrated.armies, state.armies);
+  assert.deepEqual(migrated.countries, state.countries);
+  assert.equal(migrated.sites.ye, undefined);
+  assert.deepEqual(migrated.sites['old-post'], {...old.sites['old-post'], point: atlas.geometry.r020.point});
+  assert.equal(MapModel.apply(atlas, migrated,
+    [{type: 'march-progress', target: 'frontier-army', progress: 1}]).armies['frontier-army'].cell, 'r035');
 });
 
 test('national reference divisions cover all polities and dissolve shared internal edges', () => {

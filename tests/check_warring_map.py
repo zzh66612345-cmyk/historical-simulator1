@@ -23,6 +23,7 @@ def run(browser, url, native=False):
     button(page, '战国 · 地图开发预览').click()
     expect(page.locator('#warring-screen')).to_be_visible()
     expect(page.locator('#warring-world .warring-land [data-cell]')).to_have_count(45)
+    expect(page.locator('[data-reconstructed-boundary]')).to_have_count(4)
     expect(page.locator('#warring-legend button')).to_have_count(16)
     page.locator('#warring-legend').get_by_role('button', name='巴', exact=True).click()
     expect(page.locator('#warring-detail')).to_contain_text('当前 2 个辖区')
@@ -99,6 +100,7 @@ def run(browser, url, native=False):
     expect(frontier_layer.locator('.warring-frontier-comparison')).to_have_count(1)
     button(page, '齐鲁之间 · 泰山山地').click()
     expect(page.locator('#warring-detail')).to_contain_text('前361年 · 接界候选范围 · 可信度较低')
+    expect(page.locator('#warring-detail')).to_contain_text('高亮段已用于开局游戏疆界')
     expect(page.locator('#warring-detail a').first).to_have_attribute(
         'href', 'https://commons.wikimedia.org/wiki/File:战国形势图（前350年）（简）.png')
     button(page, '关闭详情').click()
@@ -118,6 +120,12 @@ def run(browser, url, native=False):
     expect(frontier_layer).to_be_hidden()
     button(page, '全图').click()
     expect(page.locator('#warring-screen')).to_have_attribute('data-zoom', 'country')
+    corrected = svg_point(814.50, 350.61)
+    touch('touchStart', [(1, *corrected)])
+    touch('touchEnd')
+    expect(page.locator('#warring-detail h2')).to_have_text('曲阜')
+    expect(button(page, '查看复原段 · 齐鲁之间 · 泰山山地')).to_be_visible()
+    button(page, '关闭详情').click()
 
     origin = svg_point(380, 450)
     touch('touchStart', [(1, *origin)])
@@ -167,9 +175,11 @@ def run(browser, url, native=False):
     assert page.evaluate("""() => {
         localStorage.setItem('historySimV1.tang-626', '{"old":626}');
         localStorage.setItem('historySimV1.tang-639', '{"old":639}');
-        return WarringMapView.apply([{type:'cede-cell', target:'r002', country:'wei'}]);
+        return WarringMapView.apply([{type:'cede-cell', target:'r002', country:'wei'},
+          {type:'cede-cell', target:'r035', country:'qi'}]);
     }""")
     expect(page.locator('[data-cell="r002"]').first).to_have_attribute('fill', '#7299c4')
+    expect(page.locator('[data-reconstructed-boundary="qi-lu-taishan"]')).to_have_count(0)
     assert page.locator('path.warring-selection').get_attribute('d') == original_path
     page.reload()
     button(page, '开始游戏').click()

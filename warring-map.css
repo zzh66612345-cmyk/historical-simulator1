@@ -37,6 +37,7 @@
 .warring-lines [data-boundary="administrative"] { stroke: #655e53; stroke-width: .55; }
 .warring-lines [data-boundary="occupation"] { stroke: #682f22; stroke-dasharray: 4 2; stroke-width: 1; }
 .warring-lines [data-boundary="exterior"], .warring-lines [data-boundary="political"] { stroke: #655e53; stroke-width: 1.35; }
+.warring-lines [data-reconstructed-boundary] { stroke: #e3ba6d; stroke-width: 1.8; stroke-dasharray: 3 3; }
 .warring-national-lines, .warring-national-labels { display: none; pointer-events: none; }
 .warring-show-national .warring-national-lines,
 .warring-show-national[data-zoom="region"] .warring-national-labels { display: initial; }

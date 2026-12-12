@@ -6,10 +6,10 @@ import json
 from pathlib import Path
 
 import numpy as np
-from shapely.geometry import LineString, Polygon, box
+from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import transform
 
-from import_warring_361 import ROOT, project
+from import_warring_361 import ROOT, import_prototype, project
 
 
 SOURCE_SHA256 = "833eeefa5c2b19ea82c612aef05eade7a5302b373efebc333576f162eb548987"
@@ -103,6 +103,15 @@ FRONTIERS = [
     ),
 ]
 
+# Match the portions where the opening-year evidence, traced course and shared
+# edge agree on the area and direction. Other portions remain research references.
+GAMEPLAY_EDGES = [
+    ("zhao-zhongshan-south", "r012", "r037", slice(4, 7)),
+    ("qi-lu-taishan", "r020", "r035", slice(0, 3)),
+    ("han-chu-yingshui", "r022", "r027", slice(4, 7)),
+    ("chu-ba-wushan", "r032", "r039", slice(1, 6)),
+]
+
 
 def design(x, y):
     u, v = (np.asarray(x) - 400) / 200, (np.asarray(y) - 300) / 200
@@ -160,6 +169,64 @@ def features(coefficients):
         }
 
 
+def oriented_edges(ring):
+    return list(zip(map(tuple, ring[:-1]), map(tuple, ring[1:]), strict=True))
+
+
+def replace_shared_edge(edges, shared, points):
+    ring = [edges[0][0]]
+    for edge in edges:
+        if edge == shared:
+            ring.extend(points)
+        ring.append(edge[1])
+    return Polygon(ring)
+
+
+def reconstruction(features_by_id):
+    prototype = {cell["id"]: cell for cell in import_prototype()["cells"]}
+    for source, a, b, sample in GAMEPLAY_EDGES:
+        feature = features_by_id[source]
+        left, right = prototype[a], prototype[b]
+        if len(left["rings"]) != 1 or len(right["rings"]) != 1:
+            raise ValueError(f"Expected neighboring single-ring cells: {a}, {b}")
+        left_edges, right_edges = map(oriented_edges, (left["rings"][0], right["rings"][0]))
+        common = [edge for edge in left_edges if edge[::-1] in right_edges]
+        if len(common) != 1 or {left["country"], right["country"]} != set(feature["countries"]):
+            raise ValueError(f"Expected one shared edge between the cited polities: {a}, {b}")
+        start, end = common[0]
+        baseline = LineString([start, end])
+        traced = feature["line"][sample]
+        if baseline.project(Point(traced[0])) > baseline.project(Point(traced[-1])):
+            traced = traced[::-1]
+        positions = [baseline.project(Point(point)) for point in traced]
+        if not 0 < positions[0] < positions[-1] < baseline.length or any(
+            first >= second for first, second in zip(positions, positions[1:])
+        ):
+            raise ValueError(f"Traced path does not follow the shared edge: {source}")
+
+        # Short joins on the original edge keep adjacent junctions and repeated
+        # use of the same edge continuous on both sides.
+        lead = positions[0] - min(7, positions[0] / 2)
+        tail = positions[-1] + min(7, (baseline.length - positions[-1]) / 2)
+        bridge = [[round(coordinate, 2) for coordinate in baseline.interpolate(distance).coords[0]]
+                  for distance in (lead, tail)]
+        route = [bridge[0], *traced, bridge[1]]
+        if not Polygon(feature["corridor"]).covers(LineString(route)):
+            raise ValueError(f"Reconstructed path leaves the supported corridor: {source}")
+
+        before_a, before_b = Polygon(left["rings"][0]), Polygon(right["rings"][0])
+        after_a = replace_shared_edge(left_edges, (start, end), route)
+        after_b = replace_shared_edge(right_edges, (end, start), route[::-1])
+        if not after_a.is_valid or not after_b.is_valid or after_a.intersection(after_b).area > 1e-6:
+            raise ValueError(f"Reconstructed cells overlap or self-intersect: {source}")
+        footprint = before_a.union(before_b)
+        if footprint.symmetric_difference(after_a.union(after_b)).area > 1e-6 or not (
+            after_a.contains(Point(left["point"])) and after_b.contains(Point(right["point"]))
+        ):
+            raise ValueError(f"Reconstruction changed the enclosing outline or a cell anchor: {source}")
+        yield {"frontier": source, "cells": [a, b], "edge": [start, end], "route": route}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
@@ -168,7 +235,10 @@ def main():
     if hashlib.sha256(args.source.read_bytes()).hexdigest() != SOURCE_SHA256:
         raise ValueError("Input differs from the cited 350 BCE source image")
     fit, metrics = calibration()
-    rows = ",\n".join("  " + json.dumps(row, ensure_ascii=False, separators=(",", ":")) for row in features(fit))
+    sketches = {feature["id"]: feature for feature in features(fit)}
+    encode = lambda row: "  " + json.dumps(row, ensure_ascii=False, separators=(",", ":"))
+    rows = ",\n".join(map(encode, sketches.values()))
+    game_edges = ",\n".join(map(encode, reconstruction(sketches)))
     text = (
         "// Generated by tools/build_warring_frontiers.py.\n"
         "// SPDX-License-Identifier: CC-BY-SA-3.0\n"
@@ -176,7 +246,8 @@ def main():
         "// https://commons.wikimedia.org/wiki/File:战国形势图（前350年）（简）.png\n"
         "// Source and modifications are documented in docs/warring-361-coverage.md.\n"
         "'use strict';\n"
-        f"const Warring361Frontiers = {{calibration: {json.dumps(metrics)}, features: [\n{rows}\n]}};\n"
+        f"const Warring361Frontiers = {{calibration: {json.dumps(metrics)}, features: [\n{rows}\n],"
+        f" gameplayEdges: [\n{game_edges}\n]}};\n"
         "if (typeof module !== 'undefined') module.exports = Warring361Frontiers;\n"
     )
     if args.check:

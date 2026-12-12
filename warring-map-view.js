@@ -63,7 +63,8 @@ const WarringMapView = (() => {
     const target = element('path', {class: 'warring-frontier-hit', d: line,
       'data-frontier': feature.id, 'aria-label': feature.title});
     frontierLayer.append(trace, target);
-    frontierPaths[feature.id] = line;
+    const gameplay = atlas.gameplayFrontiers[feature.id];
+    frontierPaths[feature.id] = gameplay ? TangWorld23.path([gameplay.route], point => point, false) : line;
   }
   const terrainClip = element('clipPath', {id: 'warring-terrain-clip'});
   terrainClip.append(element('path', {d: Object.values(cellPaths).join(''), 'clip-rule': 'evenodd'}));
@@ -238,6 +239,12 @@ const WarringMapView = (() => {
       const link = append(content, 'button', `查看史料 · ${reference.name}`);
       link.type = 'button';
       link.addEventListener('click', () => select({division: reference.id}));
+      for (const [id, {members}] of Object.entries(atlas.gameplayFrontiers)) {
+        if (!members.includes(cell)) continue;
+        const patch = append(content, 'button', `查看复原段 · ${atlas.frontierSketches[id].title}`, 'warring-details-locate');
+        patch.type = 'button';
+        patch.addEventListener('click', () => toggleFrontiers(true, id));
+      }
     }
     if (location) {
       append(content, 'p', location.tgazId ? `${location.note}（${location.tgazId}）` : location.note);
@@ -282,6 +289,8 @@ const WarringMapView = (() => {
       if (feature.corridor) {
         append(content, 'p', `前${feature.openingYearBce}年 · 接界候选范围 · 可信度${locationConfidence[feature.confidence]}`, 'warring-muted');
         append(content, 'p', `以地图所示走向两侧各 ${feature.radiusKm} 公里为考证范围。宽度用于地图示意。`);
+        const gameplay = atlas.gameplayFrontiers[feature.id];
+        if (gameplay) append(content, 'p', `高亮段已用于开局游戏疆界 · ${gameplay.members.join('、')}`);
       } else {
         append(content, 'p', `前${feature.sourceYearBce}年形势对照`, 'warring-muted');
       }
@@ -316,7 +325,11 @@ const WarringMapView = (() => {
       append(content, 'p', `前361年地理参考区 · 原型开局归属 ${atlas.opening.countries[territory.country].name}`, 'warring-muted');
       append(content, 'p', `地域地望可信度 ${locationConfidence[territory.confidence]} · 绘制边线可信度 ${locationConfidence[territory.boundaryConfidence]}`);
       append(content, 'p', territory.note);
-      append(content, 'p', '边线沿用原型分区。县、邑及部族活动区的实际覆盖范围需另行考证。');
+      const hasReconstruction = Object.values(atlas.gameplayFrontiers)
+        .some(({members}) => members.some(id => territory.members.includes(id)));
+      append(content, 'p', hasReconstruction
+        ? '部分游戏边线已按史源推定。县、邑及部族活动区的实际辖境待考。'
+        : '边线沿用原型分区。县、邑及部族活动区的实际覆盖范围需另行考证。');
       const owners = new Set(territory.members.map(id => countryName(state.cells[id].sovereign)));
       append(content, 'p', `当前政治归属 ${[...owners].join('、')} · ${territory.members.length} 个分区`, 'warring-muted');
       showSources(content, territory.sources);
@@ -367,6 +380,10 @@ const WarringMapView = (() => {
     }
     for (const [kind, keys] of Object.entries(model.boundaries(atlas, state))) {
       lines.append(element('path', {d: edgePath(keys), 'data-boundary': kind}));
+    }
+    for (const [id, {members}] of Object.entries(atlas.gameplayFrontiers)) {
+      if (!members.every(cell => state.cells[cell].sovereign === atlas.opening.cells[cell].sovereign)) continue;
+      lines.append(element('path', {d: frontierPaths[id], 'data-reconstructed-boundary': id}));
     }
     for (const [id, country] of Object.entries(state.countries)) {
       const point = sitePoint(country.capital) ?? countryLabels.get(id);
@@ -530,6 +547,13 @@ const WarringMapView = (() => {
     }
   }
 
+  function toggleFrontiers(active, id) {
+    screen.classList.toggle('warring-show-frontiers', active);
+    frontierButton.setAttribute('aria-pressed', String(active));
+    if (active) select(id ? {frontier: id} : {frontiers: true});
+    else if (selected?.frontier || selected?.frontiers) select(null);
+  }
+
   function enter() {
     status.textContent = '';
     storageBlocked = false;
@@ -589,10 +613,7 @@ const WarringMapView = (() => {
     } else if (!open && selected?.division) select(null);
   });
   frontierButton.addEventListener('click', () => {
-    const open = screen.classList.toggle('warring-show-frontiers');
-    frontierButton.setAttribute('aria-pressed', String(open));
-    if (open) select({frontiers: true});
-    else if (selected?.frontier || selected?.frontiers) select(null);
+    toggleFrontiers(!screen.classList.contains('warring-show-frontiers'));
   });
   paleogeographyButton.addEventListener('click', () =>
     togglePaleogeography(!screen.classList.contains('warring-show-paleogeography')));
