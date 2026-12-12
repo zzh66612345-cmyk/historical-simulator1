@@ -3,6 +3,8 @@
 const Warring361National = {
   yearBce: 361,
   sources: {
+    'zhan-guo-ce': {title: '《战国策》鲍彪注 · 四库全书本', url: 'https://zh.wikisource.org/wiki/戰國策_(鮑彪注,_四庫全書本)/全覽'},
+    'su-qin': {title: '《史记·苏秦列传》', url: 'https://zh.wikisource.org/wiki/史記/卷069'},
     'lu-history': {title: '《史记·鲁周公世家》', url: 'https://zh.wikisource.org/wiki/史記/卷033'},
     'yan-history': {title: '《史记·燕召公世家》', url: 'https://zh.wikisource.org/wiki/史記/卷034'},
     'song-history': {title: '《史记·宋微子世家》', url: 'https://zh.wikisource.org/wiki/史記/卷038'},
@@ -31,7 +33,7 @@ const Warring361National = {
     ba: ['长江上游、嘉陵江与川东山地', '《巴志》追述巴人先王治所不止一处，不能据其中后世郡县记载划定前361年疆界。', ['ba-chronicle', 'qin-annals']],
     shu: ['成都平原与盆地西缘', '《蜀志》追述开明迁成都。汉中南缘及独立地方势力的同期控制范围待考。', ['shu-chronicle', 'chu-annals']],
     yue: ['会稽、太湖及故吴核心区', '勾践灭吴并曾北进淮泗。前361年国都及江淮北界存在争议，淮泗会盟仅用于指示活动范围。', ['yue-history', 'six-states']],
-    yiqu: ['泾漆以北与陇东', '《匈奴列传》并列多个族群，义渠活动区域与其他戎群的分界待考。', ['northern-history', 'qin-annals']]
+    yiqu: ['泾漆以北与陇东', '《匈奴列传》并列多个族群。《战国策》卷三记义渠君之魏，时代较晚。注文中的北地郡义渠道不作为前361年建制。与其他戎群的分界待考。', ['northern-history', 'qin-annals', 'zhan-guo-ce']]
   },
   // Cells partition the approved geometry into independently selectable geographic areas.
   // Confidence applies to the broad location. The shared edge remains low-confidence.
@@ -113,7 +115,7 @@ const Warring361National = {
     ['wei-suanzao','wei','酸枣','城邑','魏文侯三十二年城酸枣','按伐郑后筑城的记载列魏邑，年表亦有记载。',['wei-history','six-states'],'suanzao',
       [114.06642,35.13857],'hvd_82282','秦酸枣县'],
     ['zhao-handan','zhao','邯郸','国都','赵敬侯元年始都邯郸','以迁都及后来魏围邯郸为前后参照。',['zhao-history'],'handan'],
-    ['zhao-dai','zhao','代','封地','赵襄子取代，以代封伯鲁子周','依故代地追溯赵氏北方据点。代成君封地在开局时的层级待核。',['zhao-history','six-states'],'dai',
+    ['zhao-dai','zhao','代','封地','赵襄子取代，以代封伯鲁子周','依故代地追溯赵氏北方据点。《战国策》卷六李伯为代郡守在赵孝成王时。开局不按后来的代郡定级。',['zhao-history','six-states','zhan-guo-ce'],'dai',
       [114.67670,39.89156],'hvd_87419','秦代县'],
     ['zhao-zhangzi','zhao','长子','邑','《赵世家》成侯五年韩与赵长子','指上党长子。前361年的控制边线及邑制待考。',['zhao-history'],'zhangzi',
       [112.86315,36.11639],'hvd_95323','秦长子县'],
@@ -121,13 +123,13 @@ const Warring361National = {
       [116.3852,39.899],null,'蓟城候选地区'],
     ['wey-diqiu','wey','帝丘','国都','卫迁帝丘及濮阳沿革','以后世濮阳郡条目比对卫都所在地区，注意黄河改道与治所变迁。',['wey-history','wey-capital','yellow-river'],'diqiu',
       [115.07806,35.65018],'hvd_115681','西晋濮阳郡'],
-    ['yan-wuyang','yan','武阳','城址参考','燕下都遗址的战国遗存','采用燕下都遗址索引。具体建城年代、当时称谓和是否已为下都待考。',['yan-xiadu','yan-history'],null,
+    ['yan-wuyang','yan','武阳','城址参考','燕下都遗址的战国遗存','采用燕下都遗址索引。《战国策》卷九与《苏秦列传》以易水等描述燕南，不能确定开局疆界。建城年代和当时称谓待考。',['yan-xiadu','yan-history','zhan-guo-ce','su-qin'],null,
       [115.563277,39.306166],null,'燕下都遗址','disputed'],
     ['qi-e','qi','阿','大夫治邑','《田敬仲完世家》威王召阿大夫','《赵世家》另载成侯九年与齐战阿下。威王纪年有分歧，前361年具体职官待考。',['qi-history','zhao-history'],'e',
       [116.04670,36.16054],'hvd_45303','秦东阿县'],
     ['qi-gaotang','qi','高唐','守邑','《田敬仲完世家》齐威王言使守高唐','守邑故事系在较晚年份。仅据此标出西部防守地望，不追置县。',['qi-history','zhao-history'],null,
       [116.55947,36.77739],'hvd_45087','汉高唐县','disputed'],
-    ['qi-jimo','qi','即墨','大夫治邑','《田敬仲完世家》齐威王召即墨大夫','田齐威王纪年有异，开局沿置待核，未按后代即墨县定界。',['qi-history','tian-dan'],'jimo',
+    ['qi-jimo','qi','即墨','大夫治邑','《田敬仲完世家》齐威王召即墨大夫','《战国策》卷四鲍注亦论阿与即墨大夫。田齐威王纪年有异，开局沿置待核，未按后代即墨县定界。',['qi-history','tian-dan','zhan-guo-ce'],'jimo',
       [120.26362,36.71144],'hvd_85455','秦即墨县','disputed'],
     ['han-zheng','han','郑','国都','韩哀侯灭郑，迁都郑','韩都郑与秦早期郑县分别定位。',['han-history','han-capital'],'zheng'],
     ['han-yangcheng','han','阳城','邑','《韩世家》韩文侯二年伐郑取阳城','取嵩山一带的阳城为参照。开局时所领范围待考。',['han-history','six-states'],'yangcheng',
@@ -139,7 +141,7 @@ const Warring361National = {
     ['song-shangqiu','song','商丘','旧都','《通典》宋国故都','商丘与彭城分列，前361年的国都问题仍待核。',['song-city','song-dispute'],'shangqiu'],
     ['song-xiao','song','萧','城邑','《宋微子世家》诸公子奔萧','据萧与宋公族的活动定位，萧国旧地在开局时的行政等级待考。',['song-history'],'xiao',
       [116.92397,34.20547],'hvd_42782','秦萧县','disputed'],
-    ['song-pengcheng','song','彭城','城邑','《宋微子世家》归彭城于宋，韩文侯时又至彭城执宋君','两次史事约束故宋东部。暂列宋邑，迁都另考。',['song-history','han-history','song-dispute'],'pengcheng',
+    ['song-pengcheng','song','彭城','城邑','《宋微子世家》归彭城于宋，韩文侯时又至彭城执宋君','暂列宋邑。《战国策》卷五载彭城君，鲍注作楚地，不能据注文单独断定前361年归属。迁都另考。',['song-history','han-history','song-dispute','zhan-guo-ce'],'pengcheng',
       [117.18768,34.26963],'hvd_42777','秦彭城县'],
     ['lu-qufu','lu','曲阜','国都','鲁国故城及鲁都沿革','取泗水流域曲阜鲁国故城参照。',['lu-history','lu-capital'],'qufu'],
     ['zhongshan-lingshou','zhongshan','灵寿','国都','中山复国后的灵寿城址','城址在今平山，不能把汉代灵寿县治直接当作中山都城。这里取三汲一带概略位置，迁都具体年代待核。',['zhongshan-capital'],'lingshou',
@@ -152,7 +154,7 @@ const Warring361National = {
     ['ba-pingdu','ba','平都','先王治地','《巴志》巴子或治平都','以长江沿岸地望参照巴人旧治，年代和名称待核。',['ba-chronicle'],'pingdu',
       [107.71456,29.88740],'hvd_44539','东汉平都县','disputed'],
     ['ba-zhi','ba','枳','陵墓地望','《巴志》先王陵墓多在枳','只作巴人活动地理参照，行政层级待考。',['ba-chronicle'],'zhi'],
-    ['ba-yufu','ba','鱼复','边地','《巴志》追述巴地东至鱼复','作为上游峡江东缘参考，巴楚控制时间仍需细分。',['ba-chronicle','chu-annals'],null,
+    ['ba-yufu','ba','鱼复','边地','《巴志》追述巴地东至鱼复','《战国策》卷五鲍注引鱼复扞水关，作为峡江地望线索。关址与前361年军控仍待考。',['ba-chronicle','chu-annals','zhan-guo-ce'],null,
       [109.56633,31.04914],'hvd_44480','秦鱼复县','disputed'],
     ['shu-chengdu','shu','成都','开明治地','《蜀志》记开明迁徙','前361年已否迁入仍存疑，按成都平原中心地望列出。',['shu-chronicle'],'chengdu',null,null,null,'disputed'],
     ['shu-pi','shu','郫邑','旧治','《蜀志》杜宇移治郫邑','早期传说与开明时期建制需分开。',['shu-chronicle'],'pi'],

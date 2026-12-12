@@ -198,3 +198,24 @@
 #warring-register-dialog li p { margin: .25rem 0; }
 .warring-register-locate { display: block; margin-top: .3rem; }
 #warring-location-list small { margin-inline-start: .65rem; }
+.warring-query {
+  position: sticky;
+  top: 0;
+  background: #251c16;
+  padding: .35rem 0;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: .3rem;
+  border-bottom: 1px solid #785532;
+}
+.warring-query input {
+  min-width: 0;
+  min-height: 36px;
+  border: 1px solid #ad8750;
+  border-radius: 4px;
+  color: #f3dfad;
+  background: #17100c;
+  padding: .35rem;
+}
+.warring-query input::placeholder { color: #c5b59a; }
+.warring-query small { grid-column: 1 / -1; color: #d6b57d; }

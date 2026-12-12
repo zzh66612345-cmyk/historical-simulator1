@@ -178,6 +178,7 @@ const WarringMapView = (() => {
       selectionPoint.setAttribute('cx', x);
       selectionPoint.setAttribute('cy', y);
     }
+    detail.scrollTop = 0;
     const content = detail.querySelector('.warring-detail-content');
     content.replaceChildren();
     const showFrontiers = frontier || target?.frontiers;
@@ -410,6 +411,12 @@ const WarringMapView = (() => {
     append(content, 'h2', polity.name);
     append(content, 'p', `当前 ${owned.length} 个辖区 · 都城 ${state.sites[polity.capital]?.name ?? '未定'}`, 'warring-muted');
     if (profile) {
+      const count = atlas.administration.filter(row => row.country === country).length;
+      if (count) {
+        const link = append(content, 'button', `开局建制与治地 · ${count} 条`, 'warring-details-locate');
+        link.type = 'button';
+        link.addEventListener('click', () => openRegister(country));
+      }
       append(content, 'p', `前361年核心地理范围 · ${profile.core}`);
       append(content, 'p', profile.note);
       showSources(content, profile.sources);
@@ -717,6 +724,9 @@ const WarringMapView = (() => {
   const records = document.getElementById('warring-register-list');
   for (const row of atlas.administration) {
     const item = append(records, 'li', '');
+    item.dataset.country = row.country;
+    item.dataset.search = [atlas.opening.countries[row.country].name + row.name, row.level,
+      row.attestation, row.location, ...row.sources.map(id => atlas.sources[id].title)].join(' ');
     append(item, 'strong', `${atlas.opening.countries[row.country].name} · ${row.name} · ${row.level}`);
     append(item, 'p', `${row.attestation} · ${openingStatus[row.openingStatus]}`, 'warring-muted');
     append(item, 'p', row.location);
@@ -739,18 +749,56 @@ const WarringMapView = (() => {
     }
   }
   const locations = document.getElementById('warring-location-list');
-  document.getElementById('warring-register').addEventListener('click', () => {
+  const query = document.getElementById('warring-query');
+  const queryCount = document.getElementById('warring-query-count');
+  let registerCountry = null;
+  function filterRegister() {
+    const terms = query.value.trim().split(/\s+/).filter(Boolean);
+    function filter(list) {
+      let count = 0;
+      for (const item of list.children) {
+        item.hidden = Boolean(registerCountry && registerCountry !== item.dataset.country)
+          || !terms.every(term => item.dataset.search.includes(term));
+        if (!item.hidden) count++;
+      }
+      return count;
+    }
+    const name = atlas.opening.countries[registerCountry]?.name ?? '全部势力';
+    const units = filter(records);
+    const cities = filter(locations);
+    queryCount.textContent = `${name} · 建制与治地 ${units} 条 · 城邑 ${cities} 处`
+      + (units || cities ? '' : ' · 无匹配记录');
+  }
+  query.addEventListener('input', filterRegister);
+  document.getElementById('warring-query-reset').addEventListener('click', () => {
+    registerCountry = null;
+    query.value = '';
+    filterRegister();
+    register.scrollTop = 0;
+  });
+  function openRegister(country = null) {
+    registerCountry = country;
+    query.value = '';
     locations.replaceChildren();
     for (const [id, location] of Object.entries(atlas.siteLocations)) {
       if (!state.sites[id]) continue;
       const item = append(locations, 'li', '');
+      // This is a historical index. Never move records between filters when
+      // a site is occupied or ceded in the current save.
+      const openingCountry = atlas.opening.sites[id].sovereign;
+      item.dataset.country = openingCountry ?? '';
+      item.dataset.search = (atlas.opening.countries[openingCountry]?.name ?? '') + state.sites[id].name
+        + ' ' + location.note + ' ' + location.sources.map(key => atlas.sources[key].title).join(' ');
       const link = append(item, 'button', `定位${state.sites[id].name}`);
       link.type = 'button';
       link.addEventListener('click', () => locate(sitePoint(id), {cell: state.sites[id].cell, site: id}, 2.6));
       append(item, 'small', locationKinds[location.kind], 'warring-muted');
     }
+    filterRegister();
     register.showModal();
-  });
+    register.scrollTop = 0;
+  }
+  document.getElementById('warring-register').addEventListener('click', () => openRegister());
   saveButton.addEventListener('click', () => persist(state));
 
   return Object.freeze({apply, receiveNativeTouch});

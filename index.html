@@ -73,6 +73,11 @@ header,footer{gap:4px;padding:4px;flex-wrap:nowrap;overflow-x:auto;white-space:n
     <form method="dialog"><button type="submit" aria-label="关闭政区名录">×</button></form>
     <h2 id="warring-register-title">前361年政区考证</h2>
     <p>可定位城邑和治地，或直接查看推定分区。分界按地势与城邑位置估算，实际辖境待考。</p>
+    <div class="warring-query">
+      <input type="search" id="warring-query" placeholder="查地名、建制或史料" aria-label="检索战国政区" autocomplete="off">
+      <button type="button" id="warring-query-reset">全部</button>
+      <small id="warring-query-count" aria-live="polite"></small>
+    </div>
     <ul id="warring-register-list"></ul>
     <h3>城邑定位</h3>
     <ul id="warring-location-list"></ul>
