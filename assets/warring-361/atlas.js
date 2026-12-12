@@ -19,6 +19,9 @@ const Warring361Atlas = (() => {
     'zhongshan-capital': {title: '冯金忠·战国中山复国与灵寿城址', url: 'https://mw.hebei.gov.cn/system/2023/08/18/030242432.shtml'},
     'wei-capital': {title: '魏惠王迁都大梁的纪年争议', url: 'https://www.cssn.cn/skgz/bwyc/202208/t20220803_5464162.shtml'},
     'wei-history': {title: '《史记·魏世家》', url: 'https://zh.wikisource.org/wiki/史記/卷044'},
+    'hancheng-chronicle': {title: '陕西地方志·《韩城市志》·少梁沿革', url: 'https://dfz.shaanxi.gov.cn/zslm/fzzlk/xbsxsxz/xbsxz/wns_16202/201405/P020240923623050824183.pdf#page=77'},
+    'zhongquan-research': {title: '于春雷《秦简公“堑洛”考》', url: 'https://lishiwenhua.snnu.edu.cn/__local/6/FC/ED/F815C0CB1CA321C312375FFACE0_A35A0386_30A26.pdf?e=.pdf#page=1'},
+    'tgaz-2018': {title: '哈佛 TGAZ 2018 年地名库备份', url: 'https://doi.org/10.7910/DVN/H3OB28', license: 'CC0 1.0'},
     'wu-qi': {title: '《史记·孙子吴起列传》', url: 'https://ctext.org/shiji/sun-zi-wu-qi-lie-zhuan/zhs'},
     'chu-capital': {title: '尹弘兵·纪南城与楚郢都', url: 'https://zgqywhw.ahnu.edu.cn/__local/5/DB/53/FAB861E58FCB29A14BF32802E6E_5B8FC8B2_299CF0.pdf?e=.pdf#page=4'},
     'jinan-fieldwork': {title: '湖北省博物馆、考古所 2020·楚纪南故城考古工作', url: 'https://img.cjyun.org.cn/a/10695/202303/76adee32725a5022b1ed8a5e15c15640.pdf#page=49'},
@@ -58,8 +61,10 @@ const Warring361Atlas = (() => {
       ['qin-annals', 'six-states', 'yueyang-excavations']],
     ['yong', 'r001', '雍', false, 'high', '秦旧都，在今陕西凤翔一带。本剧本的秦都为栎阳。',
       ['qin-annals']],
-    ['shaoliang', 'r007', '少梁', false, 'medium', '秦献公末年秦晋（魏）战于少梁。原型保留魏方归属，控制范围及治址边界待核对。',
-      ['qin-annals', 'six-states']],
+    ['shaoliang', 'r007', '少梁', false, 'medium', '秦献公末年秦魏曾在少梁交战。《魏世家》将秦取少梁系于魏惠王十七年。前361年城邑采用魏属口径，外围辖境待考。',
+      ['qin-annals', 'wei-history', 'hancheng-chronicle']],
+    ['zhongquan', 'r002', '重泉', false, 'medium', '秦简公时已见筑城与堑洛。《秦本纪》与《六国年表》所纪年次不同。堑洛有缮治津关等解读，前361年城邑归属待考。',
+      ['qin-annals', 'six-states', 'zhongquan-research'], [109.71027, 34.8136], null],
     ['handan', 'r012', '邯郸', true, 'high', '赵敬侯年间赵氏以邯郸为都。秦孝公元年对应赵成侯在位期间。',
       ['zhao-history', 'six-states']],
     ['linzi', 'r018', '临淄', true, 'high', '田齐沿用临淄为都。故城位于今淄博市临淄区齐都镇附近。',
@@ -94,6 +99,12 @@ const Warring361Atlas = (() => {
     yong: {coordinate: [107.388611, 34.532361], kind: 'bounds-midpoint', confidence: 'high',
       note: '取保护规划所列雍城城址区经纬度范围中点，作为秦旧都遗址的参考点。',
       sources: ['yong-site']},
+    shaoliang: {coordinate: [110.42111, 35.38499], kind: 'retrospective', confidence: 'medium',
+      note: '少梁后来改名夏阳。取 TGAZ 秦统一以后夏阳条目 hvd_70426，结合《韩城市志》的芝川附近地望比对。',
+      sources: ['qin-annals', 'hancheng-chronicle', 'tgaz-2018']},
+    zhongquan: {kind: 'retrospective', confidence: 'medium',
+      note: '取 TGAZ 后期重泉县条目 hvd_70430，与秦简公时期城邑的地望考证互参。战国地图以城邑显示。',
+      sources: ['zhongquan-research', 'tgaz-2018']},
     zheng: {kind: 'survey-point', confidence: 'high',
       note: '考古发掘报告所载北城门遗址坐标，代表郑韩故城在图上的参考位置。',
       sources: ['zheng-gate']},
@@ -223,12 +234,13 @@ const Warring361Atlas = (() => {
     regions[id] = {name, level: '游戏地理单元', parent: null, seat: null,
       administrator: null, evidence: provisionalBoundary};
   }
-  for (const [id, cell, name, capital, confidence, note, references, coordinate = null] of documentedSites) {
+  for (const [id, cell, name, capital, confidence, note, references, coordinate = null, openingCountry] of documentedSites) {
     const {country, anchor} = mapSources[cell];
     const point = project(coordinate ?? anchor);
-    sites[id] = {name, kind: 'settlement', cell, sovereign: country, controller: country, point,
+    const sovereign = openingCountry === undefined ? country : openingCountry;
+    sites[id] = {name, kind: 'settlement', cell, sovereign, controller: sovereign, point,
       coordinate, evidence: {kind: 'historical', confidence, note, sources: references}};
-    if (capital) countries[country].capital = id;
+    if (capital) countries[sovereign].capital = id;
   }
 
   const siteLocations = Object.fromEntries(Object.entries(locationReferences).map(([id, reference]) => {
@@ -241,16 +253,21 @@ const Warring361Atlas = (() => {
     return [id, {...reference, coordinate, point, matchingCells}];
   }));
 
-  const version = 'warring-361-prototype.2';
+  const version = 'warring-361-prototype.3';
+  const legacyVersions = new Set(['warring-361-prototype.1', 'warring-361-prototype.2']);
   function migrate(save) {
-    if (save.atlasVersion !== 'warring-361-prototype.1' ||
+    if (!legacyVersions.has(save.atlasVersion) ||
         !MapModel.valid({...model, version: save.atlasVersion}, save)) return null;
     const migrated = structuredClone(save);
     const {point, coordinate, evidence} = sites.zheng;
-    if (migrated.sites.zheng) Object.assign(migrated.sites.zheng, {point, coordinate, evidence});
+    if (save.atlasVersion === 'warring-361-prototype.1' && migrated.sites.zheng) {
+      Object.assign(migrated.sites.zheng, {point, coordinate, evidence});
+    }
+    if (migrated.sites.shaoliang) migrated.sites.shaoliang.evidence = structuredClone(sites.shaoliang.evidence);
     for (const [id, site] of Object.entries(sites)) {
       const current = migrated.cells[site.cell];
-      if (!migrated.sites[id] && current.sovereign === site.sovereign && current.controller === site.controller) {
+      const original = cells[site.cell];
+      if (!migrated.sites[id] && current.sovereign === original.sovereign && current.controller === original.controller) {
         migrated.sites[id] = structuredClone(site);
       }
     }

@@ -141,7 +141,7 @@ def run(browser, url, native=False):
     expect(page.locator('#warring-detail h2')).to_have_text('上郡')
     expect(page.locator('#warring-detail')).to_contain_text('游戏地理单元')
     button(page, '政区名录').click()
-    expect(page.locator('#warring-location-list li')).to_have_count(5)
+    expect(page.locator('#warring-location-list li')).to_have_count(7)
     button(page, '定位雍').click()
     expect(page.locator('#warring-screen')).to_have_attribute('data-zoom', 'city')
     expect(page.locator('#warring-detail h2')).to_have_text('雍')
@@ -153,6 +153,12 @@ def run(browser, url, native=False):
     painted = svg_point(315.207772, 443.317228)
     assert abs(center['x'] + center['width'] / 2 - painted[0]) < 2
     assert abs(center['y'] + center['height'] / 2 - painted[1]) < 2
+    button(page, '政区名录').click()
+    button(page, '定位重泉').click()
+    expect(page.locator('#warring-detail h2')).to_have_text('重泉')
+    expect(page.locator('#warring-detail')).to_contain_text('后世县治比对')
+    expect(page.locator('#warring-detail dt').filter(has_text='政治归属').locator('xpath=following-sibling::dd[1]')).to_have_text('未定')
+    expect(page.locator('.warring-land [data-cell="r002"]').first).to_have_attribute('fill', '#7299c4')
     assert page.evaluate("""() => ['tang-626','tang-639'].map(id =>
         JSON.parse(localStorage.getItem('historySimV1.' + id)).old)""") == [626, 639]
     button(page, '返回剧本').click()

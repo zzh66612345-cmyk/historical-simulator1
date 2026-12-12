@@ -92,7 +92,7 @@ const WarringMapView = (() => {
   const edgePath = keys => keys.map(key => 'M' + key.replace('|', 'L')).join('');
   const sitePoint = id => atlas.siteLocations[id]?.point ?? state.sites[id]?.point;
   const locationKinds = {'index': '遗址参考点', 'bounds-midpoint': '遗址范围中点',
-    'survey-point': '考古实测点', 'candidate': '候选郢址'};
+    'survey-point': '考古实测点', 'candidate': '候选郢址', 'retrospective': '后世县治比对'};
   const locationConfidence = {'high': '较高', 'medium': '中等', 'low': '较低'};
   const openingStatus = {attested: '开局当年见于史料', continuity: '此前有记载，开局沿置待核',
     disputed: '开局归属有争议'};

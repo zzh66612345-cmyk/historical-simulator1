@@ -196,7 +196,7 @@ test('Yanghua basins, boreholes and the Huayin remnant remain separate research 
 });
 
 test('field and index coordinates remain independent of the prototype cell linked to each settlement', () => {
-  assert.equal(Object.keys(atlas.siteLocations).length, 5);
+  assert.equal(Object.keys(atlas.siteLocations).length, 7);
   for (const location of Object.values(atlas.siteLocations)) {
     assert.ok(location.sources.every(source => atlas.sources[source]));
     assert.ok(location.matchingCells.length > 0);
@@ -216,6 +216,29 @@ test('field and index coordinates remain independent of the prototype cell linke
   assert.equal(changed.countries.qin.capital, 'yong');
 });
 
+test('retrospective Hexi reference points preserve the opening date and prior control', () => {
+  const state = MapModel.create(atlas);
+  assert.equal(atlas.siteLocations.shaoliang.kind, 'retrospective');
+  assert.equal(atlas.siteLocations.zhongquan.kind, 'retrospective');
+  assert.equal(state.sites.shaoliang.sovereign, 'wei');
+  assert.equal(state.sites.zhongquan.kind, 'settlement');
+  assert.equal(state.sites.zhongquan.sovereign, null);
+  assert.equal(state.sites.zhongquan.controller, null);
+  assert.equal(state.cells.r002.sovereign, 'qin');
+  assert.ok(!atlas.administration.some(entry => entry.name === '重泉' && entry.level === '县'));
+
+  state.atlasVersion = 'warring-361-prototype.2';
+  const removed = state.sites.zhongquan;
+  delete state.sites.zhongquan;
+  state.sites.shaoliang.controller = 'qin';
+  const read = () => MapModel.readSave(atlas, {getItem: () => JSON.stringify(state)});
+  assert.deepEqual(read().sites.zhongquan, removed);
+  assert.equal(read().sites.shaoliang.controller, 'qin');
+  state.cells.r002.controller = 'wei';
+  assert.equal(read().sites.zhongquan, undefined);
+  assert.equal(read().cells.r002.controller, 'wei');
+});
+
 test('prototype save migration adds evidence without overwriting previous control or the stored bytes', () => {
   const older = MapModel.create(atlas);
   older.atlasVersion = 'warring-361-prototype.1';
@@ -225,6 +248,7 @@ test('prototype save migration adds evidence without overwriting previous contro
   }
   delete older.sites.chen;
   delete older.sites.shangqiu;
+  delete older.sites.zhongquan;
   older.cells.r035.controller = 'qi';
   older.sites.zheng.controller = 'wei';
   older.sites.zheng.coordinate = null;
@@ -236,5 +260,6 @@ test('prototype save migration adds evidence without overwriting previous contro
   assert.equal(updated.sites.ji.sovereign, 'yan');
   assert.equal(updated.countries.yan.capital, null);
   assert.equal(updated.sites.qufu, undefined);
+  assert.equal(updated.sites.zhongquan.sovereign, null);
   assert.equal(updated.cells.r035.controller, 'qi');
 });
