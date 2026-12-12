@@ -4,6 +4,7 @@ const Warring361Atlas = (() => {
   const MapModel = typeof module !== 'undefined' ? require('../../warring-map.js') : WarringStatesMap;
   const prototype = typeof module !== 'undefined' ? require('./prototype.js') : Warring361Prototype;
   const nationalData = typeof module !== 'undefined' ? require('./national.js') : Warring361National;
+  const frontierData = typeof module !== 'undefined' ? require('./frontiers.js') : Warring361Frontiers;
   const yanghua = typeof module !== 'undefined' ? require('./yanghua.js') : Warring361Yanghua;
   const sources = {
     'user-map': {title: '用户提供的《战国361地图原型》', url: null},
@@ -50,6 +51,13 @@ const Warring361Atlas = (() => {
     'zuo-ai17': {title: '《左传·哀公十七年》', url: 'https://ctext.org/chun-qiu-zuo-zhuan/ai-gong-shi-qi-nian/zh'},
     'xi-location': {title: '史念海《西周与春秋时期华族与非华族的杂居及其地理分布》（下）', url: 'https://zgld.cbpt.cnki.net/portal/journal/portal/client/paper/25e02e6938e7909fea235da9cfb73930'},
     'yellow-river': {title: '黄河下游先秦河道研究概述', url: 'https://paper.people.com.cn/rmlt/html/2020-09/01/content_2010936.htm'},
+    'qi-early': {title: '《史记·齐太公世家》', url: 'https://zh.wikisource.org/wiki/史記/卷032'},
+    'yan-xiadu': {title: '燕下都遗址及其考古资料索引', url: 'https://zh.wikipedia.org/wiki/燕下都遺址'},
+    'frontier-map-350': {
+      title: '玖巧仔《战国形势图（前350年）（简）》',
+      url: 'https://commons.wikimedia.org/wiki/File:战国形势图（前350年）（简）.png',
+      license: 'CC BY-SA 3.0'
+    },
     ...nationalData.sources
   };
   const provisionalBoundary = {
@@ -318,6 +326,22 @@ const Warring361Atlas = (() => {
     }
   }
   const hasSources = refs => refs.length > 0 && refs.every(ref => Object.hasOwn(sources, ref));
+  const frontierSketches = Object.fromEntries(frontierData.features.map(feature => {
+    const {id, countries: parties, sources: refs, sourceYearBce, openingYearBce, line, corridor, radiusKm} = feature;
+    const candidate = openingYearBce === model.yearBce;
+    if (sourceYearBce >= model.yearBce || parties.length !== 2 || parties[0] === parties[1]
+        || !parties.every(party => Object.hasOwn(countries, party)) || !hasSources(refs)
+        || line.length < 2 || !line.every(model.insideMap)
+        || (candidate ? !Number.isFinite(radiusKm) || radiusKm <= 0
+          || !Array.isArray(corridor) || corridor.length < 4 || !corridor.every(model.insideMap)
+          || !line.every(point => MapModel.contains(point, [corridor]))
+          : openingYearBce !== null || corridor !== null || radiusKm !== null)) {
+      throw new Error('战国接界范围资料有误 · ' + id);
+    }
+    return [id, {...feature, confidence: candidate ? 'low' : null}];
+  }));
+  if (Object.keys(frontierSketches).length !== frontierData.features.length) throw new Error('战国接界范围标识重复');
+  model.frontierSketches = frontierSketches;
   const countryProfiles = Object.fromEntries(Object.entries(nationalData.countries).map(([id, [core, note, refs]]) => {
     if (!Object.hasOwn(countries, id) || !hasSources(refs)) throw new Error('战国势力史源有误 · ' + id);
     return [id, {core, note, sources: refs}];

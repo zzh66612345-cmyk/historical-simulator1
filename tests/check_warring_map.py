@@ -92,6 +92,33 @@ def run(browser, url, native=False):
             '(svg, [x, y]) => new DOMPoint(x, y).matrixTransform(svg.getScreenCTM()).toJSON()', [x, y])
         return p['x'], p['y']
 
+    frontier_layer = page.locator('.warring-frontier-layer')
+    expect(frontier_layer).to_be_hidden()
+    button(page, '接界范围').click()
+    expect(frontier_layer.locator('.warring-frontier-corridor')).to_have_count(7)
+    expect(frontier_layer.locator('.warring-frontier-comparison')).to_have_count(1)
+    button(page, '齐鲁之间 · 泰山山地').click()
+    expect(page.locator('#warring-detail')).to_contain_text('前361年 · 接界候选范围 · 可信度较低')
+    expect(page.locator('#warring-detail a').first).to_have_attribute(
+        'href', 'https://commons.wikimedia.org/wiki/File:战国形势图（前350年）（简）.png')
+    button(page, '关闭详情').click()
+    point = frontier_layer.locator('[data-frontier="qi-lu-taishan"]').evaluate("""path => {
+        const point = path.getPointAtLength(path.getTotalLength() / 2).matrixTransform(path.getScreenCTM());
+        return {x: point.x, y: point.y};
+    }""")
+    touch('touchStart', [(1, point['x'], point['y'])])
+    touch('touchEnd')
+    expect(page.locator('#warring-detail h2')).to_have_text('齐鲁之间 · 泰山山地')
+    button(page, '返回接界范围').click()
+    button(page, '秦魏河西 · 前350年对照').click()
+    expect(page.locator('#warring-detail')).to_contain_text('前350年形势对照')
+    expect(page.locator('#warring-detail')).not_to_contain_text('考证范围。宽度')
+    assert page.locator('[data-boundary="political"]').get_attribute('d') == borders
+    button(page, '接界范围').click()
+    expect(frontier_layer).to_be_hidden()
+    button(page, '全图').click()
+    expect(page.locator('#warring-screen')).to_have_attribute('data-zoom', 'country')
+
     origin = svg_point(380, 450)
     touch('touchStart', [(1, *origin)])
     touch('touchMove', [(1, origin[0] + 38, origin[1] - 25)])
@@ -209,6 +236,9 @@ if __name__ == '__main__':
         button(page, '政区名录').click()
         button(page, '定位雍').click()
         expect(page.locator('#warring-detail h2')).to_have_text('雍')
+        button(page, '接界范围').click()
+        button(page, '楚与巴 · 鱼复、巫山纵谷').click()
+        expect(page.locator('#warring-detail')).to_contain_text('前361年 · 接界候选范围 · 可信度较低')
         context.close()
         print('PASS: Warring map and reference layer reopen from the offline cache')
         browser.close()

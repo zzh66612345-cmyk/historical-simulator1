@@ -8,6 +8,7 @@ const prototype = require('../assets/warring-361/prototype.js');
 const rivers = require('../assets/warring-361/hydrography.js');
 const terrain = require('../assets/warring-361/terrain.js');
 const nationalData = require('../assets/warring-361/national.js');
+const frontierData = require('../assets/warring-361/frontiers.js');
 
 test('the approved prototype round-trips through the common edges and original palette', () => {
   assert.equal(prototype.states.length, 16);
@@ -45,6 +46,27 @@ test('national reference divisions cover all polities and dissolve shared intern
   assert.notDeepEqual(weiBorder(ceded), weiBorder(opening));
   assert.equal(divisionByCell.r038, 'ba-valley');
   assert.equal(divisions[divisionByCell.r038].country, 'ba');
+});
+
+test('georeferenced frontier ranges require opening-year evidence and keep later comparisons distinct', () => {
+  assert.equal(frontierData.calibration.anchors, 13);
+  assert.ok(frontierData.calibration.maxLeaveOneOutKm < 15);
+  const sketches = Object.values(atlas.frontierSketches);
+  const opening = sketches.filter(row => row.openingYearBce === 361);
+  assert.equal(opening.length, 7);
+  assert.equal(new Set(opening.flatMap(row => row.countries)).size, 10);
+  for (const {line, corridor, radiusKm, sources, confidence} of opening) {
+    assert.equal(confidence, 'low');
+    assert.ok(radiusKm >= 40);
+    assert.deepEqual(corridor[0], corridor.at(-1));
+    assert.ok(line.every(point => MapModel.contains(point, [corridor])));
+    assert.ok(sources.every(id => Object.hasOwn(atlas.sources, id)));
+  }
+  const hexi = atlas.frontierSketches['qin-wei-comparison'];
+  assert.equal(hexi.sourceYearBce, 350);
+  assert.equal(hexi.openingYearBce, null);
+  assert.equal(hexi.corridor, null);
+  assert.equal(MapModel.create(atlas).frontierSketches, undefined);
 });
 
 test('occupying a capital city leaves sovereignty, its enclosing cell and all national borders intact', () => {

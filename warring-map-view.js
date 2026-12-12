@@ -10,6 +10,7 @@ const WarringMapView = (() => {
   const detail = document.getElementById('warring-detail');
   const register = document.getElementById('warring-register-dialog');
   const nationalButton = document.getElementById('warring-national');
+  const frontierButton = document.getElementById('warring-frontiers');
   const riverToggle = document.getElementById('warring-rivers');
   const terrainToggle = document.getElementById('warring-terrain');
   const paleogeographyButton = document.getElementById('warring-paleogeography');
@@ -50,6 +51,20 @@ const WarringMapView = (() => {
   const selectionPoint = element('circle', {class: 'warring-selection', r: 6, visibility: 'hidden'});
   const nationalLines = element('g', {class: 'warring-national-lines', 'aria-hidden': 'true'});
   const nationalLabels = element('g', {class: 'warring-national-labels', 'aria-hidden': 'true'});
+  const frontierLayer = element('g', {class: 'warring-frontier-layer', 'aria-label': '前361年接界候选范围与前350年对照'});
+  const frontierPaths = {};
+  for (const feature of Object.values(atlas.frontierSketches)) {
+    const line = TangWorld23.path([feature.line], point => point, false);
+    if (feature.corridor) {
+      frontierLayer.append(element('path', {class: 'warring-frontier-corridor',
+        d: TangWorld23.path([feature.corridor], point => point)}));
+    }
+    const trace = element('path', {class: feature.corridor ? 'warring-frontier-trace' : 'warring-frontier-comparison', d: line});
+    const target = element('path', {class: 'warring-frontier-hit', d: line,
+      'data-frontier': feature.id, 'aria-label': feature.title});
+    frontierLayer.append(trace, target);
+    frontierPaths[feature.id] = line;
+  }
   const terrainClip = element('clipPath', {id: 'warring-terrain-clip'});
   terrainClip.append(element('path', {d: Object.values(cellPaths).join(''), 'clip-rule': 'evenodd'}));
   svg.querySelector('defs').append(terrainClip);
@@ -135,7 +150,7 @@ const WarringMapView = (() => {
 
   function select(target) {
     selected = target;
-    const {cell, site, country, division} = selected ?? {};
+    const {cell, site, country, division, frontier} = selected ?? {};
     const cellState = state.cells[cell];
     const row = state.sites[site];
     const territory = atlas.national.divisions[division];
@@ -144,7 +159,7 @@ const WarringMapView = (() => {
     const edges = territory?.edges ?? (polity
       ? model.cellBoundary(atlas, id => state.cells[id].sovereign === country)
       : cellState && !row ? model.regionBoundary(atlas, state, cellState.region) : []);
-    selectionPath.setAttribute('d', edgePath(edges));
+    selectionPath.setAttribute('d', frontierPaths[frontier] ?? edgePath(edges));
     selectionPoint.setAttribute('visibility', row ? 'visible' : 'hidden');
     if (row) {
       const [x, y] = sitePoint(site);
@@ -153,7 +168,12 @@ const WarringMapView = (() => {
     }
     const content = detail.querySelector('.warring-detail-content');
     content.replaceChildren();
-    detail.hidden = !cellState && !polity && !territory && !target?.paleogeography;
+    const showFrontiers = frontier || target?.frontiers;
+    detail.hidden = !cellState && !polity && !territory && !showFrontiers && !target?.paleogeography;
+    if (showFrontiers) {
+      showFrontierDetail(content, atlas.frontierSketches[frontier]);
+      return;
+    }
     if (polity || territory) {
       showNationalDetail(content, country, polity, territory);
       return;
@@ -256,6 +276,40 @@ const WarringMapView = (() => {
     }
   }
 
+  function showFrontierDetail(content, feature) {
+    if (feature) {
+      append(content, 'h2', feature.title);
+      if (feature.corridor) {
+        append(content, 'p', `前${feature.openingYearBce}年 · 接界候选范围 · 可信度${locationConfidence[feature.confidence]}`, 'warring-muted');
+        append(content, 'p', `以地图所示走向两侧各 ${feature.radiusKm} 公里为考证范围。宽度用于地图示意。`);
+      } else {
+        append(content, 'p', `前${feature.sourceYearBce}年形势对照`, 'warring-muted');
+      }
+      append(content, 'p', feature.note);
+      showSources(content, feature.sources);
+      const back = append(content, 'button', '返回接界范围');
+      back.type = 'button';
+      back.addEventListener('click', () => select({frontiers: true}));
+      return;
+    }
+    append(content, 'h2', '接界范围');
+    append(content, 'p', '浅金色带表示低可信的前361年候选范围，棕色虚线表示前350年对照。');
+    const list = append(content, 'ul', '', 'warring-frontier-list');
+    for (const sketch of Object.values(atlas.frontierSketches)) {
+      const item = append(list, 'li', '');
+      const button = append(item, 'button', sketch.title);
+      button.type = 'button';
+      button.addEventListener('click', () => {
+        focusPoint(sketch.line[Math.floor(sketch.line.length / 2)], 2.4);
+        select({frontier: sketch.id});
+      });
+    }
+    const license = append(content, 'a', '玖巧仔前350年图矢量节选 · CC BY-SA 3.0');
+    license.href = 'https://creativecommons.org/licenses/by-sa/3.0/';
+    license.target = '_blank';
+    license.rel = 'noopener noreferrer';
+  }
+
   function showNationalDetail(content, country, polity, territory) {
     if (territory) {
       append(content, 'h2', territory.name);
@@ -342,14 +396,14 @@ const WarringMapView = (() => {
         fill: state.countries[army.country].color, class: 'warring-army'}));
       armies.append(element('text', {x, y: y + 8}, army.name));
     }
-    world.replaceChildren(land, terrain, rivers, paleo, lines, nationalLines, labelGroup, nationalLabels,
+    world.replaceChildren(land, terrain, rivers, paleo, lines, nationalLines, frontierLayer, labelGroup, nationalLabels,
       armies, selectionPath, selectionPoint);
     select(selected);
     scheduleCamera();
   }
 
   function mapTarget(x, y) {
-    return document.elementFromPoint(x, y)?.closest('[data-cell]');
+    return document.elementFromPoint(x, y)?.closest('[data-cell], [data-frontier]');
   }
 
   function mapPoint(contact, inverse) {
@@ -362,9 +416,11 @@ const WarringMapView = (() => {
       if (released && gesture && !gesture.dragged && time - gesture.start <= 550) {
         const target = mapTarget(released.x, released.y);
         if (target === gesture.target) {
-          const {cell, site} = target?.dataset ?? {};
+          const {cell, site, frontier} = target?.dataset ?? {};
           const showNational = nationalButton.getAttribute('aria-pressed') === 'true';
-          select(cell ? showNational && !site ? {division: atlas.national.divisionByCell[cell]} : {cell, site} : null);
+          if (frontier) select({frontier});
+          else if (cell) select(showNational && !site ? {division: atlas.national.divisionByCell[cell]} : {cell, site});
+          else select(null);
         }
       }
       gesture = null;
@@ -531,6 +587,12 @@ const WarringMapView = (() => {
     if (open && selected?.cell && !selected.site) {
       select({division: atlas.national.divisionByCell[selected.cell]});
     } else if (!open && selected?.division) select(null);
+  });
+  frontierButton.addEventListener('click', () => {
+    const open = screen.classList.toggle('warring-show-frontiers');
+    frontierButton.setAttribute('aria-pressed', String(open));
+    if (open) select({frontiers: true});
+    else if (selected?.frontier || selected?.frontiers) select(null);
   });
   paleogeographyButton.addEventListener('click', () =>
     togglePaleogeography(!screen.classList.contains('warring-show-paleogeography')));

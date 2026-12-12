@@ -31,6 +31,14 @@
 
 秦魏、燕东、齐鲁、韩周、楚巴、巴蜀、太湖及义渠等地分别记录开局与较晚沿革，剔除以燕秦开置郡、楚迁寿春、秦设汉中郡等后来事件反推前 361 年的做法。正文为对公开史文的整理；原刊地图文件未复制进仓库。各势力与参考区可从地图查看史源。[《秦本纪》](https://zh.wikisource.org/wiki/史記/卷005) · [《匈奴列传》](https://zh.wikisource.org/wiki/史記/卷110) · [《楚世家》](https://zh.wikisource.org/wiki/史記/卷040) · [《华阳国志·巴志》](https://zh.wikisource.org/wiki/華陽國志/卷一) · [《华阳国志·蜀志》](https://zh.wikisource.org/wiki/華陽國志/卷三)
 
+## 接界候选范围
+
+“接界范围”可通过地图点选和列表查看。第一批覆盖 10 个势力的 7 处接触地带，包括赵与中山的房子、燕南与中山的武阳、齐鲁间泰山山地、宋楚间睢阳以南、韩楚间颍水上游、楚巴间鱼复与巫山、楚越间长江中下游南岸。原始走向取玖巧仔的前 350 年图，并由条目史文约束可用于推定的地理范围。浅金色候选范围标为低可信度。秦魏河西在这两个年份之间反复易手，棕色虚线只展示前 350 年的对照。[《赵世家》](https://zh.wikisource.org/wiki/史記/卷043) · [中山复国与灵寿城址](https://mw.hebei.gov.cn/system/2023/08/18/030242432.shtml) · [《韩世家》](https://zh.wikisource.org/wiki/史記/卷045) · [《越王句践世家》](https://zh.wikisource.org/wiki/史記/卷041) · [《魏世家》](https://zh.wikisource.org/wiki/史記/卷044)
+
+原图为玖巧仔（Jiu Qiaozai）自制的《战国形势图（前350年）（简）》，文件页标明 CC BY-SA 3.0。项目分段描迹，并以 13 处城邑及遗址参考位置作二次配准，再将前 361 年候选段向两侧扩展 42 至 62 公里。带宽为地图表达取值。控制点逐一留出验证的均方根偏差为 7.2 公里、最大 12.7 公里，这组数值衡量配准表现，史料年代和历史线位误差尚无定量依据。秦魏河西对照靠近控制点覆盖外缘，位置另有外推误差。衍生的 `assets/warring-361/frontiers.js` 同样按 CC BY-SA 3.0 发布。原图 PNG 的 SHA-256 为 `833eeefa5c2b19ea82c612aef05eade7a5302b373efebc333576f162eb548987`。[原图及署名](https://commons.wikimedia.org/wiki/File:战国形势图（前350年）（简）.png) · [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) · [TGAZ 2018](https://doi.org/10.7910/DVN/H3OB28)
+
+使用 `python tools/build_warring_frontiers.py <原图 PNG> --check` 复现并核对矢量数据，依赖 NumPy 和 Shapely 2。候选范围独立于游戏分区和存档。已核实国界与行政辖界仍分别统计，当前均为零。
+
 ## 地方建制的年代
 
 - 名录分别记录早期见载年代、前 361 年的沿置判断和可对应的原型地区。魏上郡有秦孝公元年记载。秦郑县有春秋时期建制记载，开局归属仍需核实。地图中的上郡、西河和陈可从名录定位至原型分区，辖境和历史行政区划待独立复原。[《史记·秦本纪》](https://zh.wikisource.org/wiki/史記/卷005) · [《华县志》](https://dfz.shaanxi.gov.cn/zslm/fzzlk/xbsxsxz/xbsxz/wns_16202/201405/P020240923622131799669.pdf#page=51)
