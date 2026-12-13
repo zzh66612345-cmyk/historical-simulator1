@@ -1,4 +1,4 @@
-const CACHE = 'history-sim-2.3-warring-stage2-9-land';
+const CACHE = 'history-sim-2.3-warring-stage2-10-land';
 const ROOT = new URL('./', self.location.href).href;
 const FILES = ['index.html', 'interface.css', 'interface.js', 'save-system.js', 'resource-update.js',
   'manifest.webmanifest', 'icon.svg', 'tang-palace.svg', 'changan-626.webp',

@@ -5,7 +5,8 @@ const Warring361Second = (() => {
   const map = typeof module !== 'undefined' ? require('../../warring-map.js') : WarringStatesMap;
   const old = typeof module !== 'undefined' ? require('./atlas.js') : Warring361Atlas;
   const data = typeof module !== 'undefined' ? require('./mesh.js') : Warring361Mesh;
-  const version = 'warring-361-prototype.9';
+  const interim = 'warring-361-prototype.9';
+  const version = 'warring-361-prototype.10';
   const sources = {...old.sources,
     'zuo-ai': {title: '《春秋左氏传·哀公》邾、滕与卫', url: 'https://zh.wikisource.org/wiki/春秋左氏傳/哀公'},
     'mengzi-liang': {title: '《孟子·梁惠王下》十二至十五章', url: 'https://zh.wikisource.org/wiki/孟子/梁惠王下'}
@@ -72,27 +73,56 @@ const Warring361Second = (() => {
   for (const [id,site] of Object.entries(sites)) {
     if (site.sovereign && site.name === regions[site.cell].name) regions[site.cell].seat ??= id;
   }
+  // The political-only branch snapshot and the first 104-cell build both
+  // wrote .9. Dissolve daughter cells back to the 71-cell graph for that
+  // snapshot only. Validate the whole graph before touching any save field.
+  const interimGroups = {};
+  for (const [id,{owner,from}] of Object.entries(data.cells)) {
+    const key = data.small[owner] ? owner : from;
+    (interimGroups[key] ??= []).push(id);
+  }
+  let politicalSnapshot;
+  function interimMap() {
+    if (politicalSnapshot) return politicalSnapshot;
+    const parents = Object.fromEntries(Object.entries(interimGroups)
+      .flatMap(([parent,ids]) => ids.map(id => [id,{sovereign:parent}])));
+    const rings = map.countryRings(atlas,{cells:parents});
+    const neighbors = {};
+    for (const [parent,ids] of Object.entries(interimGroups)) {
+      neighbors[parent] = new Set(ids.flatMap(id => [...atlas.topology.neighbors[id]].map(k=>parents[k].sovereign)));
+      neighbors[parent].delete(parent);
+    }
+    politicalSnapshot = {...atlas,version:interim,topology:{neighbors},
+      geometry:Object.fromEntries(Object.entries(rings).map(([id,outline])=>[id,{rings:outline}])),
+      retiredEdge:(a,b)=>old.retiredEdge(a,b) || Boolean(old.topology.neighbors[a]?.has(b) && !neighbors[a].has(b))};
+    return politicalSnapshot;
+  }
   // Only a previous legal leg can finish once. New orders always use new adjacency.
-  const retiredEdge = (a,b) => old.retiredEdge(a,b) ||
-    Boolean(old.topology.neighbors[a]?.has(b) && !atlas.topology.neighbors[a].has(b));
+  const retiredEdge = (a,b) => old.retiredEdge(a,b) || Boolean(b && !atlas.topology.neighbors[a]?.has(b)
+    && (old.topology.neighbors[a]?.has(b) || interimMap().topology.neighbors[a]?.has(b)));
   function migrate(save) {
-    const prev = save.atlasVersion === old.version ? save : old.migrate(save);
-    if (!map.valid(old,prev)) return null;
+    if (save.atlasVersion === interim && map.valid({...atlas,version:interim},save)) {
+      return {...structuredClone(save),atlasVersion:version};
+    }
+    const snapshot = save.atlasVersion === interim;
+    const groups = snapshot ? interimGroups : families;
+    const prev = snapshot || save.atlasVersion === old.version ? save : old.migrate(save);
+    if (!map.valid(snapshot ? interimMap() : old,prev)) return null;
     const next = structuredClone(prev);
-    for (const [id,{from}] of Object.entries(data.cells)) {
+    for (const [from,children] of Object.entries(groups)) {
       // Keep player-created regions, their seats and old sovereignty. Additional
       // historical countries only enter new games, never rewrite a player's war.
-      if (from !== id) next.cells[id] = {...prev.cells[from]};
+      for (const id of children) if (from !== id) next.cells[id] = {...prev.cells[from]};
     }
     for (const [id, site] of Object.entries(next.sites)) {
       // Use corrected coordinates only if the seat can stay in its original
       // administrative unit. Player-assigned seats take precedence.
       const position = siteLocations[id]?.point;
-      if (position && families[site.cell].some(k => map.contains(position,geometry[k].rings))) {
+      if (position && groups[site.cell].some(k => map.contains(position,geometry[k].rings))) {
         site.point = [...position];
         site.coordinate = [...siteLocations[id].coordinate];
       }
-      const hit = families[site.cell].find(id => map.contains(site.point,geometry[id].rings));
+      const hit = groups[site.cell].find(id => map.contains(site.point,geometry[id].rings));
       if (hit) site.cell = hit;
       else site.point = [...geometry[site.cell].point];
     }

@@ -128,3 +128,23 @@ test('Stage II physical layer covers all districts and shares water junctions', 
     assert.ok(inland(hydro[name].at(-2)) && !inland(hydro[name].at(-1)),name);
   }
 });
+
+test('Disambiguate both .9 development saves, reject missing cells and retain small-state occupations', () => {
+  const early = map.create(atlas);
+  early.atlasVersion='warring-361-prototype.9';
+  early.cells.teng.controller='lu';
+  assert.equal(atlas.migrate(early).cells['teng-hills'].controller,'teng');
+  for (const id of Object.keys(early.cells)) {
+    if (previous.geometry[id] || ['zou','teng'].includes(id)) continue;
+    delete early.cells[id];
+    delete early.regions[id];
+  }
+  assert.equal(Object.keys(early.cells).length,71);
+  const upgraded=map.readSave(atlas,{getItem:()=>JSON.stringify(early)});
+  assert.equal(upgraded.cells['teng-hills'].controller,'lu');
+  assert.equal(upgraded.cells['teng-hills'].sovereign,'teng');
+  assert.equal(upgraded.cells['zou-si'].sovereign,'zou');
+  assert.equal(upgraded.cells.r035.sovereign,'lu');
+  delete early.cells.r035;
+  assert.equal(atlas.migrate(early),null);
+});
