@@ -185,12 +185,19 @@ def cut(polys, groups, elevation):
                 for u,v in sides(original):
                     if LineString([u,v]).distance(Point(xy)) < 1e-8:
                         nodes[key(u,v)].add(xy)
+    incident=defaultdict(set)
+    for (a,b),crossings in nodes.items():
+        for v in (a,b,*crossings):
+            incident[v].update(crossings)
     for code,p in out.items():
         ring=[]
         for a,b in sides(list(orient(p,sign=1).exterior.coords)):
             ring.append(a)
-            if key(a,b) in nodes:
-                ring.extend(sorted(nodes[key(a,b)],reverse=a>b))
+            # Adjacent parents may both split the same side at distinct
+            # positions. Insert every in-between cut on each sub-segment.
+            for v in sorted(incident.get(a,()),reverse=a>b):
+                if min(a,b)<v<max(a,b) and LineString((a,b)).distance(Point(v))<1e-8:
+                    ring.append(v)
         out[code]=Polygon(np.round(ring,6))
     return out
 
@@ -209,8 +216,64 @@ def political(old,elevation):
     return polys,owners,verify(polys,owners)
 
 
+# IDs in the second column are permanent. Prefixed references come from the
+# existing historical gazetteer. Numeric pairs are relief seeds only, in SVG
+# coordinates. No new ancient office or seat is inferred from these points.
+CUTS = {
+ 'r001':[('r001','冀一带','qin-ji'),('qin-long','陇山西麓',(264,436))],
+ 'r004':[('r004','雍','@yong'),('qin-wei','渭水平原',(362,461))],
+ 'r005':[('r005','上郡南部',(421,335)),('wei-north','上郡北缘',(413,260))],
+ 'r008':[('r008','安邑','@anyi'),('wei-fen','汾水下游',(514,373)),
+         ('wei-bend','河曲南缘',(500,447))],
+ 'r011':[('r011','晋阳','zhao-jinyang'),('zhao-luliang','吕梁山地',(495,261))],
+ 'r014':[('r014','长子','zhao-zhangzi'),('zhao-fen','汾河谷地',(545,345))],
+ 'r015':[('r015','蓟','yan-ji'),('yan-low','蓟南平原',(800,211))],
+ 'r016':[('r016','燕山南麓',(853,161)),('yan-luan','滦河谷地',(922,163))],
+ 'r018':[('r018','临淄','@linzi'),('qi-north','齐北滨海',(877,272))],
+ 'r019':[('r019','即墨','qi-jimo'),('qi-east','半岛东部',(1052,308))],
+ 'r021':[('r021','沂水上游',(906,391)),('qi-coast','东南滨海',(944,433))],
+ 'r024':[('r024','伊水上游',(548,474)),('han-ru','汝水上游',(595,484))],
+ 'r025':[('r025','郢','@ying'),('chu-hanplain','江汉平原',(629,670))],
+ 'r026':[('r026','汉中盆地',(300,519)),('chu-hanwest','汉源山地',(220,528)),
+         ('chu-handong','汉水峡谷',(375,528))],
+ 'r028':[('r028','淮水中游',(744,536)),('chu-cai-east','故蔡一带','chu-cai'),
+         ('chu-dabie','大别山地',(756,606)),('chu-chaohu','巢湖一带',(842,593))],
+ 'r029':[('r029','洞庭一带',(529,729)),('chu-xiang','湘水河谷',(584,777))],
+ 'r030':[('r030','沅水中游',(408,722)),('chu-wuling','武陵山地',(358,690))],
+ 'r031':[('r031','江南丘陵',(690,743)),('chu-gan','赣水下游',(776,742)),
+         ('chu-jiang','长江中游',(719,666))],
+ 'r032':[('r032','南阳盆地',(578,542)),('chu-yongland','故庸一带','chu-yong'),
+         ('chu-han','汉水中游',(559,593))],
+ 'r036':[('r036','帝丘','wey-diqiu'),('wey-bank','河济之间',(738,367))],
+ 'r041':[('r041','蜀北山地',(137,592)),('shu-valley','涪水上游',(177,595))],
+ 'r042':[('r042','会稽','yue-kuaiji'),('yue-qian','钱塘上游',(904,718))],
+ 'r043':[('r043','淮水下游',(937,509)),('yue-yang','江淮之间',(947,565)),
+         ('yue-ridge','江南山地',(879,638))],
+ 'r044':[('r044','泾水上游',(293,375)),('yiqu-high','陇东高地',(326,316))],
+ 'zou':[('zou','邹地',project(SMALL['zou'])),('zou-si','泗水东岸',(805,403))],
+ 'teng':[('teng','滕地',project(SMALL['teng'])),('teng-hills','滕东丘陵',(828,415))],
+}
+
+
 def administrative(old,polys,owners,elevation):
-    return polys,{}
+    groups,info={},{}
+    for parent,rows in CUTS.items():
+        group=groups[parent]={}
+        for code,name,ref in rows:
+            item=info[code]={'from':parent,'name':name}
+            if isinstance(ref,str):
+                if ref.startswith('@'):
+                    point=old['siteLocations'][ref[1:]]['point']
+                else:
+                    point=old['administrationById'][ref]['placement']['point']
+                    item['center']=ref
+            else:
+                point=ref
+            group[code]=item['seed']=point
+            if not polys[parent].contains(Point(point)):
+                print('outside',parent,code,point)
+    return cut(polys,groups,elevation),info
+
 
 
 def label(poly):

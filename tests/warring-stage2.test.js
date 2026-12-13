@@ -45,3 +45,61 @@ test('Stage II national coverage, both Wei components, no Qin–Ba or Qin–Shu 
   assert.notDeepEqual(checkRings(changed).qin,shapes.qin);
   assert.equal(changed.sites.yueyang.sovereign,'qin');
 });
+
+test('Nationwide administrative coverage, seats, cession and regrouping', () => {
+  const state = map.create(atlas);
+  assert.equal(Object.keys(state.cells).length,104);
+  assert.equal(Object.keys(atlas.districts).length,48);
+  assert.equal(new Set(Object.values(state.cells).map(c=>c.region)).size,104);
+  for (const country of Object.keys(state.countries)) {
+    assert.ok(Object.values(state.cells).filter(c=>c.sovereign===country).length>=2);
+  }
+  for (const [id,cell] of Object.entries(state.cells)) {
+    assert.equal(cell.controller,cell.sovereign);
+    assert.equal(state.regions[id].administrator,cell.sovereign);
+    assert.ok(atlas.geometry[id].anchor.every(Number.isFinite));
+    assert.equal(atlas.geometry[id].evidence.confidence,'low');
+    assert.equal(Object.keys(atlas.geometry).filter(k =>
+      map.contains(atlas.geometry[id].point,atlas.geometry[k].rings)).join(','),id);
+  }
+  for (const site of Object.values(state.sites)) assert.ok(map.contains(site.point,atlas.geometry[site.cell].rings));
+  assert.equal(state.sites.yong.cell,'r004');
+  assert.equal(state.sites.yong.cell,atlas.siteLocations.yong.matchingCells[0]);
+  const merged=map.apply(atlas,state,[{type:'assign-cell',target:'qin-long',region:'r001'},
+    {type:'remove-region',target:'qin-long'}]);
+  assert.ok(merged && !merged.regions['qin-long']);
+  const split=map.apply(atlas,merged,[{type:'create-region',target:'new',level:'地理单元',name:'新分区',
+    parent:null,country:'qin',seat:null},{type:'assign-cell',target:'qin-long',region:'new'},
+    {type:'occupy-cell',target:'qin-long',country:'wei'}]);
+  assert.ok(map.regionBoundary(atlas,split,'new').length);
+  assert.equal(split.cells.r001.controller,'qin');
+  assert.equal(split.cells['qin-long'].sovereign,'qin');
+  assert.equal(split.cells['qin-long'].controller,'wei');
+});
+
+test('Legacy split retains custom rule, seat, army in transit and storage, then saves new mesh', () => {
+  const old=map.apply(previous,map.create(previous),[
+    {type:'rename-region',target:'r035',name:'旧封地'},
+    {type:'occupy-cell',target:'r035',country:'song'},
+    {type:'cede-cell',target:'r035',country:'qi'},
+    {type:'move-seat',target:'r001',site:'yong'},
+    {type:'create-army',target:'column',country:'qin',cell:'r001',name:'旧部'},
+    {type:'march',target:'column',next:'r041'},{type:'march-progress',target:'column',progress:.6}]);
+  assert.ok(old);
+  const raw=JSON.stringify(old);
+  const storage={raw,getItem(){return this.raw;},setItem(key,v){assert.equal(key,map.saveKey);this.raw=v;}};
+  const state=map.readSave(atlas,storage);
+  assert.equal(storage.raw,raw);
+  for (const id of atlas.families.r035) assert.deepEqual(state.cells[id],old.cells.r035);
+  assert.equal(state.regions.r035.name,'旧封地');
+  assert.equal(state.regions.r001.seat,'yong');
+  assert.equal(state.armies.column.progress,.6);
+  assert.ok(state.armies.column.retiredLeg);
+  const arrived=map.apply(atlas,state,[{type:'march-progress',target:'column',progress:1}]);
+  assert.equal(arrived.armies.column.cell,'r041');
+  assert.equal(map.apply(atlas,arrived,[{type:'march',target:'column',next:'r001'}]),null);
+  map.writeSave(atlas,arrived,storage);
+  assert.deepEqual(map.readSave(atlas,storage),arrived);
+  old.sites.yong.point=[0,0];
+  assert.equal(atlas.migrate(old),null);
+});

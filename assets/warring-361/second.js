@@ -39,8 +39,11 @@ const Warring361Second = (() => {
     const initial = old.opening.regions[from];
     const refs = [...new Set(['user-map', 'etopo', ...profiles[owner].sources, ...initial.evidence.sources,
       ...(administrationById[center]?.sources ?? []), ...(administrationById[center]?.placement?.sources ?? [])])];
+    const coastal = old.geometry[from].evidence.sources.includes('frontier-map-350');
+    if (coastal && !refs.includes('frontier-map-350')) refs.push('frontier-map-350');
     const evidence = {kind: 'game-unit', confidence: 'low', sources: refs,
-      note: profiles[owner].note + ' 本区依地望与现代地势推定，行政层级另见名录。前361年实际辖境待考。'};
+      note: profiles[owner].note + ' 本区依地望与现代地势推定，行政层级另见名录。前361年实际辖境待考。'
+        + (coastal ? '海岸参照前350年形势图概化，开局海陆位置可信度较低。' : '')};
     geometry[id] = {rings: [ring], point, anchor: [(point[0]+5269)/52,(2239-point[1])/52], evidence};
     cells[id] = {sovereign: owner, controller: owner, region: id};
     regions[id] = {name: name ?? (countries[id]?.name ? countries[id].name + '地' : initial.name),
@@ -51,6 +54,8 @@ const Warring361Second = (() => {
       administrationById[center].gameCell = id;
     }
   }
+  // Only assign a settlement as the administrative anchor when it is in
+  // that opening region. No settlement is synthesized at a relief seed.
   const locate = point => Object.keys(geometry).filter(id => map.contains(point, geometry[id].rings));
   for (const row of administration) {
     if (!row.placement) continue;
@@ -64,6 +69,9 @@ const Warring361Second = (() => {
     if (!target || site.sovereign && cells[target].sovereign !== site.sovereign) throw new Error('城邑错接 ' + id);
     Object.assign(site, {cell:target, point:loc.point, coordinate:loc.coordinate});
   }
+  for (const [id,site] of Object.entries(sites)) {
+    if (site.sovereign && site.name === regions[site.cell].name) regions[site.cell].seat ??= id;
+  }
   // Only a previous legal leg can finish once. New orders always use new adjacency.
   const retiredEdge = (a,b) => old.retiredEdge(a,b) ||
     Boolean(old.topology.neighbors[a]?.has(b) && !atlas.topology.neighbors[a].has(b));
@@ -76,7 +84,14 @@ const Warring361Second = (() => {
       // historical countries only enter new games, never rewrite a player's war.
       if (from !== id) next.cells[id] = {...prev.cells[from]};
     }
-    for (const site of Object.values(next.sites)) {
+    for (const [id, site] of Object.entries(next.sites)) {
+      // Use corrected coordinates only if the seat can stay in its original
+      // administrative unit. Player-assigned seats take precedence.
+      const position = siteLocations[id]?.point;
+      if (position && families[site.cell].some(k => map.contains(position,geometry[k].rings))) {
+        site.point = [...position];
+        site.coordinate = [...siteLocations[id].coordinate];
+      }
       const hit = families[site.cell].find(id => map.contains(site.point,geometry[id].rings));
       if (hit) site.cell = hit;
       else site.point = [...geometry[site.cell].point];

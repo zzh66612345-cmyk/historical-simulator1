@@ -242,6 +242,10 @@ const WarringMapView = (() => {
       values['定位依据'] = locationKinds[location.kind];
       values['地点对应可信度'] = locationConfidence[location.confidence];
     }
+    if (!row) {
+      values['区内参考点'] = atlas.geometry[cell].anchor.map(v => v.toFixed(3) + '°').join('，');
+      values['分界可信度'] = '较低 · 地理推定';
+    }
     const district = atlas.districts[cell];
     if (district && !row) {
       const center = atlas.administrationById[district.center];
@@ -442,6 +446,13 @@ const WarringMapView = (() => {
     }
     const countryLabels = new Map();
     const regionLabels = new Set();
+    const regionsLayer = element('g', {class:'warring-region-shades', 'pointer-events':'none'});
+    const shades = new Map();
+    for (const [cell,shape] of Object.entries(state.cells)) {
+      if (shades.has(shape.region)) continue;
+      const taken = new Set(model.adjacentRegions(atlas,state,shape.region).map(id => shades.get(id)));
+      shades.set(shape.region,[0,.21,-.14,.36,-.25,.1,-.07].find(v => !taken.has(v)) ?? 0);
+    }
     labelGroup.replaceChildren();
     legend.replaceChildren();
     for (const [id, {region, sovereign, controller}] of Object.entries(state.cells)) {
@@ -450,6 +461,8 @@ const WarringMapView = (() => {
       const d = cellPaths[id];
       land.append(element('path', {d, fill: state.countries[sovereign]?.color ?? '#d1c7b2',
         'fill-rule': 'evenodd', 'data-cell': id, 'aria-label': `${countryName(sovereign)} · ${name}`}));
+      const shade = shades.get(region);
+      if (shade) regionsLayer.append(element('path', {d,fill:shade>0?'#fff8da':'#36280c', opacity:Math.abs(shade)}));
       if (controller !== sovereign) land.append(element('path', {d, fill: occupationPattern,
         'fill-rule': 'evenodd', 'pointer-events': 'none'}));
       if (!countryLabels.has(sovereign)) countryLabels.set(sovereign, point);
@@ -457,7 +470,7 @@ const WarringMapView = (() => {
         regionLabels.add(region);
         const nameMatchesCity = Object.values(state.sites).some(
           site => state.cells[site.cell].region === region && site.name === name);
-        labelGroup.append(element('text', {x: point[0], y: point[1],
+        labelGroup.append(element('text', {x: point[0], y: point[1], 'data-region':region,
           class: nameMatchesCity ? 'warring-region-name warring-overlaps-city' : 'warring-region-name'}, name));
       }
     }
@@ -523,7 +536,7 @@ const WarringMapView = (() => {
         fill: state.countries[army.country].color, class: 'warring-army'}));
       armies.append(element('text', {x, y: y + 8}, army.name));
     }
-    world.replaceChildren(land, states, terrain, rivers, paleo, lines, nationalLines, frontierLayer, labelGroup, nationalLabels, administrationLayer,
+    world.replaceChildren(land, states, regionsLayer, terrain, rivers, paleo, lines, nationalLines, frontierLayer, labelGroup, nationalLabels, administrationLayer,
       armies, selectionPath, selectionPoint);
     select(selected);
     scheduleCamera();
@@ -765,9 +778,11 @@ const WarringMapView = (() => {
     });
     if (row.gameCell) districtButton(item, row);
     else if (row.referenceCell) {
-      const link = append(item, 'button', `查看${row.name}原型区域`, 'warring-register-locate');
-      link.type = 'button';
-      link.addEventListener('click', () => locate(atlas.geometry[row.referenceCell].point, {cell: row.referenceCell}, 1.9));
+      for (const id of atlas.families[row.referenceCell]) {
+        const link = append(item, 'button', '查看分区 · ' + atlas.opening.regions[id].name, 'warring-register-locate');
+        link.type = 'button';
+        link.addEventListener('click', () => locate(atlas.geometry[id].point, {cell: id}, 2.6));
+      }
     }
   }
   const locations = document.getElementById('warring-location-list');

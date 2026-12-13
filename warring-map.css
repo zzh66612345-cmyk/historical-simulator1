@@ -233,3 +233,9 @@
 #warring-screen:not(.warring-show-frontiers) .warring-lines :is([data-estimated-border],[data-reconstructed-boundary]) { display: none; }
 #warring-world .warring-country-name[data-name="zou"],
 #warring-world .warring-country-name[data-name="teng"] { font-size: 11px; stroke-width: 1.5; }
+.warring-region-shades { display: none; }
+#warring-screen[data-mode="administrative"] .warring-region-shades { display: initial; }
+#warring-screen[data-mode="administrative"] .warring-lines [data-boundary="administrative"] { stroke-width: 1; stroke: #5a4531; }
+#warring-screen[data-mode="administrative"] #warring-world .warring-country-name { display: none; }
+#warring-screen[data-mode="administrative"]:not(.warring-show-national) #warring-world .warring-region-name { display: initial; font-size: 9px; }
+#warring-screen[data-mode="administrative"] #warring-world .warring-city { display: none; }
