@@ -2,6 +2,7 @@
 
 const WarringMapView = (() => {
   const atlas = Warring361Second;
+  const physical = Warring361Landscape;
   const model = WarringStatesMap;
   const screen = document.getElementById('warring-screen');
   const svg = document.getElementById('warring-surface');
@@ -87,6 +88,132 @@ const WarringMapView = (() => {
     const [x, y] = longest[Math.floor(longest.length / 2)];
     rivers.append(element('path', {d: TangWorld23.path(lines, point => point, false)}),
       element('text', {x, y: y - 3}, name));
+  }
+  // Derive the coast from the exterior half-edges, never from a second
+  // polygon digitization. Land outside the scenario stays neutral.
+  const landOnly = model.create(atlas);
+  for (const cell of Object.values(landOnly.cells)) cell.sovereign = 'land';
+  const [perimeter] = model.countryRings(atlas,landOnly).land;
+  const north = perimeter.findIndex(([x,y]) => x === 971 && y === 133);
+  const south = perimeter.findIndex(([x,y]) => x === 1027.88 && y === 766.92);
+  if (north < 0 || south < north) throw new Error('海岸端点缺失');
+  const shore = perimeter.slice(north,south+1);
+  const sea = element('g', {'pointer-events':'none'});
+  sea.append(element('path', {d:TangWorld23.path([[...shore,[1140,990],[2800,990],[2800,-350],[1110,-350]]],p=>p),
+    fill:atlas.water}),
+    element('text',{x:947,y:232,class:'sea-name'},'渤海'),
+    element('text',{x:1057,y:422,class:'sea-name'},'黄海'),
+    element('path',{d:TangWorld23.path([shore],p=>p,false),stroke:'#619aaa',fill:'none','stroke-width':3.2}));
+  const ground = element('image',{class:'warring-ground',x:0,y:0,width:mapWidth,height:mapHeight,
+    href:physical.relief,'pointer-events':'none','clip-path':'url(#warring-terrain-clip)'});
+  const landscape = element('g',{class:'warring-geography','clip-path':'url(#warring-terrain-clip)'});
+  const annotations = element('g',{class:'warring-feature-labels'});
+  // Interpolate through every water control (including river junctions).
+  // Neighbor-chord tangents keep bends bounded on short reaches.
+  function course(points) {
+    const tangent = (i,span) => {
+      const a = points[Math.max(i-1,0)], b = points[Math.min(i+1,points.length-1)];
+      const length = Math.hypot(b[0]-a[0],b[1]-a[1]) || 1;
+      return [0,1].map(n=> (b[n]-a[n])*span/length*.27);
+    };
+    let d = 'M' + points[0];
+    for (let i=1;i<points.length;i++) {
+      const a=points[i-1],b=points[i], span=Math.hypot(b[0]-a[0],b[1]-a[1]);
+      const u=tangent(i-1,span), v=tangent(i,span);
+      d += 'C' + a.map((x,n)=>(x+u[n]).toFixed(2))+' '+b.map((x,n)=>(x-v[n]).toFixed(2))+' '+b;
+    }
+    return d;
+  }
+  const pathFor = feature => feature.kind === 'river' ? course(feature.points) :
+    TangWorld23.path([feature.points],p=>p,feature.kind==='wetland');
+  // Hand-set typographic anchors in narrow provinces and near capitals.
+  // Each is rechecked against the current (possibly ceded) territory.
+  const labelHints = {zhongshan:[686,220], wey:[731,373], lu:[825,366], chu:[659,684]};
+  const excluded = [];
+  function placeText(boxes,x,y,half,height) {
+    if (boxes.some(([l,t,r,b])=>x+half>l && x-half<r && y+height>t && y-height<b)) return false;
+    boxes.push([x-half,y-height,x+half,y+height]);
+    return true;
+  }
+
+  // Keep names legible in the Si valley and around the Zhou capital.
+  function districtLabel(id,name,point,duplicate,boxes) {
+    const [x,y]=point;
+    for (const [dx,dy] of [[0,0],[-9,0],[9,0],[0,-14],[0,14],[-18,0],[18,0],[-28,-10],[28,10],
+                           [-27,12],[27,-12],[0,26],[0,-26],[-43,5],[43,-5]]) {
+      const u=x+dx,v=y+dy;
+      if (!placeText(boxes,u,v,4.7*name.length+1,5.9)) continue;
+      const group = element('g',{class:duplicate?'warring-overlaps-city':''});
+      if (dx || dy) group.append(element('path',{class:'warring-leader',d:'M'+point+'L'+u+','+v}));
+      group.append(element('text',{x:u,y:v,'data-region':id,class:'warring-region-name'},name));
+      labelGroup.append(group);
+      return;
+    }
+  }
+
+  function openingSymbols(points,physicalOnly) {
+    const group=element('g',{class:'warring-summary-sites ' + (physicalOnly?'physical-only':'political-only'),'pointer-events':'none'});
+    const boxes=points.slice();
+    const capitals = new Set(Object.values(state.countries).map(c=>c.capital));
+    const important = ['anyi','daliang','ying','shangqiu','chengdu','jiangzhou','kuaiji','wangcheng'];
+    const sites=[...new Set([...capitals,...important])].filter(id=>state.sites[id]);
+    for (const id of sites) {
+      const [x,y]=sitePoint(id);
+      boxes.push([x-4,y-4,x+4,y+4]);
+    }
+    for (const id of sites) {
+      const [x,y]=sitePoint(id), name=state.sites[id].name.split('（')[0];
+      const half=name.length*5.3;
+      group.append(element('circle',{cx:x,cy:y,r:capitals.has(id)?3.3:2.7,
+        class:capitals.has(id)?'seat':'town'}));
+      for (const [u,v] of [[x,y-10],[x,y+11],[x+half+6,y],[x-half-6,y],[x+half+3,y-9],[x-half-3,y+9]]) {
+        if (!placeText(boxes,u,v,half,5.8)) continue;
+        group.append(element('text',{x:u,y:v},name));
+        break;
+      }
+    }
+    return group;
+  }
+  function drawLandscape() {
+    const boxes = excluded;
+    const prior = new Set(['river','ridge','wetland','landform']);
+    for (const [i,item] of physical.features.entries()) {
+      const {kind,name,points,at,priority} = item;
+      const group = element('g', {'data-feature':i,'data-type':kind,'data-importance':priority,'aria-label':name});
+      if (points.length > 1) {
+        const d = pathFor(item);
+        group.append(element('path',{d}));
+        if (kind!=='wetland') group.append(element('path',{class:'warring-feature-hit',d}));
+      } else if (kind === 'pass' || kind === 'crossing') {
+        const [x,y]=at;
+        group.append(element('path',{d:kind==='pass' ? 'M'+x+','+y+'m-4,3 4,-7 4,7Z' :
+          'M'+x+','+y+'m-4,0 4,-4 4,4 -4,4Z'}));
+      }
+      landscape.append(group);
+      if (!at) continue;
+      const [x,y]=at, w=name.length*(kind==='landform'?6.5:5);
+      const offsets=prior.has(kind)?[0,-10,12,-21,23]:[-10,15,-19,24];
+      for (const delta of offsets) {
+        const v=y+delta;
+        if (boxes.some(([l,t,r,b])=>x+w>l && x-w<r && v+3>t && v-10<b)) continue;
+        boxes.push([x-w,v-10,x+w,v+3]);
+        annotations.append(element('text',{x,y:v,'data-feature':i,'data-type':kind,'data-importance':priority},name));
+        break;
+      }
+    }
+    landscape.append(annotations);
+  }
+  drawLandscape();
+
+  const mapKey = screen.querySelector('.warring-map-key');
+  function updateMapKey() {
+    const notes = {
+      political:['列国疆域','实线　政治分界','斜纹　军事占领','邹、滕存续为推定'],
+      administrative:['地方分区','粗线　国家疆界','细线　游戏分区','辖境均为推定'],
+      natural:['山川形势','绿低褐高　今地势','蓝线　先秦水系推定','虚线　交通走廊推定'],
+      combined:['山河与列国','底色　政治归属','蓝线　推定古水系','细线　游戏分区']
+    };
+    [...mapKey.children].forEach((element,i)=>element.textContent=notes[screen.dataset.mode][i]);
   }
   const study = atlas.paleogeography;
   const paleo = element('g', {class: 'warring-paleogeography', 'aria-label': study.title});
@@ -183,6 +310,24 @@ const WarringMapView = (() => {
     content.replaceChildren();
     const showFrontiers = frontier || target?.frontiers;
     detail.hidden = !cellState && !polity && !territory && !record && !showFrontiers && !target?.paleogeography;
+    if (target?.feature !== undefined) {
+      const feature = physical.features[target.feature];
+      detail.hidden = false;
+      append(content, 'h2', feature.name);
+      append(content, 'p', '地理参考 · 定位可信度' + locationConfidence[feature.confidence], 'warring-muted');
+      append(content, 'p', feature.note);
+      if (feature.kind === 'river' || feature.kind === 'wetland') {
+        append(content, 'p', '先秦地望推定，线形与范围仅作示意。今地势用于约束走向。');
+      }
+      showSources(content, feature.sources);
+      selectionPath.setAttribute('d', pathFor(feature));
+      if (feature.points.length === 1) {
+        selectionPoint.setAttribute('cx',feature.at[0]);
+        selectionPoint.setAttribute('cy',feature.at[1]);
+        selectionPoint.setAttribute('visibility','visible');
+      }
+      return;
+    }
     if (record) {
       showJurisdiction(content, record);
       return;
@@ -243,6 +388,7 @@ const WarringMapView = (() => {
       values['地点对应可信度'] = locationConfidence[location.confidence];
     }
     if (!row) {
+      values['参考点地貌'] = physical.classify(atlas.geometry[cell].anchor) + ' · 现代地势';
       values['区内参考点'] = atlas.geometry[cell].anchor.map(v => v.toFixed(3) + '°').join('，');
       values['分界可信度'] = '较低 · 地理推定';
     }
@@ -307,7 +453,7 @@ const WarringMapView = (() => {
   function showSources(content, references) {
     const list = append(content, 'ul', '');
     for (const id of references) {
-      const {url, title} = atlas.sources[id];
+      const {url, title} = atlas.sources[id] ?? physical.sources[id];
       const item = append(list, 'li', '');
       const link = append(item, 'a', title);
       link.href = url;
@@ -438,6 +584,7 @@ const WarringMapView = (() => {
     const lines = element('g', {class: 'warring-lines', 'aria-hidden': 'true'});
     const armies = element('g', {class: 'warring-armies', 'pointer-events': 'none'});
     const occupationPattern = 'url(#warring-occupation)';
+    const occupations = element('g', {class:'warring-control','pointer-events':'none'});
     const states = element('g', {class: 'warring-polities','pointer-events':'none'});
     const polygons = model.countryRings(atlas,state);
     for (const [id,rings] of Object.entries(polygons)) {
@@ -446,12 +593,17 @@ const WarringMapView = (() => {
     }
     const countryLabels = new Map();
     const regionLabels = new Set();
+    const districtBoxes = [], countryBoxes = [];
     const regionsLayer = element('g', {class:'warring-region-shades', 'pointer-events':'none'});
     const shades = new Map();
-    for (const [cell,shape] of Object.entries(state.cells)) {
-      if (shades.has(shape.region)) continue;
-      const taken = new Set(model.adjacentRegions(atlas,state,shape.region).map(id => shades.get(id)));
-      shades.set(shape.region,[0,.21,-.14,.36,-.25,.1,-.07].find(v => !taken.has(v)) ?? 0);
+    const adjacency = new Map(Object.keys(state.regions).map(id => [id,new Set()]));
+    for (const [id,neighbors] of Object.entries(atlas.topology.neighbors)) {
+      const set = adjacency.get(state.cells[id].region);
+      for (const neighbor of neighbors) set.add(state.cells[neighbor].region);
+    }
+    for (const [region,nearby] of adjacency) {
+      const taken = new Set([...nearby].map(id => shades.get(id)));
+      shades.set(region,[0,.21,-.14,.36,-.25,.1,-.07].find(v => !taken.has(v)) ?? 0);
     }
     labelGroup.replaceChildren();
     legend.replaceChildren();
@@ -463,15 +615,14 @@ const WarringMapView = (() => {
         'fill-rule': 'evenodd', 'data-cell': id, 'aria-label': `${countryName(sovereign)} · ${name}`}));
       const shade = shades.get(region);
       if (shade) regionsLayer.append(element('path', {d,fill:shade>0?'#fff8da':'#36280c', opacity:Math.abs(shade)}));
-      if (controller !== sovereign) land.append(element('path', {d, fill: occupationPattern,
+      if (controller !== sovereign) occupations.append(element('path', {d, fill: occupationPattern,
         'fill-rule': 'evenodd', 'pointer-events': 'none'}));
       if (!countryLabels.has(sovereign)) countryLabels.set(sovereign, point);
       if (!regionLabels.has(region)) {
         regionLabels.add(region);
         const nameMatchesCity = Object.values(state.sites).some(
           site => state.cells[site.cell].region === region && site.name === name);
-        labelGroup.append(element('text', {x: point[0], y: point[1], 'data-region':region,
-          class: nameMatchesCity ? 'warring-region-name warring-overlaps-city' : 'warring-region-name'}, name));
+        districtLabel(region,name,point,nameMatchesCity,districtBoxes);
       }
     }
     for (const [kind, keys] of Object.entries(model.boundaries(atlas, state))) {
@@ -492,10 +643,21 @@ const WarringMapView = (() => {
         d: edgePath(seam.map(([key]) => key)), 'data-estimated-border': id}));
     }
     for (const [id, country] of Object.entries(state.countries)) {
-      const anchor = atlas.countryPoints[id];
+      const anchor = labelHints[id] ?? atlas.countryPoints[id];
       const point = anchor && polygons[id] && model.contains(anchor,polygons[id]) ? anchor : countryLabels.get(id);
       if (!country.active || !point) continue;
-      labelGroup.append(element('text', {x: point[0], y: point[1], class: 'warring-country-name', 'data-name': id}, country.name));
+      const locations = [point];
+      // The eastern and western Wei holdings are separate in this opening.
+      if (id === 'wei' && state.cells.r009.sovereign === id && point !== atlas.geometry.r009.point &&
+          !polygons[id].some(ring=>model.contains(point,[ring]) && model.contains(atlas.geometry.r009.point,[ring]))) {
+        const east=[641,404];
+        locations.push(model.contains(east,polygons[id])?east:atlas.geometry.r009.point);
+      }
+      for (const [x,y] of locations) {
+        const half=country.name.length*12;
+        countryBoxes.push([x-half,y-13,x+half,y+13]);
+        labelGroup.append(element('text',{x,y,class:'warring-country-name','data-name':id},country.name));
+      }
       const badge = append(legend, 'button', country.name);
       badge.type = 'button';
       badge.style.setProperty('--warring-swatch', country.color);
@@ -536,14 +698,18 @@ const WarringMapView = (() => {
         fill: state.countries[army.country].color, class: 'warring-army'}));
       armies.append(element('text', {x, y: y + 8}, army.name));
     }
-    world.replaceChildren(land, states, regionsLayer, terrain, rivers, paleo, lines, nationalLines, frontierLayer, labelGroup, nationalLabels, administrationLayer,
+    const overview = openingSymbols(countryBoxes,false);
+    const terrainSites = openingSymbols(excluded,true);
+    world.replaceChildren(sea, ground, land, states, regionsLayer, occupations, terrain, landscape, rivers, paleo, lines,
+      nationalLines, frontierLayer, labelGroup, overview, terrainSites, nationalLabels, administrationLayer,
       armies, selectionPath, selectionPoint);
+    updateMapKey();
     select(selected);
     scheduleCamera();
   }
 
   function mapTarget(x, y) {
-    return document.elementFromPoint(x, y)?.closest('[data-cell], [data-frontier], [data-jurisdiction]');
+    return document.elementFromPoint(x, y)?.closest('[data-cell], [data-frontier], [data-jurisdiction], [data-feature]');
   }
 
   function mapPoint(contact, inverse) {
@@ -556,9 +722,10 @@ const WarringMapView = (() => {
       if (released && gesture && !gesture.dragged && time - gesture.start <= 550) {
         const target = mapTarget(released.x, released.y);
         if (target === gesture.target) {
-          const {cell, site, frontier, jurisdiction} = target?.dataset ?? {};
+          const {cell, site, frontier, jurisdiction, feature} = target?.dataset ?? {};
           const showNational = nationalButton.getAttribute('aria-pressed') === 'true';
-          if (jurisdiction) select({jurisdiction});
+          if (feature !== undefined) select({feature});
+          else if (jurisdiction) select({jurisdiction});
           else if (frontier) select({frontier});
           else if (cell && screen.dataset.mode === 'political' && !showNational && !site && state.cells[cell].sovereign) {
             select({country: state.cells[cell].sovereign});
@@ -723,6 +890,7 @@ const WarringMapView = (() => {
   const modes = screen.querySelectorAll('.warring-modes button');
   for (const button of modes) button.addEventListener('click', () => {
     screen.dataset.mode = button.dataset.mode;
+    updateMapKey();
     for (const item of modes) item.setAttribute('aria-pressed', String(item === button));
     nationalButton.setAttribute('aria-pressed', 'false');
     screen.classList.remove('warring-show-national');

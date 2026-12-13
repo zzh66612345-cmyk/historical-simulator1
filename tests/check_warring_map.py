@@ -337,6 +337,16 @@ if __name__ == '__main__':
         page.locator('#warring-register-list').get_by_role('button', name='定位考证点 · 蓝田', exact=True).click()
         expect(page.locator('#warring-detail')).to_contain_text('秦献公六年')
         expect(page.locator('#warring-detail')).to_contain_text('hvd_70749')
+        button(page, '地理').click()
+        expect(page.locator('.warring-ground')).to_be_visible()
+        expect(page.locator('g[data-type="river"]')).to_have_count(13)
+        assert page.evaluate('Warring361Landscape.relief.startsWith("data:image/webp;")')
+        page.evaluate('''async () => {
+          const img=new Image();
+          img.src=document.querySelector('.warring-ground').getAttribute('href');
+          await img.decode();
+          if (img.naturalWidth !== 1792 || img.naturalHeight !== 1440) throw Error('Offline relief dimensions');
+        }''')
         context.close()
         print('PASS: Warring map and reference layer reopen from the offline cache')
         browser.close()

@@ -38,10 +38,11 @@ header,footer{gap:4px;padding:4px;flex-wrap:nowrap;overflow-x:auto;white-space:n
   <div class="warring-toolbar">
     <button id="warring-back" type="button">返回剧本</button>
     <strong>战国 · 公元前361年</strong>
-    <span>秦孝公元年 · 嬴渠梁 · 都栎阳</span>
+    <span class="warring-reign">秦孝公元年 · 嬴渠梁 · 都栎阳</span>
     <nav class="warring-modes" aria-label="底图模式">
       <button type="button" data-mode="political" aria-pressed="false">疆域</button>
       <button type="button" data-mode="administrative" aria-pressed="false">分区</button>
+      <button type="button" data-mode="natural" aria-pressed="false">地理</button>
       <button type="button" data-mode="combined" aria-pressed="true">叠加</button>
     </nav>
     <button id="warring-national" type="button" aria-pressed="false">疆域考证</button>
@@ -62,6 +63,9 @@ header,footer{gap:4px;padding:4px;flex-wrap:nowrap;overflow-x:auto;white-space:n
       </defs>
       <g id="warring-world"></g>
     </svg>
+    <div class="warring-map-key">
+      <strong></strong><span></span><span></span><span></span>
+    </div>
     <aside id="warring-detail" aria-label="战国区域详情" hidden>
       <button id="warring-close-detail" type="button" aria-label="关闭详情">×</button>
       <div class="warring-detail-content"></div>
@@ -270,6 +274,8 @@ court=function(){roster16('大唐朝廷 · 百官名册','在世官员')};people
 <script src="assets/warring-361/atlas.js"></script>
 <script src="assets/warring-361/mesh.js"></script>
 <script src="assets/warring-361/second.js"></script>
+<script src="assets/warring-361/relief.js"></script>
+<script src="assets/warring-361/landscape.js"></script>
 <script src="assets/warring-361/hydrography.js"></script>
 <script src="assets/warring-361/terrain.js"></script>
 <script src="warring-map-view.js"></script>

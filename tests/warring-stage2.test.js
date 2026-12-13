@@ -103,3 +103,28 @@ test('Legacy split retains custom rule, seat, army in transit and storage, then 
   old.sites.yong.point=[0,0];
   assert.equal(atlas.migrate(old),null);
 });
+
+test('Stage II physical layer covers all districts and shares water junctions', () => {
+  const landscape = require('../assets/warring-361/landscape.js');
+  const hydro = Object.fromEntries(landscape.features.filter(r=>r.kind==='river').map(r=>[r.name,r.points]));
+  assert.deepEqual(Object.keys(hydro).slice(0,6),['黄河','长江','淮河','渭河','汉水','济水']);
+  const classes = new Set(Object.values(atlas.geometry).map(shape=>landscape.classify(shape.anchor)));
+  assert.deepEqual(classes,new Set(landscape.names));
+  assert.match(landscape.relief,/^data:image\/webp;base64,UklGR/);
+  for (const [k,n] of Object.entries({river:13,wetland:6,ridge:9,landform:7,pass:3,crossing:2,road:13})) {
+    assert.equal(landscape.features.filter(f=>f.kind===k).length,n);
+  }
+  for (const f of landscape.features) {
+    assert.ok(f.sources.length && f.sources.every(s=>atlas.sources[s] || landscape.sources[s]),f.name);
+    assert.ok(f.points.every(atlas.insideMap) && f.confidence && f.note,f.name);
+    if (f.at) assert.ok(Object.values(atlas.geometry).some(g=>map.contains(f.at,g.rings)),f.name);
+  }
+  for (const [branch,river] of Object.entries({汉水:'长江',渭河:'黄河',泾水:'渭河',汾水:'黄河',
+    泗水:'淮河',湘水:'长江',赣水:'长江',岷江:'长江',嘉陵江:'长江'})) {
+    assert.ok(hydro[river].some(p=>String(p)===String(hydro[branch].at(-1))),branch);
+  }
+  for (const name of ['黄河','长江','淮河','济水']) {
+    const inland=p=>Object.values(atlas.geometry).some(g=>map.contains(p,g.rings));
+    assert.ok(inland(hydro[name].at(-2)) && !inland(hydro[name].at(-1)),name);
+  }
+});
