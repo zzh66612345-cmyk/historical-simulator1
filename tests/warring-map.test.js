@@ -676,3 +676,5 @@ test('old crossing can finish exactly once, and new marches cannot traverse the 
   current.armies.old.next = 'r003';
   assert.equal(MapModel.valid(atlas, current), false);
 });
+
+require('./warring-stage2.test.js');

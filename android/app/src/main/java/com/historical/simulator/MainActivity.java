@@ -62,6 +62,7 @@ public final class MainActivity extends Activity {
             "court-ai-21.js", "court-dialog-21.js", "frontiers-211.js", "atlas-ui-211.js", "atlas-ui-211.css",
             "scenarios-23.js", "world-23.js", "atlas-23.js", "assets/atlas-23/geography.js", "assets/atlas-23/tgaz-639.js",
             "warring-map.js", "warring-map.css", "warring-map-view.js", "assets/warring-361/prototype.js", "assets/warring-361/atlas.js",
+            "assets/warring-361/mesh.js", "assets/warring-361/second.js",
             "assets/warring-361/national.js", "assets/warring-361/frontiers.js", "assets/warring-361/base.js", "assets/warring-361/districts.js", "assets/warring-361/shore.js",
             "assets/warring-361/hydrography.js", "assets/warring-361/terrain.js", "assets/warring-361/yanghua.js",
             "assets/atlas-211/data.js", "assets/atlas-211/asia.webp", "assets/atlas-211/overview.webp",

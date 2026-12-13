@@ -1,7 +1,7 @@
 'use strict';
 
 const WarringMapView = (() => {
-  const atlas = Warring361Atlas;
+  const atlas = Warring361Second;
   const model = WarringStatesMap;
   const screen = document.getElementById('warring-screen');
   const svg = document.getElementById('warring-surface');
@@ -19,7 +19,7 @@ const WarringMapView = (() => {
   const native = typeof window.NativeGame?.supportsNativeMapTouch === 'function';
   const contacts = new Map();
   const [mapX, mapY, mapWidth, mapHeight] = atlas.viewBox;
-  const visibleHeight = mapHeight - 150;
+  const visibleHeight = mapHeight - 122;
   svg.setAttribute('viewBox', [mapX, mapY + 52, mapWidth, visibleHeight].join(' '));
 
   let state;
@@ -124,7 +124,7 @@ const WarringMapView = (() => {
     const [x, y] = [0, 1].map(axis => points.reduce((sum, point) => sum + point[axis], 0) / points.length);
     nationalLabels.append(element('text', {x, y}, division.name));
   }
-  const sitePoint = id => atlas.siteLocations[id]?.point ?? state.sites[id]?.point;
+  const sitePoint = id => state.sites[id]?.point;
   const locationKinds = {'index': '遗址参考点', 'bounds-midpoint': '遗址范围中点',
     'survey-point': '考古实测点', 'candidate': '候选郢址', 'retrospective': '后世县治比对',
     'gazetteer': '历史地名库参考点', 'vicinity': '城址附近推定点'};
@@ -434,6 +434,12 @@ const WarringMapView = (() => {
     const lines = element('g', {class: 'warring-lines', 'aria-hidden': 'true'});
     const armies = element('g', {class: 'warring-armies', 'pointer-events': 'none'});
     const occupationPattern = 'url(#warring-occupation)';
+    const states = element('g', {class: 'warring-polities','pointer-events':'none'});
+    const polygons = model.countryRings(atlas,state);
+    for (const [id,rings] of Object.entries(polygons)) {
+      states.append(element('path', {d:TangWorld23.path(rings, p => p), 'data-polity':id,
+        fill:state.countries[id]?.color ?? '#d1c7b2', 'fill-rule':'evenodd'}));
+    }
     const countryLabels = new Map();
     const regionLabels = new Set();
     labelGroup.replaceChildren();
@@ -473,9 +479,10 @@ const WarringMapView = (() => {
         d: edgePath(seam.map(([key]) => key)), 'data-estimated-border': id}));
     }
     for (const [id, country] of Object.entries(state.countries)) {
-      const point = sitePoint(country.capital) ?? countryLabels.get(id);
+      const anchor = atlas.countryPoints[id];
+      const point = anchor && polygons[id] && model.contains(anchor,polygons[id]) ? anchor : countryLabels.get(id);
       if (!country.active || !point) continue;
-      labelGroup.append(element('text', {x: point[0], y: point[1], class: 'warring-country-name'}, country.name));
+      labelGroup.append(element('text', {x: point[0], y: point[1], class: 'warring-country-name', 'data-name': id}, country.name));
       const badge = append(legend, 'button', country.name);
       badge.type = 'button';
       badge.style.setProperty('--warring-swatch', country.color);
@@ -516,7 +523,7 @@ const WarringMapView = (() => {
         fill: state.countries[army.country].color, class: 'warring-army'}));
       armies.append(element('text', {x, y: y + 8}, army.name));
     }
-    world.replaceChildren(land, terrain, rivers, paleo, lines, nationalLines, frontierLayer, labelGroup, nationalLabels, administrationLayer,
+    world.replaceChildren(land, states, terrain, rivers, paleo, lines, nationalLines, frontierLayer, labelGroup, nationalLabels, administrationLayer,
       armies, selectionPath, selectionPoint);
     select(selected);
     scheduleCamera();
@@ -540,6 +547,9 @@ const WarringMapView = (() => {
           const showNational = nationalButton.getAttribute('aria-pressed') === 'true';
           if (jurisdiction) select({jurisdiction});
           else if (frontier) select({frontier});
+          else if (cell && screen.dataset.mode === 'political' && !showNational && !site && state.cells[cell].sovereign) {
+            select({country: state.cells[cell].sovereign});
+          }
           else if (cell) select(showNational && !site ? {division: atlas.national.divisionByCell[cell]} : {cell, site});
           else select(null);
         }
@@ -697,6 +707,18 @@ const WarringMapView = (() => {
     return true;
   }
 
+  const modes = screen.querySelectorAll('.warring-modes button');
+  for (const button of modes) button.addEventListener('click', () => {
+    screen.dataset.mode = button.dataset.mode;
+    for (const item of modes) item.setAttribute('aria-pressed', String(item === button));
+    nationalButton.setAttribute('aria-pressed', 'false');
+    screen.classList.remove('warring-show-national');
+    toggleFrontiers(false);
+    togglePaleogeography(false);
+    riverToggle.checked = terrainToggle.checked = false;
+    screen.classList.remove('warring-show-rivers', 'warring-show-terrain');
+    select(null);
+  });
   document.getElementById('warring-open').addEventListener('click', enter);
   document.getElementById('warring-back').addEventListener('click', () => {
     cancelGesture();

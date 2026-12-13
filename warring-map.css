@@ -219,3 +219,17 @@
 }
 .warring-query input::placeholder { color: #c5b59a; }
 .warring-query small { grid-column: 1 / -1; color: #d6b57d; }
+
+/* The same underlying cell is the hit target in every mode. */
+.warring-modes, .warring-toolbar { flex-wrap: nowrap; white-space: nowrap; }
+.warring-toolbar { overflow-x: auto; flex: none; gap: .45rem; scrollbar-width: thin; }
+.warring-modes { display: flex; gap: 3px; }
+.warring-modes button[aria-pressed="true"] { background: #d5b57d; color: #291c0e; text-shadow: none; }
+.warring-polities { display: none; }
+#warring-screen[data-mode="political"] .warring-polities { display: initial; }
+#warring-screen[data-mode="political"] .warring-land { opacity: 0; }
+#warring-screen[data-mode="political"] .warring-lines [data-boundary="administrative"],
+#warring-screen[data-mode="political"] #warring-world .warring-region-name,
+#warring-screen:not(.warring-show-frontiers) .warring-lines :is([data-estimated-border],[data-reconstructed-boundary]) { display: none; }
+#warring-world .warring-country-name[data-name="zou"],
+#warring-world .warring-country-name[data-name="teng"] { font-size: 11px; stroke-width: 1.5; }

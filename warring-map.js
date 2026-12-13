@@ -302,6 +302,42 @@ const WarringStatesMap = (() => {
     storage.setItem(saveKey, JSON.stringify(state));
   }
 
+  // Walk the outside half-edges of the current ownership mesh. Crossing a
+  // shared internal edge continues at its twin's successor. This preserves
+  // islands, enclaves and vertex-only contacts without guessing a turn angle.
+  function countryRings(atlas, state) {
+    const all = new Map(), exterior = new Set();
+    for (const [id, shape] of Object.entries(atlas.geometry)) {
+      for (const ring of shape.rings) {
+        const edges = ring.slice(1).map((end, i) => ({
+          start: ring[i], end, owner: state.cells[id].sovereign
+        }));
+        edges.forEach((edge, i) => {
+          edge.next = edges[(i + 1) % edges.length];
+          all.set(edge.start + '|' + edge.end, edge);
+        });
+      }
+    }
+    for (const edge of all.values()) {
+      const twin = all.get(edge.end + '|' + edge.start);
+      if (twin && twin.owner === edge.owner) edge.twin = twin;
+      else exterior.add(edge);
+    }
+    const shapes = Object.create(null);
+    for (const first of exterior) {
+      const ring = [first.start];
+      let edge = first;
+      do {
+        if (!exterior.delete(edge)) throw new Error('无法闭合国界');
+        ring.push(edge.end);
+        edge = edge.next;
+        while (edge.twin) edge = edge.twin.next;
+      } while (edge !== first);
+      (shapes[first.owner] ??= []).push(ring);
+    }
+    return shapes;
+  }
+
   function readSave(atlas, storage) {
     const raw = storage.getItem(saveKey);
     if (raw === null) return null;
@@ -313,7 +349,7 @@ const WarringStatesMap = (() => {
     return state;
   }
 
-  return Object.freeze({scenarioId, saveKey, compile, create, valid, apply, boundaries,
+  return Object.freeze({scenarioId, saveKey, compile, create, valid, apply, boundaries, countryRings,
     contains, adjacentRegions, cellBoundary, regionBoundary, writeSave, readSave});
 })();
 

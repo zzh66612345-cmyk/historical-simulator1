@@ -453,13 +453,13 @@ const Warring361Base = (() => {
     if (!Object.hasOwn(countries, id) || !hasSources(refs)) throw new Error('战国势力史源有误 · ' + id);
     return [id, {core, note, sources: refs}];
   }));
-  function indexDivisions(model, rows) {
+  function indexDivisions(model, rows, profiles = countryProfiles) {
     const {cells} = model.opening;
     const divisionByCell = {};
     const divisions = {};
     for (const [id, name, members, confidence, note, refs] of rows) {
       const country = cells[members[0]]?.sovereign;
-      if (!country || Object.hasOwn(divisions, id) || !hasSources(refs)
+      if (!country || Object.hasOwn(divisions, id) || !refs.length || !refs.every(ref => Object.hasOwn(model.sources, ref))
           || !['low', 'medium'].includes(confidence)) throw new Error('战国地域数据有误 · ' + id);
       const area = new Set(members);
       const remaining = new Set(area);
@@ -478,7 +478,7 @@ const Warring361Base = (() => {
       divisions[id] = {id, name, members, country, confidence, boundaryConfidence: 'low', note, sources: refs,
         edges: MapModel.cellBoundary(model, member => area.has(member))};
     }
-    if (nationalData.yearBce !== model.yearBce || Object.keys(countryProfiles).length !== Object.keys(countries).length
+    if (nationalData.yearBce !== model.yearBce || Object.keys(profiles).length !== Object.keys(model.opening.countries).length
         || Object.keys(divisionByCell).length !== Object.keys(cells).length) throw new Error('战国全国地域资料覆盖不全');
     const districtEdges = {medium: [], low: []};
     for (const [key, [a, b]] of model.topology.edges) {
@@ -489,7 +489,7 @@ const Warring361Base = (() => {
       const confidence = left.confidence === 'medium' && right.confidence === 'medium' ? 'medium' : 'low';
       districtEdges[confidence].push(key);
     }
-    return {countryProfiles, divisions, divisionByCell, districtEdges};
+    return {countryProfiles: profiles, divisions, divisionByCell, districtEdges};
   }
   model.indexDivisions = indexDivisions;
   model.national = indexDivisions(model, nationalData.divisions);
