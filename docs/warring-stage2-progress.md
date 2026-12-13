@@ -18,3 +18,15 @@ P1–P7、A1–A7 自检 14/20，70%。地理 0/5、整合 0/1，余 97 分钟�
 ## 全国地理与叠加
 
 行政网格提交 `355bf24` 已推送。地理 5/5。全国地表采用 ETOPO 2022 分级设色与晕渲。主要古水系 6 条、补充河流 7 条、湖沼 6 处、山系 9 条、地貌标注 7 组、交通线 13 条、关口与渡区 5 处。新开局城邑索引 41 处。首轮检查发现小国标注碰撞，加入避让引线。修正离线用例中浏览器先于断言关闭的问题后，横屏触屏、原生桥接输入模拟及离线解码均通过。自检 P 7/7、A 7/7、G 5/5、I 0/1，19/20，95%。最后整理四图、分国统计和史料说明，预算余 18 分钟。
+
+## 第二阶段提交验收
+
+按开发前的 20 项清单，P 7/7（35%）、A 7/7（35%）、G 5/5（25%）、I 1/1（5%），合计 20/20 项，阶段开发自检 100%。当前等待用户验收，本阶段清单内剩余开发预算 0 分钟。验收反馈产生的修订尚无法估算。自检覆盖全国基础层，不衡量历史精度，也不表示整个 V2.3 完成。
+
+- [6d745bb](https://github.com/zzh66612345-cmyk/historical-simulator1/commit/6d745bbcdd8a5126ddd03c3958eb61a29fe12cee) 建立分项标准和工时预算。
+- [2f6b559](https://github.com/zzh66612345-cmyk/historical-simulator1/commit/2f6b559e22ecd78c4ff1244ab014056f014dd541) 政治层、共享边与动态国界重建。
+- [355bf24](https://github.com/zzh66612345-cmyk/historical-simulator1/commit/355bf24c07c00b47c1ac1fdfa43183f6391973bd) 全国 104 区、治地关联与旧档分割。[地图专项已通过](https://github.com/zzh66612345-cmyk/historical-simulator1/actions/runs/49064433613)。
+- [62fab29](https://github.com/zzh66612345-cmyk/historical-simulator1/commit/62fab2962e5eae11ae6b30800ed28b6fd96e02ef) 全国地形、古水系、交通及四种显示模式。四图在本次画面代码下生成。
+- [13d5739](https://github.com/zzh66612345-cmyk/historical-simulator1/commit/13d57397c9fdd3848febbc899d36bfac4765751b) 兼容中间两种共用内部版本号的开发存档。只更新地图资料标识和缓存键，不改正式应用版本。
+
+[完整验收稿与四图](warring-stage2-map.md) · [按国统计及来源](warring-stage2/coverage.md) · [逐区明细](warring-stage2/districts.csv)。本地 31 项地图测试通过。实际分支样本 71 区和 104 区各自所有在途行军方向均通过迁移检查。未执行手机真机验收、签名或正式发布。
