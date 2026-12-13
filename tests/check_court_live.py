@@ -49,7 +49,7 @@ def check(browser, url):
     assert page.evaluate("S.grain") == start["grain"] - 2200
     assert page.evaluate("S.regions[0].grain") == start["local"] + 2200
     assert page.evaluate("S.sim21.policies.length") == start["orders"] + 1
-    assert page.evaluate("JSON.parse(localStorage.historySimV1).sim21.policies.at(-1).title") == "召见诏令"
+    assert page.evaluate("JSON.parse(localStorage['historySimV1.tang-626']).sim21.policies.at(-1).title") == "召见诏令"
     print("PASS: live model drafted the policy; player approval executed and saved it", flush=True)
     page.close()
 

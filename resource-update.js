@@ -3,7 +3,9 @@
 (() => {
   const native = window.NativeGame;
   const keys = ['historySimV1', 'historySimBackup18', 'historySimRecovery21',
-    'historySimSettings20', 'historySimCourtModel21'];
+    'historySimSettings20', 'historySimCourtModel21', 'historySimScenario23', 'historySimWarringMap.v1',
+    ...['tang-626', 'tang-639'].flatMap(id =>
+      ['historySimV1', 'historySimBackup18', 'historySimRecovery21'].map(key => key + '.' + id))];
   let startup = {};
   let startupFailed = false;
   let resume = false;
@@ -22,6 +24,7 @@
       if (startup.snapshot) {
         const backup = JSON.parse(startup.snapshot);
         for (const key of keys) {
+          if (!Object.hasOwn(backup.storage, key)) continue;
           if (typeof backup.storage[key] === 'string') localStorage.setItem(key, backup.storage[key]);
           else localStorage.removeItem(key);
         }

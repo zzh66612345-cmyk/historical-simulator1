@@ -79,8 +79,15 @@ function totals211() {
 function formatHudDate211() {
   const [year, month, day] = S.date.split('-').map(Number);
   const reign = year - 626;
-  $('era211').textContent = reign < 1 ? '武德九年'
-    : S.ruler === '李世民' && reign <= 23 ? '贞观' + (reign === 1 ? '元' : reign) + '年' : '推演纪年';
+  const digits = '〇一二三四五六七八九';
+  $('era211').textContent = '推演纪年';
+  if (reign < 1) $('era211').textContent = '武德九年';
+  else if (S.ruler === '李世民' && reign <= 23) {
+    const tens = Math.floor(reign / 10);
+    const prefix = tens === 0 ? '' : tens === 1 ? '十' : digits[tens] + '十';
+    const ones = reign % 10 ? digits[reign % 10] : '';
+    $('era211').textContent = '贞观' + (reign === 1 ? '元' : prefix + ones) + '年';
+  }
   $('date').textContent = year + '年' + month + '月' + day + '日';
   $('date').dataset.iso = S.date;
 }
@@ -156,8 +163,13 @@ function selectRegion211(i) {
 }
 const detailRegion211 = region;
 region = function (i) {
-  if (!moved && selectedArmy === null && S.regions[i]) selectRegion211(i);
+  const showDistrict = !moved && selectedArmy === null && S.regions[i];
+  if (showDistrict) selectRegion211(i);
   detailRegion211(i);
+  if (showDistrict && !$('panel').hidden) {
+    const link = historicalDivisionLink23(i);
+    if (link) $('panel').insertAdjacentHTML('beforeend', '<div class="actions21">' + link + '</div>');
+  }
 };
 
 const gameRefresh211 = refresh;
@@ -238,8 +250,8 @@ function tasks211() {
 
 function help211() {
   panel('游戏帮助', '<p>拖动或双指缩放地图。点击城池查看地方数据。点小地图移动视野。</p>' +
-    '<p>朝廷奏报可中断时间推进。地图的河海据公开地理数据制作，武德九年势力和州界为近似复原。</p>' +
-    '<div class="actions21"><button onclick="showSources21()">史料</button><button onclick="fullScreen()">全屏</button>' +
+    '<p>朝廷奏报可中断时间推进。自然地理采用公开矢量数据。两个剧本的治所来源、已核隶属与待考疆界可在「剧本地图资料」查阅。</p>' +
+    '<div class="actions21"><button onclick="showSources21()">史料</button><button onclick="historyAtlasIndex23()">剧本地图资料</button><button onclick="fullScreen()">全屏</button>' +
     '<button onclick="warPanel()">战事</button><button onclick="history()">史册</button>' +
     (preferences.advisor ? '<button onclick="showAdvisor()">军师</button>' : '') +
     '<button onclick="leaveGame()">菜单</button><button onclick="quit()">退出</button></div>');

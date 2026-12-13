@@ -3,6 +3,7 @@
 const SAVE_KEY = 'historySimV1';
 const BACKUP_KEY = 'historySimBackup18';
 const RECOVERY_KEY = 'historySimRecovery21';
+const SCENARIO_KEY = 'historySimScenario23';
 const MAX_SAVE_SIZE = 2 * 1024 * 1024;
 let saveQueued = false;
 let lastSavedRaw;
@@ -110,15 +111,45 @@ function readSave(raw) {
     requireSave(object(sessions) && Number.isSafeInteger(sessions.next) && Array.isArray(sessions.sessions)
       && sessions.sessions.every(session) && (sessions.agenda == null || session(sessions.agenda)));
   }
+  requireSave(TangScenarios23.valid(state));
+  requireSave(state.world23 == null || TangWorld23.valid(state.world23, state.scenario.id));
+  requireSave(state.foreign.every(row => row.active == null || typeof row.active === 'boolean'));
   for (const army of state.armies ?? []) army.to ??= null;
   return state;
 }
 
-function storedSave(key = SAVE_KEY) {
-  return localStorage.getItem(key);
+function savedScenarioId() {
+  const recent = localStorage.getItem(SCENARIO_KEY);
+  return TangScenarios23.get(recent)?.id ?? TangScenarios23.defaultId;
+}
+
+function currentScenarioId() {
+  if (activeGame()) return S.scenario?.id ?? TangScenarios23.defaultId;
+  if (!$('setup').hidden) return $('scenario-year23').value;
+  return savedScenarioId();
+}
+
+function slotKey(key, scenarioId) {
+  return key + '.' + scenarioId;
+}
+
+function storedSave(key = SAVE_KEY, scenarioId = currentScenarioId()) {
+  const raw = localStorage.getItem(slotKey(key, scenarioId));
+  return raw ?? (scenarioId === TangScenarios23.defaultId ? localStorage.getItem(key) : null);
+}
+
+function syncScenario23() {
+  const scenario = TangScenarios23.get($('scenario-year23').value);
+  $('scenario-description23').textContent = scenario.note;
+  try {
+    $('scenario-resume23').disabled = !storedSave(SAVE_KEY, scenario.id);
+  } catch {
+    $('scenario-resume23').disabled = true;
+  }
 }
 
 function syncContinueButton() {
+  syncScenario23();
   try {
     $('continue-game').hidden = !storedSave();
   } catch {
@@ -130,14 +161,14 @@ function activeGame() {
   return Boolean(S && !$('game').hidden);
 }
 
-function rememberPreviousSave(raw = storedSave()) {
+function rememberPreviousSave(raw = storedSave(), scenarioId = currentScenarioId()) {
   if (!raw) return;
   try {
     readSave(raw);
   } catch {
     return; // A damaged live slot must not replace a usable manual backup.
   }
-  localStorage.setItem(BACKUP_KEY, raw);
+  localStorage.setItem(slotKey(BACKUP_KEY, scenarioId), raw);
 }
 
 function persistGame({backup = false} = {}) {
@@ -145,13 +176,17 @@ function persistGame({backup = false} = {}) {
   try {
     const raw = JSON.stringify(S);
     requireSave(raw.length <= MAX_SAVE_SIZE);
-    const previous = storedSave();
+    const scenarioId = currentScenarioId();
+    const previous = storedSave(SAVE_KEY, scenarioId);
     if (backup && raw !== previous) rememberPreviousSave(previous);
-    if (raw !== lastSavedRaw || raw !== previous) localStorage.setItem(SAVE_KEY, raw);
+    if (raw !== lastSavedRaw || localStorage.getItem(slotKey(SAVE_KEY, scenarioId)) !== raw) {
+      localStorage.setItem(slotKey(SAVE_KEY, scenarioId), raw);
+    }
+    localStorage.setItem(SCENARIO_KEY, scenarioId);
     const month = S.date.slice(0, 7);
     if (month !== lastCheckpointMonth && previous && previous !== raw) {
       try {
-        if (readSave(previous).date.slice(0, 7) !== month) localStorage.setItem(RECOVERY_KEY, previous);
+        if (readSave(previous).date.slice(0, 7) !== month) localStorage.setItem(slotKey(RECOVERY_KEY, scenarioId), previous);
       } catch {
         // A full storage quota or an invalid previous slot must not undo the active save.
       }
@@ -182,14 +217,16 @@ function save(manual = true) {
   });
 }
 
-function load() {
+function load(scenarioId = currentScenarioId()) {
   const previous = S;
   const previousArmy = selectedArmy;
   try {
-    const raw = storedSave();
+    const raw = storedSave(SAVE_KEY, scenarioId);
     if (!raw) return alert('没有可用存档。');
     S = readSave(raw);
+    requireSave((S.scenario?.id ?? TangScenarios23.defaultId) === scenarioId);
     enter();
+    localStorage.setItem(SCENARIO_KEY, scenarioId);
     lastSavedRaw = raw;
     lastCheckpointMonth = S.date.slice(0, 7);
   } catch {
@@ -212,7 +249,12 @@ function replaceSave(candidate) {
   const raw = JSON.stringify(candidate);
   requireSave(raw.length <= MAX_SAVE_SIZE);
   // Prefer the in-memory session when importing over a game that has unsaved turns.
-  const recovery = activeGame() ? JSON.stringify(S) : storedSave();
+  const scenarioId = candidate.scenario.id;
+  if (activeGame() && currentScenarioId() !== scenarioId && !persistGame()) {
+    throw new Error('无法保存当前剧本。');
+  }
+  const recovery = activeGame() && currentScenarioId() === scenarioId
+    ? JSON.stringify(S) : storedSave(SAVE_KEY, scenarioId);
   let validRecovery = false;
   if (recovery) {
     try {
@@ -222,10 +264,10 @@ function replaceSave(candidate) {
       // Keep an existing backup if the current slot is damaged.
     }
   }
-  if (validRecovery) rememberPreviousSave(recovery);
-  localStorage.setItem(SAVE_KEY, raw);
+  if (validRecovery) rememberPreviousSave(recovery, scenarioId);
+  localStorage.setItem(slotKey(SAVE_KEY, scenarioId), raw);
   closeSettings();
-  load();
+  load(scenarioId);
 }
 
 function exportSave(key = SAVE_KEY) {
@@ -254,7 +296,8 @@ function importSave() {
     try {
       requireSave(file.size <= MAX_SAVE_SIZE);
       const state = readSave(await file.text());
-      if (await confirmGame21('导入此存档并替换当前游戏？')) replaceSave(state);
+      const scenario = TangScenarios23.get(state.scenario?.id ?? TangScenarios23.defaultId);
+      if (await confirmGame21('导入此存档并替换对应剧本的存档？ ' + scenario.name)) replaceSave(state);
     } catch (error) {
       announce('导入失败。' + error.message);
     }

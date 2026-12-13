@@ -29,6 +29,7 @@ with ZipFile(args.apk) as apk:
                    "tang-palace.svg", "changan-626.webp", "manifest.webmanifest", "sw.js", "version.json",
                   "historical-626.js", "simulation-21.js", "map-21.js", "governance-21.js", "controls-21.js",
                   "court-ai-21.js", "court-dialog-21.js", "frontiers-211.js", "atlas-ui-211.js", "atlas-ui-211.css",
+                  "scenarios-23.js", "world-23.js", "atlas-23.js",
                   "state-22.js", "history-22.js", "works-22.js", "court-22.js", "interface-22.js")
     release_assets = list(core_assets) + [path.as_posix() for path in Path("assets").glob("*/*") if path.is_file()]
     for asset in release_assets:

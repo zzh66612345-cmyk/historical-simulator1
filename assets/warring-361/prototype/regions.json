@@ -1,0 +1,2633 @@
+{
+  "scenario": "warring_states_361_bce",
+  "year_bce": 361,
+  "coordinate_system": "approximate_lon_lat_schematic",
+  "status": "prototype_not_historical_GIS",
+  "states": [
+    {
+      "id": "qin",
+      "name": "秦",
+      "color": "#b59a69"
+    },
+    {
+      "id": "wei",
+      "name": "魏",
+      "color": "#7299c4"
+    },
+    {
+      "id": "zhao",
+      "name": "赵",
+      "color": "#c58c69"
+    },
+    {
+      "id": "yan",
+      "name": "燕",
+      "color": "#9a9fc5"
+    },
+    {
+      "id": "qi",
+      "name": "齐",
+      "color": "#d6b64e"
+    },
+    {
+      "id": "han",
+      "name": "韩",
+      "color": "#83aa80"
+    },
+    {
+      "id": "chu",
+      "name": "楚",
+      "color": "#c77c7c"
+    },
+    {
+      "id": "zhou",
+      "name": "周",
+      "color": "#e4d4aa"
+    },
+    {
+      "id": "song",
+      "name": "宋",
+      "color": "#a8a66d"
+    },
+    {
+      "id": "lu",
+      "name": "鲁",
+      "color": "#d1a5a2"
+    },
+    {
+      "id": "wey",
+      "name": "卫",
+      "color": "#a58ab0"
+    },
+    {
+      "id": "zhongshan",
+      "name": "中山",
+      "color": "#a5b98a"
+    },
+    {
+      "id": "ba",
+      "name": "巴",
+      "color": "#83b4a9"
+    },
+    {
+      "id": "shu",
+      "name": "蜀",
+      "color": "#c3a17b"
+    },
+    {
+      "id": "yue",
+      "name": "越",
+      "color": "#a2b87c"
+    },
+    {
+      "id": "yiqu",
+      "name": "义渠",
+      "color": "#b4a28d"
+    }
+  ],
+  "regions": [
+    {
+      "id": "r001",
+      "name": "雍",
+      "owner": "qin",
+      "military_control": "qin",
+      "administrative_parent": null,
+      "kind": "game_region",
+      "historical_admin_status": "unverified",
+      "boundary_status": "synthetic_voronoi_not_historical",
+      "anchor": [
+        106.5,
+        34.4
+      ],
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              104.05083056478405,
+              34.241445182724256
+            ],
+            [
+              104.27805907172996,
+              35.3207805907173
+            ],
+            [
+              105.56904761904762,
+              35.569047619047616
+            ],
+            [
+              107.32777777777778,
+              35.019444444444446
+            ],
+            [
+              106.83272727272727,
+              33.78181818181818
+            ],
+            [
+              105.12567567567568,
+              33.12525987525987
+            ],
+            [
+              104.05083056478405,
+              34.241445182724256
+            ]
+          ]
+        ]
+      },
+      "neighbors": [
+        "r004",
+        "r026",
+        "r041",
+        "r044",
+        "r045"
+      ]
+    },
+    {
+      "id": "r002",
+      "name": "栎阳",
+      "owner": "qin",
+      "military_control": "qin",
+      "administrative_parent": null,
+      "kind": "game_region",
+      "historical_admin_status": "unverified",
+      "boundary_status": "synthetic_voronoi_not_historical",
+      "anchor": [
+        109.2,
+        34.6
+      ],
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              108.36304347826088,
+              34.26304347826087
+            ],
+            [
+              109.39117647058823,
+              35.29117647058823
+            ],
+            [
+              109.81470588235295,
+              34.81470588235293
+            ],
+            [
+              110.41904761904762,
+              33.36428571428573
+            ],
+            [
+              110.44545454545455,
+              33.24545454545455
+            ],
+            [
+              109.48962264150943,
+              32.28962264150944
+            ],
+            [
+              109.04394435351882,
+              32.46554828150573
+            ],
+            [
+              108.94756097560976,
+              32.606910569105686
+            ],
+            [
+              108.36304347826088,
+              34.26304347826087
+            ]
+          ]
+        ]
+      },
+      "neighbors": [
+        "r003",
+        "r004",
+        "r006",
+        "r007",
+        "r008",
+        "r026",
+        "r032",
+        "r039"
+      ]
+    },
+    {
+      "id": "r003",
+      "name": "关中北部",
+      "owner": "qin",
+      "military_control": "qin",
+      "administrative_parent": null,
+      "kind": "game_region",
+      "historical_admin_status": "unverified",
+      "boundary_status": "synthetic_voronoi_not_historical",
+      "anchor": [
+        108.7,
+        35.1
+      ],
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              107.60593220338983,
+              35.08898305084746
+            ],
+            [
+              108.24193548387096,
+              36.29032258064516
+            ],
+            [
+              109.30755813953488,
+              35.68139534883721
+            ],
+            [
+              109.39117647058823,
+              35.29117647058823
+            ],
+            [
+              108.36304347826088,
+              34.26304347826087
+            ],
+            [
+              107.60593220338983,
+              35.08898305084746
+            ]
+          ]
+        ]
+      },
+      "neighbors": [
+        "r002",
+        "r004",
+        "r005",
+        "r006",
+        "r044"
+      ]
+    },
+    {
+      "id": "r004",
+      "name": "渭水上游",
+      "owner": "qin",
+      "military_control": "qin",
+      "administrative_parent": null,
+      "kind": "game_region",
+      "historical_admin_status": "unverified",
+      "boundary_status": "synthetic_voronoi_not_historical",
+      "anchor": [
+        107.5,
+        34.0
+      ],
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              108.36304347826088,
+              34.26304347826087
+            ],
+            [
+              108.94756097560976,
+              32.606910569105686
+            ],
+            [
+              106.83272727272727,
+              33.78181818181818
+            ],
+            [
+              107.32777777777778,
+              35.019444444444446
+            ],
+            [
+              107.60593220338983,
+              35.08898305084746
+            ],
+            [
+              108.36304347826088,
+              34.26304347826087
+            ]
+          ]
+        ]
+      },
+      "neighbors": [
+        "r001",
+        "r002",
+        "r003",
+        "r026",
+        "r044"
+      ]
+    },
+    {
+      "id": "r005",
+      "name": "上郡",
+      "owner": "wei",
+      "military_control": "wei",
+      "administrative_parent": null,
+      "kind": "game_region",
+      "historical_admin_status": "unverified",
+      "boundary_status": "synthetic_voronoi_not_historical",
+      "anchor": [
+        109.5,
+        36.5
+      ],
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              107.91666666666667,
+              37.916666666666664
+            ],
+            [
+              108.055,
+              38.885000000000005
+            ],
+            [
+              109.0,
+              39.2
+            ],
+            [
+              109.98377581120944,
+              39.49513274336284
+            ],
+            [
+              111.12836134453782,
+              36.85378151260504
+            ],
+            [
+              111.11676470588236,
+              36.66823529411764
+            ],
+            [
+              109.30755813953488,
+              35.68139534883721
+            ],
+            [
+              108.24193548387096,
+              36.29032258064516
+            ],
+            [
+              107.91666666666667,
+              37.916666666666664
+            ]
+          ]
+        ]
+      },
+      "neighbors": [
+        "r003",
+        "r006",
+        "r011",
+        "r014",
+        "r044",
+        "r045"
+      ]
+    },
+    {
+      "id": "r006",
+      "name": "河西",
+      "owner": "wei",
+      "military_control": "wei",
+      "administrative_parent": null,
+      "kind": "game_region",
+      "historical_admin_status": "unverified",
+      "boundary_status": "synthetic_voronoi_not_historical",
+      "anchor": [
+        110.1,
+        35.4
+      ],
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              109.39117647058823,
+              35.29117647058823
+            ],
+            [
+              109.30755813953488,
+              35.68139534883721
+            ],
+            [
+              111.11676470588236,
+              36.66823529411764
+            ],
+            [
+              111.15432432432432,
+              36.55972972972974
+            ],
+            [
+              110.83000000000001,
+              35.83000000000004
+            ],
+            [
+              109.81470588235295,
+              34.81470588235293
+            ],
+            [
+              109.39117647058823,
+              35.29117647058823
+            ]
+          ]
+        ]
+      },
+      "neighbors": [
+        "r002",
+        "r003",
+        "r005",
+        "r007",
+        "r008",
+        "r014"
+      ]
+    },
+    {
+      "id": "r007",
+      "name": "少梁",
+      "owner": "wei",
+      "military_control": "wei",
+      "administrative_parent": null,
+      "kind": "game_region",
+      "historical_admin_status": "unverified",
+      "boundary_status": "synthetic_voronoi_not_historical",
+      "anchor": [
+        110.4,
+        35.1
+      ],
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              109.81470588235295,
+              34.81470588235293
+            ],
+            [
+              110.83000000000001,
+              35.83000000000004
+            ],
+            [
+              110.41904761904762,
+              33.36428571428573
+            ],
+            [
+              109.81470588235295,
+              34.81470588235293
+            ]
+          ]
+        ]
+      },
+      "neighbors": [
+        "r002",
+        "r006",
+        "r008"
+      ]
+    },
+    {
+      "id": "r008",
+      "name": "安邑",
+      "owner": "wei",
+      "military_control": "wei",
+      "administrative_parent": null,
+      "kind": "game_region",
+      "historical_admin_status": "unverified",
+      "boundary_status": "synthetic_voronoi_not_historical",
+      "anchor": [
+        111.0,
+        35.0
+      ],
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              111.15432432432432,
+              36.55972972972974
+            ],
+            [
+              111.9,
+              35.58461538461539
+            ],
+            [
+              111.9,
+              35.54999999999998
+            ],
+            [
+              111.57780373831775,
+              34.215186915887855
+            ],
+            [
+              110.96906077348066,
+              33.38508287292818
+            ],
+            [
+              110.44545454545455,
+              33.24545454545455
+            ],
+            [
+              110.41904761904762,
+              33.36428571428573
+            ],
+            [
+              110.83000000000001,
+              35.83000000000004
+            ],
+            [
+              111.15432432432432,
+              36.55972972972974
+            ]
+          ]
+        ]
+      },
+      "neighbors": [
+        "r002",
+        "r006",
+        "r007",
+        "r014",
+        "r023",
+        "r024",
+        "r032",
+        "r033"
+      ]
+    },
+    {
+      "id": "r009",
+      "name": "大梁",
+      "owner": "wei",
+      "military_control": "wei",
+      "administrative_parent": null,
+      "kind": "game_region",
+      "historical_admin_status": "unverified",
+      "boundary_status": "synthetic_voronoi_not_historical",
+      "anchor": [
+        114.3,
+        34.8
+      ],
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              113.98845070422534,
+              35.74228169014085
+            ],
+            [
+              115.0710860793544,
+              34.92429051782111
+            ],
+            [
+              114.80775862068965,
+              34.03556034482759
+            ],
+            [
+              114.29,
+              34.165
+            ],
+            [
+              113.7,
+              35.05
+            ],
+            [
+              113.98845070422534,
+              35.74228169014085
+            ]
+          ]
+        ]
+      },
+      "neighbors": [
+        "r010",
+        "r022",
+        "r027",
+        "r034",
+        "r036"
+      ]
+    },
+    {
+      "id": "r010",
+      "name": "河内",
+      "owner": "wei",
+      "military_control": "wei",
+      "administrative_parent": null,
+      "kind": "game_region",
+      "historical_admin_status": "unverified",
+      "boundary_status": "synthetic_voronoi_not_historical",
+      "anchor": [
+        113.1,
+        35.3
+      ],
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              113.98713375796179,
+              35.748471337579616
+            ],
+            [
+              113.98845070422534,
+              35.74228169014085
+            ],
+            [
+              113.7,
+              35.05
+            ],
+            [
+              113.31,
+              34.79
+            ],
+            [
+              112.47142857142856,
+              35.628571428571426
+            ],
+            [
+              113.6578125,
+              36.10312499999999
+            ],
+            [
+              113.98713375796179,
+              35.748471337579616
+            ]
+          ]
+        ]
+      },
+      "neighbors": [
+        "r009",
+        "r012",
+        "r014",
+        "r022",
+        "r023",
+        "r036"
+      ]
+    },
+    {
+      "id": "r011",
+      "name": "晋阳",
+      "owner": "zhao",
+      "military_control": "zhao",
+      "administrative_parent": null,
+      "kind": "game_region",
+      "historical_admin_status": "unverified",
+      "boundary_status": "synthetic_voronoi_not_historical",
+      "anchor": [
+        112.5,
+        37.8
+      ],
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              109.98377581120944,
+              39.49513274336284
+            ],
+            [
+              111.23076923076921,
+              39.86923076923077
+            ],
+            [
+              113.6,
+              37.50000000000001
+            ],
+            [
+              113.62857142857143,
+              37.41428571428571
+            ],
+            [
+              113.4804347826087,
+              37.167391304347824
+            ],
+            [
+              111.12836134453782,
+              36.85378151260504
+            ],
+            [
+              109.98377581120944,
+              39.49513274336284
+            ]
+          ]
+        ]
+      },
+      "neighbors": [
+        "r005",
+        "r012",
+        "r013",
+        "r014",
+        "r037"
+      ]
+    },
+    {
+      "id": "r012",
+      "name": "邯郸",
+      "owner": "zhao",
+      "military_control": "zhao",
+      "administrative_parent": null,
+      "kind": "game_region",
+      "historical_admin_status": "unverified",
+      "boundary_status": "synthetic_voronoi_not_historical",
+      "anchor": [
+        114.5,
+        36.6
+      ],
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              113.6578125,
+              36.10312499999999
+            ],
+            [
+              113.4804347826087,
+              37.167391304347824
+            ],
+            [
+              113.62857142857143,
+              37.41428571428571
+            ],
+            [
+              115.48134328358209,
+              37.62014925373135
+            ],
+            [
+              115.61796610169492,
+              36.618248587570626
+            ],
+            [
+              113.98713375796179,
+              35.748471337579616
+            ],
+            [
+              113.6578125,
+              36.10312499999999
+            ]
+          ]
+        ]
+      },
+      "neighbors": [
+        "r010",
+        "r011",
+        "r014",
+        "r020",
+        "r036",
+        "r037"
+      ]
+    },
+    {
+      "id": "r013",
+      "name": "赵北部",
+      "owner": "zhao",
+      "military_control": "zhao",
+      "administrative_parent": null,
+      "kind": "game_region",
+      "historical_admin_status": "unverified",
+      "boundary_status": "synthetic_voronoi_not_historical",
+      "anchor": [
+        113.3,
+        38.6
+      ],
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              114.08684210526316,
+              39.93421052631579
+            ],
+            [
+              113.6,
+              37.50000000000001
+            ],
+            [
+              111.23076923076921,
+              39.86923076923077
+            ],
+            [
+              113.0,
+              40.4
+            ],
+            [
+              113.89587852494577,
+              40.53438177874187
+            ],
+            [
+              114.08684210526316,
+              39.93421052631579
+            ]
+          ]
+        ]
+      },
+      "neighbors": [
+        "r011",
+        "r017",
+        "r037"
+      ]
+    },
+    {
+      "id": "r014",
+      "name": "赵西部",
+      "owner": "zhao",
+      "military_control": "zhao",
+      "administrative_parent": null,
+      "kind": "game_region",
+      "historical_admin_status": "unverified",
+      "boundary_status": "synthetic_voronoi_not_historical",
+      "anchor": [
+        112.7,
+        36.3
+      ],
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              111.12836134453782,
+              36.85378151260504
+            ],
+            [
+              113.4804347826087,
+              37.167391304347824
+            ],
+            [
+              113.6578125,
+              36.10312499999999
+            ],
+            [
+              112.47142857142856,
+              35.628571428571426
+            ],
+            [
+              111.9,
+              35.58461538461539
+            ],
+            [
+              111.15432432432432,
+              36.55972972972974
+            ],
+            [
+              111.11676470588236,
+              36.66823529411764
+            ],
+            [
+              111.12836134453782,
+              36.85378151260504
+            ]
+          ]
+        ]
+      },
+      "neighbors": [
+        "r005",
+        "r006",
+        "r008",
+        "r010",
+        "r011",
+        "r012",
+        "r023"
+      ]
+    },
+    {
+      "id": "r015",
+      "name": "蓟",
+      "owner": "yan",
+      "military_control": "yan",
+      "administrative_parent": null,
+      "kind": "game_region",
+      "historical_admin_status": "unverified",
+      "boundary_status": "synthetic_voronoi_not_historical",
+      "anchor": [
+        116.3,
+        39.9
+      ],
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              117.14757709251101,
+              38.4863436123348
+            ],
+            [
+              116.77272727272728,
+              38.43636363636364
+            ],
+            [
+              115.06741573033707,
+              40.71011235955056
+            ],
+            [
+              116.98019801980197,
+              40.997029702970295
+            ],
+            [
+              117.14757709251101,
+              38.4863436123348
+            ]
+          ]
+        ]
+      },
+      "neighbors": [
+        "r016",
+        "r017",
+        "r020"
+      ]
+    },
+    {
+      "id": "r016",
+      "name": "燕东部",
+      "owner": "yan",
+      "military_control": "yan",
+      "administrative_parent": null,
+      "kind": "game_region",
+      "historical_admin_status": "unverified",
+      "boundary_status": "synthetic_voronoi_not_historical",
+      "anchor": [
+        117.8,
+        40.0
+      ],
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              120.10961538461538,
+              39.0
+            ],
+            [
+              119.2,
+              39.0
+            ],
+            [
+              118.37653061224489,
+              38.45102040816326
+            ],
+            [
+              117.59240631163708,
+              38.32850098619329
+            ],
+            [
+              117.14757709251101,
+              38.4863436123348
+            ],
+            [
+              116.98019801980197,
+              40.997029702970295
+            ],
+            [
+              117.0,
+              41.0
+            ],
+            [
+              120.0,
+              40.5
+            ],
+            [
+              120.90737704918033,
+              39.592622950819674
+            ],
+            [
+              120.10961538461538,
+              39.0
+            ]
+          ]
+        ]
+      },
+      "neighbors": [
+        "r015",
+        "r018",
+        "r019",
+        "r020"
+      ]
+    },
+    {
+      "id": "r017",
+      "name": "燕南部",
+      "owner": "yan",
+      "military_control": "yan",
+      "administrative_parent": null,
+      "kind": "game_region",
+      "historical_admin_status": "unverified",
+      "boundary_status": "synthetic_voronoi_not_historical",
+      "anchor": [
+        115.5,
+        39.3
+      ],
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              113.89587852494577,
+              40.53438177874187
+            ],
+            [
+              115.06741573033707,
+              40.71011235955056
+            ],
+            [
+              116.77272727272728,
+              38.43636363636364
+            ],
+            [
+              115.63636363636364,
+              37.86818181818181
+            ],
+            [
+              114.08684210526316,
+              39.93421052631579
+            ],
+            [
+              113.89587852494577,
+              40.53438177874187
+            ]
+          ]
+        ]
+      },
+      "neighbors": [
+        "r013",
+        "r015",
+        "r020",
+        "r037"
+      ]
+    },
+    {
+      "id": "r018",
+      "name": "临淄",
+      "owner": "qi",
+      "military_control": "qi",
+      "administrative_parent": null,
+      "kind": "game_region",
+      "historical_admin_status": "unverified",
+      "boundary_status": "synthetic_voronoi_not_historical",
+      "anchor": [
+        118.3,
+        36.8
+      ],
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              117.59240631163708,
+              38.32850098619329
+            ],
+            [
+              118.37653061224489,
+              38.45102040816326
+            ],
+            [
+              117.7,
+              38.0
+            ],
+            [
+              119.5,
+              37.8
+            ],
+            [
+              119.51396648044692,
+              37.79776536312849
+            ],
+            [
+              119.37222222222222,
+              36.80555555555556
+            ],
+            [
+              117.97722222222222,
+              35.829055555555556
+            ],
+            [
+              117.47099415204679,
+              36.38590643274854
+            ],
+            [
+              117.59240631163708,
+              38.32850098619329
+            ]
+          ]
+        ]
+      },
+      "neighbors": [
+        "r016",
+        "r019",
+        "r020",
+        "r021",
+        "r035"
+      ]
+    },
+    {
+      "id": "r019",
+      "name": "即墨",
+      "owner": "qi",
+      "military_control": "qi",
+      "administrative_parent": null,
+      "kind": "game_region",
+      "historical_admin_status": "unverified",
+      "boundary_status": "synthetic_voronoi_not_historical",
+      "anchor": [
+        120.4,
+        36.5
+      ],
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [
+                119.37222222222222,
+                36.80555555555556
+              ],
+              [
+                119.51396648044692,
+                37.79776536312849
+              ],
+              [
+                122.0,
+                37.4
+              ],
+              [
+                122.2,
+                36.8
+              ],
+              [
+                120.09322033898306,
+                35.36355932203389
+              ],
+              [
+                119.37222222222222,
+                36.80555555555556
+              ]
+            ]
+          ],
+          [
+            [
+              [
+                120.90737704918033,
+                39.592622950819674
+              ],
+              [
+                121.5,
+                39.0
+              ],
+              [
+                120.10961538461538,
+                39.0
+              ],
+              [
+                120.90737704918033,
+                39.592622950819674
+              ]
+            ]
+          ]
+        ]
+      },
+      "neighbors": [
+        "r016",
+        "r018",
+        "r021"
+      ]
+    },
+    {
+      "id": "r020",
+      "name": "齐西部",
+      "owner": "qi",
+      "military_control": "qi",
+      "administrative_parent": null,
+      "kind": "game_region",
+      "historical_admin_status": "unverified",
+      "boundary_status": "synthetic_voronoi_not_historical",
+      "anchor": [
+        116.7,
+        36.9
+      ],
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              115.48134328358209,
+              37.62014925373135
+            ],
+            [
+              115.63636363636364,
+              37.86818181818181
+            ],
+            [
+              116.77272727272728,
+              38.43636363636364
+            ],
+            [
+              117.14757709251101,
+              38.4863436123348
+            ],
+            [
+              117.59240631163708,
+              38.32850098619329
+            ],
+            [
+              117.47099415204679,
+              36.38590643274854
+            ],
+            [
+              116.00096423017108,
+              36.06928460342146
+            ],
+            [
+              115.61796610169492,
+              36.618248587570626
+            ],
+            [
+              115.48134328358209,
+              37.62014925373135
+            ]
+          ]
+        ]
+      },
+      "neighbors": [
+        "r012",
+        "r015",
+        "r016",
+        "r017",
+        "r018",
+        "r035",
+        "r036",
+        "r037"
+      ]
+    },
+    {
+      "id": "r021",
+      "name": "齐南部",
+      "owner": "qi",
+      "military_control": "qi",
+      "administrative_parent": null,
+      "kind": "game_region",
+      "historical_admin_status": "unverified",
+      "boundary_status": "synthetic_voronoi_not_historical",
+      "anchor": [
+        119.0,
+        35.8
+      ],
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              118.15593625498008,
+              34.024043824701195
+            ],
+            [
+              117.97722222222222,
+              35.829055555555556
+            ],
+            [
+              119.37222222222222,
+              36.80555555555556
+            ],
+            [
+              120.09322033898306,
+              35.36355932203389
+            ],
+            [
+              120.0,
+              35.3
+            ],
+            [
+              119.5,
+              34.0
+            ],
+            [
+              119.58,
+              33.9
+            ],
+            [
+              118.33636363636363,
+              33.9
+            ],
+            [
+              118.15593625498008,
+              34.024043824701195
+            ]
+          ]
+        ]
+      },
+      "neighbors": [
+        "r018",
+        "r019",
+        "r028",
+        "r035",
+        "r043"
+      ]
+    },
+    {
+      "id": "r022",
+      "name": "新郑",
+      "owner": "han",
+      "military_control": "han",
+      "administrative_parent": null,
+      "kind": "game_region",
+      "historical_admin_status": "unverified",
+      "boundary_status": "synthetic_voronoi_not_historical",
+      "anchor": [
+        113.7,
+        34.4
+      ],
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              113.31,
+              34.79
+            ],
+            [
+              113.7,
+              35.05
+            ],
+            [
+              114.29,
+              34.165
+            ],
+            [
+              113.25540540540541,
+              33.777027027027025
+            ],
+            [
+              113.03243243243243,
+              34.31216216216216
+            ],
+            [
+              113.05,
+              34.400000000000006
+            ],
+            [
+              113.31,
+              34.79
+            ]
+          ]
+        ]
+      },
+      "neighbors": [
+        "r009",
+        "r010",
+        "r023",
+        "r024",
+        "r027",
+        "r033"
+      ]
+    },
+    {
+      "id": "r023",
+      "name": "韩北部",
+      "owner": "han",
+      "military_control": "han",
+      "administrative_parent": null,
+      "kind": "game_region",
+      "historical_admin_status": "unverified",
+      "boundary_status": "synthetic_voronoi_not_historical",
+      "anchor": [
+        112.8,
+        35.0
+      ],
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              111.9,
+              35.58461538461539
+            ],
+            [
+              112.47142857142856,
+              35.628571428571426
+            ],
+            [
+              113.31,
+              34.79
+            ],
+            [
+              113.05,
+              34.400000000000006
+            ],
+            [
+              111.9,
+              35.54999999999998
+            ],
+            [
+              111.9,
+              35.58461538461539
+            ]
+          ]
+        ]
+      },
+      "neighbors": [
+        "r008",
+        "r010",
+        "r014",
+        "r022",
+        "r033"
+      ]
+    },
+    {
+      "id": "r024",
+      "name": "韩南部",
+      "owner": "han",
+      "military_control": "han",
+      "administrative_parent": null,
+      "kind": "game_region",
+      "historical_admin_status": "unverified",
+      "boundary_status": "synthetic_voronoi_not_historical",
+      "anchor": [
+        112.5,
+        33.9
+      ],
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              111.57780373831775,
+              34.215186915887855
+            ],
+            [
+              113.03243243243243,
+              34.31216216216216
+            ],
+            [
+              113.25540540540541,
+              33.777027027027025
+            ],
+            [
+              113.02549019607844,
+              32.627450980392155
+            ],
+            [
+              110.96906077348066,
+              33.38508287292818
+            ],
+            [
+              111.57780373831775,
+              34.215186915887855
+            ]
+          ]
+        ]
+      },
+      "neighbors": [
+        "r008",
+        "r022",
+        "r027",
+        "r032",
+        "r033"
+      ]
+    },
+    {
+      "id": "r025",
+      "name": "郢",
+      "owner": "chu",
+      "military_control": "chu",
+      "administrative_parent": null,
+      "kind": "game_region",
+      "historical_admin_status": "unverified",
+      "boundary_status": "synthetic_voronoi_not_historical",
+      "anchor": [
+        112.2,
+        30.4
+      ],
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              110.14647887323945,
+              30.736619718309854
+            ],
+            [
+              113.74615384615385,
+              31.636538461538464
+            ],
+            [
+              114.32914979757085,
+              31.308603238866397
+            ],
+            [
+              112.75413223140495,
+              28.721074380165287
+            ],
+            [
+              110.36931818181819,
+              30.22727272727273
+            ],
+            [
+              110.14647887323945,
+              30.736619718309854
+            ]
+          ]
+        ]
+      },
+      "neighbors": [
+        "r027",
+        "r029",
+        "r030",
+        "r031",
+        "r032"
+      ]
+    },
+    {
+      "id": "r026",
+      "name": "汉中",
+      "owner": "chu",
+      "military_control": "chu",
+      "administrative_parent": null,
+      "kind": "game_region",
+      "historical_admin_status": "unverified",
+      "boundary_status": "synthetic_voronoi_not_historical",
+      "anchor": [
+        107.0,
+        33.1
+      ],
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              105.69424552429668,
+              31.72570332480818
+            ],
+            [
+              105.12567567567568,
+              33.12525987525987
+            ],
+            [
+              106.83272727272727,
+              33.78181818181818
+            ],
+            [
+              108.94756097560976,
+              32.606910569105686
+            ],
+            [
+              109.04394435351882,
+              32.46554828150573
+            ],
+            [
+              105.87910179640718,
+              31.502335329341317
+            ],
+            [
+              105.69424552429668,
+              31.72570332480818
+            ]
+          ]
+        ]
+      },
+      "neighbors": [
+        "r001",
+        "r002",
+        "r004",
+        "r039",
+        "r040",
+        "r041"
+      ]
+    },
+    {
+      "id": "r027",
+      "name": "陈",
+      "owner": "chu",
+      "military_control": "chu",
+      "administrative_parent": null,
+      "kind": "game_region",
+      "historical_admin_status": "unverified",
+      "boundary_status": "synthetic_voronoi_not_historical",
+      "anchor": [
+        114.0,
+        33.6
+      ],
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              113.25540540540541,
+              33.777027027027025
+            ],
+            [
+              114.29,
+              34.165
+            ],
+            [
+              114.80775862068965,
+              34.03556034482759
+            ],
+            [
+              115.34119537275065,
+              32.9353470437018
+            ],
+            [
+              114.7776252019386,
+              31.35735056542811
+            ],
+            [
+              114.32914979757085,
+              31.308603238866397
+            ],
+            [
+              113.74615384615385,
+              31.636538461538464
+            ],
+            [
+              113.02549019607844,
+              32.627450980392155
+            ],
+            [
+              113.25540540540541,
+              33.777027027027025
+            ]
+          ]
+        ]
+      },
+      "neighbors": [
+        "r009",
+        "r022",
+        "r024",
+        "r025",
+        "r028",
+        "r031",
+        "r032",
+        "r034"
+      ]
+    },
+    {
+      "id": "r028",
+      "name": "寿春",
+      "owner": "chu",
+      "military_control": "chu",
+      "administrative_parent": null,
+      "kind": "game_region",
+      "historical_admin_status": "unverified",
+      "boundary_status": "synthetic_voronoi_not_historical",
+      "anchor": [
+        116.8,
+        32.6
+      ],
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              117.14059618441972,
+              34.084964228934815
+            ],
+            [
+              118.15593625498008,
+              34.024043824701195
+            ],
+            [
+              118.33636363636363,
+              33.9
+            ],
+            [
+              117.21774193548387,
+              29.798387096774196
+            ],
+            [
+              114.7776252019386,
+              31.35735056542811
+            ],
+            [
+              115.34119537275065,
+              32.9353470437018
+            ],
+            [
+              117.14059618441972,
+              34.084964228934815
+            ]
+          ]
+        ]
+      },
+      "neighbors": [
+        "r021",
+        "r027",
+        "r031",
+        "r034",
+        "r035",
+        "r043"
+      ]
+    },
+    {
+      "id": "r029",
+      "name": "楚南部",
+      "owner": "chu",
+      "military_control": "chu",
+      "administrative_parent": null,
+      "kind": "game_region",
+      "historical_admin_status": "unverified",
+      "boundary_status": "synthetic_voronoi_not_historical",
+      "anchor": [
+        111.0,
+        28.5
+      ],
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              110.36931818181819,
+              30.22727272727273
+            ],
+            [
+              112.75413223140495,
+              28.721074380165287
+            ],
+            [
+              113.0,
+              27.0
+            ],
+            [
+              110.0,
+              27.0
+            ],
+            [
+              109.57575757575758,
+              27.0530303030303
+            ],
+            [
+              110.36931818181819,
+              30.22727272727273
+            ]
+          ]
+        ]
+      },
+      "neighbors": [
+        "r025",
+        "r030",
+        "r031"
+      ]
+    },
+    {
+      "id": "r030",
+      "name": "黔中",
+      "owner": "chu",
+      "military_control": "chu",
+      "administrative_parent": null,
+      "kind": "game_region",
+      "historical_admin_status": "unverified",
+      "boundary_status": "synthetic_voronoi_not_historical",
+      "anchor": [
+        109.0,
+        29.0
+      ],
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              107.79838709677419,
+              29.50161290322581
+            ],
+            [
+              109.86812080536913,
+              30.996420581655478
+            ],
+            [
+              110.14647887323945,
+              30.736619718309854
+            ],
+            [
+              110.36931818181819,
+              30.22727272727273
+            ],
+            [
+              109.57575757575758,
+              27.0530303030303
+            ],
+            [
+              107.27961165048544,
+              27.34004854368932
+            ],
+            [
+              107.79838709677419,
+              29.50161290322581
+            ]
+          ]
+        ]
+      },
+      "neighbors": [
+        "r025",
+        "r029",
+        "r032",
+        "r038",
+        "r039"
+      ]
+    },
+    {
+      "id": "r031",
+      "name": "楚东南部",
+      "owner": "chu",
+      "military_control": "chu",
+      "administrative_parent": null,
+      "kind": "game_region",
+      "historical_admin_status": "unverified",
+      "boundary_status": "synthetic_voronoi_not_historical",
+      "anchor": [
+        114.5,
+        29.0
+      ],
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              112.75413223140495,
+              28.721074380165287
+            ],
+            [
+              114.32914979757085,
+              31.308603238866397
+            ],
+            [
+              114.7776252019386,
+              31.35735056542811
+            ],
+            [
+              117.21774193548387,
+              29.798387096774196
+            ],
+            [
+              117.32619047619048,
+              29.635714285714283
+            ],
+            [
+              117.71344537815126,
+              27.428361344537816
+            ],
+            [
+              116.0,
+              27.0
+            ],
+            [
+              113.0,
+              27.0
+            ],
+            [
+              112.75413223140495,
+              28.721074380165287
+            ]
+          ]
+        ]
+      },
+      "neighbors": [
+        "r025",
+        "r027",
+        "r028",
+        "r029",
+        "r042",
+        "r043"
+      ]
+    },
+    {
+      "id": "r032",
+      "name": "楚北部",
+      "owner": "chu",
+      "military_control": "chu",
+      "administrative_parent": null,
+      "kind": "game_region",
+      "historical_admin_status": "unverified",
+      "boundary_status": "synthetic_voronoi_not_historical",
+      "anchor": [
+        111.8,
+        32.0
+      ],
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              109.86812080536913,
+              30.996420581655478
+            ],
+            [
+              109.48962264150943,
+              32.28962264150944
+            ],
+            [
+              110.44545454545455,
+              33.24545454545455
+            ],
+            [
+              110.96906077348066,
+              33.38508287292818
+            ],
+            [
+              113.02549019607844,
+              32.627450980392155
+            ],
+            [
+              113.74615384615385,
+              31.636538461538464
+            ],
+            [
+              110.14647887323945,
+              30.736619718309854
+            ],
+            [
+              109.86812080536913,
+              30.996420581655478
+            ]
+          ]
+        ]
+      },
+      "neighbors": [
+        "r002",
+        "r008",
+        "r024",
+        "r025",
+        "r027",
+        "r030",
+        "r039"
+      ]
+    },
+    {
+      "id": "r033",
+      "name": "洛邑",
+      "owner": "zhou",
+      "military_control": "zhou",
+      "administrative_parent": null,
+      "kind": "game_region",
+      "historical_admin_status": "unverified",
+      "boundary_status": "synthetic_voronoi_not_historical",
+      "anchor": [
+        112.45,
+        34.65
+      ],
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              111.9,
+              35.54999999999998
+            ],
+            [
+              113.05,
+              34.400000000000006
+            ],
+            [
+              113.03243243243243,
+              34.31216216216216
+            ],
+            [
+              111.57780373831775,
+              34.215186915887855
+            ],
+            [
+              111.9,
+              35.54999999999998
+            ]
+          ]
+        ]
+      },
+      "neighbors": [
+        "r008",
+        "r022",
+        "r023",
+        "r024"
+      ]
+    },
+    {
+      "id": "r034",
+      "name": "商丘",
+      "owner": "song",
+      "military_control": "song",
+      "administrative_parent": null,
+      "kind": "game_region",
+      "historical_admin_status": "unverified",
+      "boundary_status": "synthetic_voronoi_not_historical",
+      "anchor": [
+        115.65,
+        34.4
+      ],
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              115.0710860793544,
+              34.92429051782111
+            ],
+            [
+              115.96679628898539,
+              35.385925779707854
+            ],
+            [
+              117.14059618441972,
+              34.084964228934815
+            ],
+            [
+              115.34119537275065,
+              32.9353470437018
+            ],
+            [
+              114.80775862068965,
+              34.03556034482759
+            ],
+            [
+              115.0710860793544,
+              34.92429051782111
+            ]
+          ]
+        ]
+      },
+      "neighbors": [
+        "r009",
+        "r027",
+        "r028",
+        "r035",
+        "r036"
+      ]
+    },
+    {
+      "id": "r035",
+      "name": "曲阜",
+      "owner": "lu",
+      "military_control": "lu",
+      "administrative_parent": null,
+      "kind": "game_region",
+      "historical_admin_status": "unverified",
+      "boundary_status": "synthetic_voronoi_not_historical",
+      "anchor": [
+        116.98,
+        35.6
+      ],
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              116.00096423017108,
+              36.06928460342146
+            ],
+            [
+              117.47099415204679,
+              36.38590643274854
+            ],
+            [
+              117.97722222222222,
+              35.829055555555556
+            ],
+            [
+              118.15593625498008,
+              34.024043824701195
+            ],
+            [
+              117.14059618441972,
+              34.084964228934815
+            ],
+            [
+              115.96679628898539,
+              35.385925779707854
+            ],
+            [
+              116.00096423017108,
+              36.06928460342146
+            ]
+          ]
+        ]
+      },
+      "neighbors": [
+        "r018",
+        "r020",
+        "r021",
+        "r028",
+        "r034",
+        "r036"
+      ]
+    },
+    {
+      "id": "r036",
+      "name": "濮阳",
+      "owner": "wey",
+      "military_control": "wey",
+      "administrative_parent": null,
+      "kind": "game_region",
+      "historical_admin_status": "unverified",
+      "boundary_status": "synthetic_voronoi_not_historical",
+      "anchor": [
+        114.98,
+        35.7
+      ],
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              113.98713375796179,
+              35.748471337579616
+            ],
+            [
+              115.61796610169492,
+              36.618248587570626
+            ],
+            [
+              116.00096423017108,
+              36.06928460342146
+            ],
+            [
+              115.96679628898539,
+              35.385925779707854
+            ],
+            [
+              115.0710860793544,
+              34.92429051782111
+            ],
+            [
+              113.98845070422534,
+              35.74228169014085
+            ],
+            [
+              113.98713375796179,
+              35.748471337579616
+            ]
+          ]
+        ]
+      },
+      "neighbors": [
+        "r009",
+        "r010",
+        "r012",
+        "r020",
+        "r034",
+        "r035"
+      ]
+    },
+    {
+      "id": "r037",
+      "name": "灵寿",
+      "owner": "zhongshan",
+      "military_control": "zhongshan",
+      "administrative_parent": null,
+      "kind": "game_region",
+      "historical_admin_status": "unverified",
+      "boundary_status": "synthetic_voronoi_not_historical",
+      "anchor": [
+        114.3,
+        38.4
+      ],
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              113.6,
+              37.50000000000001
+            ],
+            [
+              114.08684210526316,
+              39.93421052631579
+            ],
+            [
+              115.63636363636364,
+              37.86818181818181
+            ],
+            [
+              115.48134328358209,
+              37.62014925373135
+            ],
+            [
+              113.62857142857143,
+              37.41428571428571
+            ],
+            [
+              113.6,
+              37.50000000000001
+            ]
+          ]
+        ]
+      },
+      "neighbors": [
+        "r011",
+        "r012",
+        "r013",
+        "r017",
+        "r020"
+      ]
+    },
+    {
+      "id": "r038",
+      "name": "巴地",
+      "owner": "ba",
+      "military_control": "ba",
+      "administrative_parent": null,
+      "kind": "game_region",
+      "historical_admin_status": "unverified",
+      "boundary_status": "synthetic_voronoi_not_historical",
+      "anchor": [
+        106.5,
+        29.6
+      ],
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              105.88142857142857,
+              31.418571428571436
+            ],
+            [
+              107.79838709677419,
+              29.50161290322581
+            ],
+            [
+              107.27961165048544,
+              27.34004854368932
+            ],
+            [
+              106.0,
+              27.5
+            ],
+            [
+              104.22129032258064,
+              27.796451612903226
+            ],
+            [
+              105.88142857142857,
+              31.418571428571436
+            ]
+          ]
+        ]
+      },
+      "neighbors": [
+        "r030",
+        "r039",
+        "r040"
+      ]
+    },
+    {
+      "id": "r039",
+      "name": "巴东部",
+      "owner": "ba",
+      "military_control": "ba",
+      "administrative_parent": null,
+      "kind": "game_region",
+      "historical_admin_status": "unverified",
+      "boundary_status": "synthetic_voronoi_not_historical",
+      "anchor": [
+        107.7,
+        30.8
+      ],
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              109.04394435351882,
+              32.46554828150573
+            ],
+            [
+              109.48962264150943,
+              32.28962264150944
+            ],
+            [
+              109.86812080536913,
+              30.996420581655478
+            ],
+            [
+              107.79838709677419,
+              29.50161290322581
+            ],
+            [
+              105.88142857142857,
+              31.418571428571436
+            ],
+            [
+              105.87910179640718,
+              31.502335329341317
+            ],
+            [
+              109.04394435351882,
+              32.46554828150573
+            ]
+          ]
+        ]
+      },
+      "neighbors": [
+        "r002",
+        "r026",
+        "r030",
+        "r032",
+        "r038",
+        "r040"
+      ]
+    },
+    {
+      "id": "r040",
+      "name": "成都",
+      "owner": "shu",
+      "military_control": "shu",
+      "administrative_parent": null,
+      "kind": "game_region",
+      "historical_admin_status": "unverified",
+      "boundary_status": "synthetic_voronoi_not_historical",
+      "anchor": [
+        104.1,
+        30.7
+      ],
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              105.69424552429668,
+              31.72570332480818
+            ],
+            [
+              105.87910179640718,
+              31.502335329341317
+            ],
+            [
+              105.88142857142857,
+              31.418571428571436
+            ],
+            [
+              104.22129032258064,
+              27.796451612903226
+            ],
+            [
+              103.0,
+              28.0
+            ],
+            [
+              102.70884955752213,
+              30.911504424778766
+            ],
+            [
+              105.69424552429668,
+              31.72570332480818
+            ]
+          ]
+        ]
+      },
+      "neighbors": [
+        "r026",
+        "r038",
+        "r039",
+        "r041"
+      ]
+    },
+    {
+      "id": "r041",
+      "name": "蜀北部",
+      "owner": "shu",
+      "military_control": "shu",
+      "administrative_parent": null,
+      "kind": "game_region",
+      "historical_admin_status": "unverified",
+      "boundary_status": "synthetic_voronoi_not_historical",
+      "anchor": [
+        103.8,
+        31.8
+      ],
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              105.12567567567568,
+              33.12525987525987
+            ],
+            [
+              105.69424552429668,
+              31.72570332480818
+            ],
+            [
+              102.70884955752213,
+              30.911504424778766
+            ],
+            [
+              102.7,
+              31.0
+            ],
+            [
+              104.0,
+              34.0
+            ],
+            [
+              104.05083056478405,
+              34.241445182724256
+            ],
+            [
+              105.12567567567568,
+              33.12525987525987
+            ]
+          ]
+        ]
+      },
+      "neighbors": [
+        "r001",
+        "r026",
+        "r040"
+      ]
+    },
+    {
+      "id": "r042",
+      "name": "会稽",
+      "owner": "yue",
+      "military_control": "yue",
+      "administrative_parent": null,
+      "kind": "game_region",
+      "historical_admin_status": "unverified",
+      "boundary_status": "synthetic_voronoi_not_historical",
+      "anchor": [
+        120.2,
+        30.0
+      ],
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              117.32619047619048,
+              29.635714285714283
+            ],
+            [
+              121.15405405405406,
+              31.93243243243243
+            ],
+            [
+              121.5,
+              31.5
+            ],
+            [
+              121.8,
+              30.0
+            ],
+            [
+              120.0,
+              28.0
+            ],
+            [
+              117.71344537815126,
+              27.428361344537816
+            ],
+            [
+              117.32619047619048,
+              29.635714285714283
+            ]
+          ]
+        ]
+      },
+      "neighbors": [
+        "r031",
+        "r043"
+      ]
+    },
+    {
+      "id": "r043",
+      "name": "越北部",
+      "owner": "yue",
+      "military_control": "yue",
+      "administrative_parent": null,
+      "kind": "game_region",
+      "historical_admin_status": "unverified",
+      "boundary_status": "synthetic_voronoi_not_historical",
+      "anchor": [
+        119.0,
+        32.0
+      ],
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              117.21774193548387,
+              29.798387096774196
+            ],
+            [
+              118.33636363636363,
+              33.9
+            ],
+            [
+              119.58,
+              33.9
+            ],
+            [
+              121.15405405405406,
+              31.93243243243243
+            ],
+            [
+              117.32619047619048,
+              29.635714285714283
+            ],
+            [
+              117.21774193548387,
+              29.798387096774196
+            ]
+          ]
+        ]
+      },
+      "neighbors": [
+        "r021",
+        "r028",
+        "r031",
+        "r042"
+      ]
+    },
+    {
+      "id": "r044",
+      "name": "义渠地区",
+      "owner": "yiqu",
+      "military_control": "yiqu",
+      "administrative_parent": null,
+      "kind": "game_region",
+      "historical_admin_status": "unverified",
+      "boundary_status": "synthetic_voronoi_not_historical",
+      "anchor": [
+        107.0,
+        36.0
+      ],
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              108.24193548387096,
+              36.29032258064516
+            ],
+            [
+              107.60593220338983,
+              35.08898305084746
+            ],
+            [
+              107.32777777777778,
+              35.019444444444446
+            ],
+            [
+              105.56904761904762,
+              35.569047619047616
+            ],
+            [
+              107.91666666666667,
+              37.916666666666664
+            ],
+            [
+              108.24193548387096,
+              36.29032258064516
+            ]
+          ]
+        ]
+      },
+      "neighbors": [
+        "r001",
+        "r003",
+        "r004",
+        "r005",
+        "r045"
+      ]
+    },
+    {
+      "id": "r045",
+      "name": "义渠北部",
+      "owner": "yiqu",
+      "military_control": "yiqu",
+      "administrative_parent": null,
+      "kind": "game_region",
+      "historical_admin_status": "unverified",
+      "boundary_status": "synthetic_voronoi_not_historical",
+      "anchor": [
+        106.0,
+        37.0
+      ],
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              107.91666666666667,
+              37.916666666666664
+            ],
+            [
+              105.56904761904762,
+              35.569047619047616
+            ],
+            [
+              104.27805907172996,
+              35.3207805907173
+            ],
+            [
+              104.8,
+              37.8
+            ],
+            [
+              108.055,
+              38.885000000000005
+            ],
+            [
+              107.91666666666667,
+              37.916666666666664
+            ]
+          ]
+        ]
+      },
+      "neighbors": [
+        "r001",
+        "r005",
+        "r044"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "url": "https://ctext.org/shiji/qin-ben-ji/zhs",
+      "supports": "秦都栎阳、魏上郡及河西历史背景、楚汉中；不支持多边形边界"
+    }
+  ]
+}

@@ -36,8 +36,8 @@ def resume_after_launcher_anr(tree):
     return True
 
 
-def control(text, tap=False):
-    deadline = monotonic() + 55
+def control(text, tap=False, timeout=55, optional=False):
+    deadline = monotonic() + timeout
     visible = []
     launcher_recovered = False
     while monotonic() < deadline:
@@ -60,7 +60,7 @@ def control(text, tap=False):
                         if tap or immersive_intro:
                             adb("shell", "input", "tap", *point)
                         if not immersive_intro:
-                            return
+                            return True
                         break
         except subprocess.CalledProcessError as error:
             if subprocess.run(["adb", "get-state"], capture_output=True, timeout=8).returncode:
@@ -68,6 +68,8 @@ def control(text, tap=False):
         except ElementTree.ParseError:
             pass
         sleep(1)
+    if optional:
+        return False
     print("Last accessibility hierarchy:", visible, flush=True)
     print("Window focus:", [line.strip() for line in adb("shell", "dumpsys", "window").splitlines()
                             if "mCurrentFocus" in line], flush=True)
@@ -81,6 +83,16 @@ def control(text, tap=False):
 def tap(text):
     print("Android control:", text, flush=True)
     control(text, tap=True)
+
+
+def tap_until_visible(text, expected, unchanged=None):
+    tap(text)
+    if control(expected, timeout=8, optional=True):
+        return
+    # Require the original screen to still be present before retrying a missed tap.
+    control(unchanged or text)
+    tap(text)
+    control(expected)
 
 
 def launch():
@@ -104,7 +116,7 @@ if len(apks) == 2:
     assert "Success" in adb("install", str(apks[0]))
     assert f"versionCode={os.getenv('HISTSIM_BASELINE_VERSION_CODE', '21')}" in adb("shell", "dumpsys", "package", PACKAGE)
     launch()
-    tap("开始游戏")
+    tap_until_visible("开始游戏", "大唐 · 开放")
     tap("大唐 · 开放")
     tap("登基")
     adb("shell", "input", "keyevent", "KEYCODE_HOME")
@@ -112,12 +124,12 @@ if len(apks) == 2:
     assert "Success" in adb("install", "-r", str(apks[1]))
 else:
     assert "Success" in adb("install", str(apks[0]))
-assert "versionCode=25" in adb("shell", "dumpsys", "package", PACKAGE)
+assert "versionCode=26" in adb("shell", "dumpsys", "package", PACKAGE)
 launch()
 if len(apks) == 2:
     tap("继续游戏")
 else:
-    tap("开始游戏")
+    tap_until_visible("开始游戏", "大唐 · 开放")
     tap("大唐 · 开放")
     tap("登基")
 control("存档")
@@ -131,8 +143,7 @@ if test_map_input:
         with Path("android-test-failure.png").open("wb") as screenshot:
             subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=screenshot, timeout=10)
         raise
-tap("推进时间")
-control("国家消息中心")
+tap_until_visible("推进时间", "国家消息中心", "626年9月4日")
 tap("批准处置")
 control("待御裁 0 件")
 tap("×")
@@ -166,3 +177,22 @@ print("PASS: Android WebView ran a national event, native exit saved and resumed
 if len(sys.argv) == 4:
     from check_resource_android import hot_update_check
     hot_update_check(Path(sys.argv[3]), adb, tap, control, PACKAGE, ACTIVITY)
+
+late_screenshot = os.getenv("HISTSIM_ANDROID_LATE_SCREENSHOT")
+if late_screenshot:
+    tap("帮助")
+    tap("菜单")
+    tap("确认")
+    tap("确认")
+    tap_until_visible("开始游戏", "大唐 · 开放")
+    tap("大唐 · 开放")
+    tap("选择历史年份")
+    tap("639年 · 贞观十三年")
+    tap("登基")
+    control("贞观十三年")
+    control("639年12月31日")
+    if test_map_input:
+        check_map_gestures(adb, PACKAGE, test_map_input)
+    with Path(late_screenshot).open("wb") as png:
+        subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=png, check=True)
+    print("PASS: opened the independent 639 scenario in the offline Android WebView.")

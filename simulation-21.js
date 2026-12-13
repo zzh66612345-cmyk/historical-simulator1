@@ -4,6 +4,7 @@ const TangSimulation = (() => {
   const H = typeof module !== 'undefined' ? require('./historical-626.js') : TangHistory;
   const A = typeof module !== 'undefined' ? require('./state-22.js') : TangAccounts22;
   const History = typeof module !== 'undefined' ? require('./history-22.js') : TangHistory22;
+  const World = typeof module !== 'undefined' ? require('./world-23.js') : TangWorld23;
   const Works = typeof module !== 'undefined' ? require('./works-22.js') : TangWorks22;
   const DAY = 86400000;
   const LIMIT = 100;
@@ -351,7 +352,8 @@ const TangSimulation = (() => {
     if (!isRecord(input) || !ORDER_TYPES.has(input.type)) return '请选择可依法执行的政务。';
     const value = input.value;
     const region = scope(state, input.region);
-    const foreign = Number.isInteger(input.faction) && state.foreign[input.faction];
+    const candidate = Number.isInteger(input.faction) && state.foreign[input.faction];
+    const foreign = candidate && candidate.active !== false ? candidate : null;
     const person = Number.isInteger(input.person) && state.people[input.person];
     const cost = {
       relief: 3000, training: 4500, registry: 1200, treaty: 800,
@@ -685,6 +687,7 @@ const TangSimulation = (() => {
     const sim = state.sim21;
     for (let i = 0; i < state.foreign.length; i++) {
       const nation = state.foreign[i], realm = nation.realm21;
+      if (nation.active === false) continue;
       const volatility = random(sim) - 0.5;
       const tax = Math.max(0, Math.round(nation.population * (0.0005 + realm.stability / 400000)));
       realm.trade = Math.round(tax * (0.23 + realm.council / 300));
@@ -717,7 +720,7 @@ const TangSimulation = (() => {
       const index = Math.floor(random(sim) * Math.max(1, group.length - 1));
       const a = group[index], b = group[index + 1];
       const left = state.foreign[a], right = state.foreign[b];
-      if (!left || !right || sim.wars.some(war => (war.a === a && war.b === b) || (war.b === a && war.a === b))) continue;
+      if (!left || !right || left.active === false || right.active === false || sim.wars.some(war => (war.a === a && war.b === b) || (war.b === a && war.a === b))) continue;
       const balance = (left.realm21.stability + right.realm21.stability) / 2;
       const affinity = bounded(finite(left.realm21.relations[b], 3) + (balance - 53) / 12
         - Math.abs(left.power - right.power) / 24, -100, 100);
@@ -733,6 +736,7 @@ const TangSimulation = (() => {
     }
     sim.wars = sim.wars.filter(war => {
       const left = state.foreign[war.a], right = state.foreign[war.b];
+      if (left.active === false || right.active === false) return false;
       war.months = natural(war.months) + 1;
       const leftCost = Math.max(1, Math.round(right.army * 0.018));
       const rightCost = Math.max(1, Math.round(left.army * 0.018));
@@ -745,6 +749,7 @@ const TangSimulation = (() => {
     for (const nation of state.foreign) nation.cash = nation.realm21.treasury;
     for (const index of state.wars) {
       const nation = state.foreign[index];
+      if (nation.active === false) continue;
       const border = state.regions[index === 3 ? 3 : index === 2 ? 6 : 0];
       const at = state.regions.indexOf(border);
       const defend = state.armies.filter(army => army.at === at && army.to === null)
@@ -752,11 +757,11 @@ const TangSimulation = (() => {
       if (random(sim) < 0.23 * pressure.upkeep) {
         const lost = nation.army * 0.47 > defend;
         if (lost) {
-          border.occupier = nation.name;
+          if (World.recordBattleControl(state, at, index)) border.occupier = nation.name;
           border.morale = bounded(border.morale - 5, 0, 100);
         } else {
           nation.army = Math.round(nation.army * 0.96);
-          border.occupier = null;
+          if (border.occupier === nation.name && World.recordBattleControl(state, at, null)) border.occupier = null;
         }
         message(state, '军事', border.name + (lost ? '边境告急' : '边军击退来敌'),
           nation.name + '军情已呈报。', {region: at, urgent: lost});
@@ -824,13 +829,6 @@ const TangSimulation = (() => {
     } else if (event.decision === 'circuits') {
       issueStatute(state, {kind: '州县巡察', enabled: approve}, '十道巡察议裁决。');
       if (approve) for (const region of state.regions) region.order = bounded(region.order + 3, 0, 100);
-    } else if (event.decision === 'shuofang') {
-      const faction = state.foreign[7];
-      faction.relation = bounded(faction.relation + (approve ? 30 : -18), -100, 100);
-      if (approve) {
-        faction.power = Math.max(0, faction.power - 18);
-        faction.realm21.policy = '本局议和归附';
-      }
     } else if (['steppe', 'tuyuhun', 'gao', 'xueyantuo'].includes(event.decision)) {
       const reference = History.records.find(entry => entry.id === event.decision);
       const faction = state.foreign[reference.faction];
@@ -850,7 +848,16 @@ const TangSimulation = (() => {
       sim.royal -= sim.levyArrears;
       sim.levyArrears = 0;
     }
-    if (History.records.some(entry => entry.id === event.decision)) History.action(state, event.decision, approve);
+    if (History.records.some(entry => entry.id === event.decision)
+        && !History.action(state, event.decision, approve)) return false;
+    if (event.decision === 'shuofang') {
+      const faction = state.foreign[7];
+      faction.relation = bounded(faction.relation + (approve ? 30 : -18), -100, 100);
+      if (approve) {
+        faction.power = Math.max(0, faction.power - 18);
+        faction.realm21.policy = '本局议和归附';
+      }
+    }
     event.done = true;
     A.end(state, accounting, event.title);
     archive(state, '裁决', event.title, approve ? '批准议案。' : '交有司另议或改用备御方案。');

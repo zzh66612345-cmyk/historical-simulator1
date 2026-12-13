@@ -41,8 +41,8 @@ def test_syntax():
         subprocess.run(["node", "--check", str(ROOT / path)], check=True)
     version = json.loads((ROOT / "version.json").read_text())
     manifest = json.loads((ROOT / "manifest.webmanifest").read_text())
-    assert version["name"] == manifest["name"] == "历史模拟器(V2.2.1)"
-    assert version["versionCode"] == 25
+    assert version["name"] == manifest["name"] == "历史模拟器(V2.3)"
+    assert version["versionCode"] == 26
     assert manifest["orientation"] == "landscape"
 
 
@@ -68,7 +68,7 @@ def confirm_change(page, message):
 
 
 def read_slot(page):
-    return page.evaluate("JSON.parse(localStorage.getItem('historySimV1'))")
+    return page.evaluate("JSON.parse(localStorage.getItem('historySimV1.tang-626'))")
 
 
 def assert_mobile_menu(page):
@@ -80,13 +80,13 @@ def assert_mobile_menu(page):
 
 def test_game(browser, url):
     context = browser.new_context(viewport={"width": 784, "height": 360}, service_workers="block")
-    context.route("https://**/*", lambda route: route.fulfill(json={"version": "2.2.1"}))
+    context.route("https://**/*", lambda route: route.fulfill(json={"version": "2.3"}))
     page = context.new_page()
     page.set_default_timeout(6000)
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(url + "/index.html")
-    expect(page).to_have_title("历史模拟器(V2.2.1)")
+    expect(page).to_have_title("历史模拟器(V2.3)")
     assert_mobile_menu(page)
 
     settings(page, "常规设置")
@@ -113,7 +113,7 @@ def test_game(browser, url):
     expect(page.get_by_role("status").filter(has_text="音频当前")).to_be_visible()
     page.get_by_role("tab", name="游戏更新").click()
     button(page, "检测更新").click()
-    expect(page.locator("#update-status")).to_have_text("当前已是最新版本 2.2.1")
+    expect(page.locator("#update-status")).to_have_text("当前已是最新版本 2.3")
     button(page, "返回").click()
 
     button(page, "开始游戏").click()
@@ -145,7 +145,7 @@ def test_game(browser, url):
     page.evaluate("S.sim21.seed = 17")
     page.get_by_role("button", name="推进时间", exact=False).click()
     assert read_slot(page)["date"] == "0626-10-08"
-    assert page.evaluate("JSON.parse(localStorage.getItem('historySimRecovery21')).date") == "0626-09-08"
+    assert page.evaluate("JSON.parse(localStorage.getItem('historySimRecovery21.tang-626')).date") == "0626-09-08"
     assert page.locator("#world .district211").count() == 12
 
     for feature in ("消息", "事件", "官员", "上朝", "财政", "军事", "外交", "诏书", "后宫", "宗室", "科技", "工程", "档案",
@@ -236,7 +236,7 @@ def test_game(browser, url):
         button(page, "导入存档").click()
     chooser.value.set_files({"name": "legacy.json", "mimeType": "application/json",
                              "buffer": json.dumps(legacy).encode()})
-    confirm_change(page, "导入此存档并替换当前游戏？")
+    confirm_change(page, "导入此存档并替换对应剧本的存档？")
     expect(page.locator("#date")).to_have_attribute("data-iso", "0627-02-04")
     button(page, "财政").click()
     expect(page.locator("#panel h2")).to_contain_text("历年账簿")
@@ -334,7 +334,7 @@ def test_native_interface(browser, url):
     button(dialog, "保存并下载").click()
     requested = page.evaluate("calls.at(-1)")
     assert requested[0] == "resource-download" and requested[1]["resume"]
-    assert json.loads(requested[1]["storage"]["historySimV1"])["cash"] == cash
+    assert json.loads(requested[1]["storage"]["historySimV1.tang-626"])["cash"] == cash
     update({"stage": "progress", "kind": "resource", "bytes": 1745, "done": 1024, "speed": 512})
     expect(dialog).to_contain_text("下载进度 58.7% · 已下载 1.00 KB / 1.70 KB")
     expect(dialog).to_contain_text("512 B/秒")
@@ -356,7 +356,7 @@ def test_native_interface(browser, url):
 
 def test_offline(browser, url):
     context = browser.new_context()
-    context.route("https://**/*", lambda route: route.fulfill(json={"version": "2.2.1"}))
+    context.route("https://**/*", lambda route: route.fulfill(json={"version": "2.3"}))
     page = context.new_page()
     page.goto(url + "/index.html")
     page.evaluate("navigator.serviceWorker.ready")

@@ -1,0 +1,297 @@
+#warring-screen {
+  min-height: 100dvh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding: max(env(safe-area-inset-top), var(--native-safe-top, 0px))
+    max(env(safe-area-inset-right), var(--native-safe-right, 0px))
+    max(env(safe-area-inset-bottom), var(--native-safe-bottom, 0px))
+    max(env(safe-area-inset-left), var(--native-safe-left, 0px));
+  background: #241c16;
+}
+.warring-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .4rem .8rem;
+  padding: .4rem .55rem;
+  border-bottom: 1px solid #9c7544;
+  font-size: 13px;
+}
+.warring-toolbar strong { color: #f4d69b; }
+.warring-toolbar button, .warring-tools button, #warring-detail button { min-height: 36px; padding: 4px 10px; }
+#warring-status { color: #e4ce9c; }
+.warring-map-frame {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  isolation: isolate;
+  overflow: hidden;
+  background: #e4edf0;
+}
+#warring-surface { touch-action: none; user-select: none; -webkit-tap-highlight-color: transparent; cursor: grab; }
+#warring-surface:active { cursor: grabbing; }
+.warring-land path { -webkit-tap-highlight-color: transparent; }
+.warring-lines, .warring-selection { pointer-events: none; }
+.warring-lines path, .warring-selection { fill: none; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.warring-lines [data-boundary="administrative"] { stroke: #655e53; stroke-width: .55; }
+.warring-lines [data-boundary="occupation"] { stroke: #682f22; stroke-dasharray: 4 2; stroke-width: 1; }
+.warring-lines [data-boundary="exterior"], .warring-lines [data-boundary="political"] { stroke: #655e53; stroke-width: 1.35; }
+.warring-lines [data-estimated-border], .warring-lines [data-reconstructed-boundary] { stroke: #e3ba6d; stroke-width: 1.8; stroke-dasharray: 3 3; }
+.warring-national-lines, .warring-national-labels { display: none; pointer-events: none; }
+.warring-show-national .warring-national-lines,
+.warring-show-national[data-zoom="region"] .warring-national-labels { display: initial; }
+.warring-administration-layer { display: none; }
+.warring-show-national[data-zoom="city"] .warring-administration-layer { display: initial; }
+.warring-administration-layer path {
+  fill: #f4ce85;
+  stroke: #503623;
+  stroke-width: 1.25;
+  vector-effect: non-scaling-stroke;
+}
+.warring-show-national .warring-lines [data-boundary="administrative"],
+#warring-screen.warring-show-national[data-zoom="region"] .warring-region-name { display: none; }
+.warring-national-lines path {
+  fill: none;
+  stroke: #60412d;
+  stroke-width: .7;
+  stroke-dasharray: 3 3;
+  vector-effect: non-scaling-stroke;
+}
+.warring-national-lines [data-confidence="low"] { stroke-dasharray: 1 3; }
+#warring-world .warring-national-labels text { font: 650 8px system-ui; stroke-width: 1.8; }
+.warring-frontier-layer { display: none; pointer-events: none; }
+.warring-show-frontiers .warring-frontier-layer { display: initial; }
+.warring-frontier-layer path { vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.warring-frontier-corridor { fill: #ffe2a879; stroke: #7a563570; stroke-width: .7; }
+.warring-frontier-trace, .warring-frontier-comparison { fill: none; stroke-width: 1.7; }
+.warring-frontier-trace { stroke: #6f542c; stroke-dasharray: 2.5 2.5; }
+.warring-frontier-comparison { stroke: #76492c; stroke-dasharray: 8 4; }
+.warring-frontier-hit { fill: none; stroke: transparent; stroke-width: 18; pointer-events: stroke; }
+#warring-detail .warring-frontier-list { padding: 0; list-style: none; }
+.warring-frontier-list button { width: 100%; margin: .16rem 0; text-align: left; }
+.warring-selection { stroke: #fff2b8; stroke-width: 3; filter: drop-shadow(0 0 1px #352519); }
+#warring-world text {
+  fill: #28241c;
+  stroke: #f5eee0;
+  paint-order: stroke;
+  stroke-linejoin: round;
+  text-anchor: middle;
+  pointer-events: none;
+}
+#warring-world .warring-country-name { font: 700 21px serif; stroke-width: 3; }
+#warring-world .warring-region-name { font: 650 10px system-ui; stroke-width: 1.8; display: none; }
+#warring-world .warring-city { display: none; }
+#warring-world .warring-city circle { fill: #41301e; stroke: #fff2b8; stroke-width: 1; }
+#warring-world .warring-city circle.warring-city-target { fill: transparent; stroke: none; }
+#warring-world .warring-city text, #warring-world .warring-armies text { stroke-width: 1.5; font-size: 7.5px; }
+#warring-world .warring-capital circle:not(.warring-city-target) { fill: #88412c; }
+#warring-world .warring-army { stroke: #493425; stroke-width: 1.2; }
+.warring-rivers { display: none; pointer-events: none; }
+.warring-terrain { display: none; pointer-events: none; }
+.warring-show-terrain .warring-terrain { display: initial; }
+.warring-terrain path { fill: none; stroke: #564630; stroke-width: .62; opacity: .29; vector-effect: non-scaling-stroke; }
+.warring-terrain [data-elevation="1600"], .warring-terrain [data-elevation="3500"] { stroke-width: .85; opacity: .44; }
+.warring-show-rivers .warring-rivers { display: initial; }
+.warring-rivers path { fill: none; stroke: #31637d; stroke-width: 1.5; opacity: .8; stroke-linecap: round; }
+#warring-world .warring-rivers text { font-size: 9px; fill: #284d66; stroke-width: 1.5; }
+.warring-paleogeography { display: none; pointer-events: none; }
+.warring-show-paleogeography .warring-paleogeography { display: initial; }
+.warring-paleogeography [data-basin] {
+  fill: #7aaabe88;
+  stroke: #244b5d;
+  stroke-width: 1.3;
+  stroke-dasharray: 3 3;
+  vector-effect: non-scaling-stroke;
+}
+.warring-paleogeography [data-remnant] {
+  fill: none;
+  stroke: #793d2a;
+  stroke-width: 2.35;
+  stroke-linecap: square;
+  vector-effect: non-scaling-stroke;
+}
+.warring-paleogeography [data-channel] {
+  fill: none;
+  stroke-width: 1.85;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.warring-paleogeography [data-channel="old-luo"] { stroke: #143e73; stroke-dasharray: 5 2.5; }
+.warring-paleogeography [data-channel="modern-luo"] {
+  display: none;
+  stroke: #156060;
+  stroke-dasharray: 1 3;
+}
+.warring-paleogeography[data-show-modern] [data-channel="modern-luo"] { display: initial; }
+.warring-modern-comparison { display: inline-flex; align-items: center; gap: .3em; }
+.warring-modern-comparison input { accent-color: #6eb6ac; }
+.warring-paleogeography circle { stroke: #203e49; stroke-width: .9; vector-effect: non-scaling-stroke; }
+.warring-paleogeography [data-sediments="true"] { fill: #315e71; }
+.warring-paleogeography [data-sediments="false"] { fill: #fff3d8; }
+#warring-screen[data-zoom="region"] .warring-region-name,
+#warring-screen[data-zoom="region"] .warring-capital,
+#warring-screen[data-zoom="city"] .warring-region-name,
+#warring-screen[data-zoom="city"] .warring-city { display: initial; }
+#warring-screen[data-zoom="city"] .warring-region-name.warring-overlaps-city { display: none; }
+#warring-screen:not([data-zoom="country"]) .warring-country-name { display: none; }
+.warring-tools {
+  display: flex;
+  gap: .32rem;
+  position: absolute;
+  left: .5rem;
+  bottom: .45rem;
+}
+#warring-detail {
+  position: absolute;
+  top: .45rem;
+  right: .5rem;
+  bottom: .45rem;
+  width: min(260px, 46vw);
+  padding: .55rem .6rem;
+  font-size: 13px;
+  background: #251c16f5;
+  color: #e9dbbf;
+  border: 1px solid #ad8750;
+  border-radius: 6px;
+  overflow: auto;
+}
+#warring-close-detail { float: right; }
+#warring-detail .warring-details-locate { display: block; margin-top: .3rem; }
+#warring-detail h2 { margin: 0 0 .3rem; font-size: 18px; }
+#warring-detail p { margin: .4rem 0; }
+#warring-detail dl { display: grid; grid-template-columns: max-content 1fr; gap: .22rem .55rem; }
+#warring-detail dd { margin: 0; }
+#warring-detail a { color: #f1d395; }
+.warring-muted { color: #c5b59a; }
+#warring-legend {
+  display: flex;
+  justify-content: space-between;
+  gap: .4rem .75rem;
+  padding: .3rem .55rem;
+  color: #e9dbbf;
+  border-top: 1px solid #9c7544;
+  overflow-x: auto;
+  font-size: 12px;
+}
+#warring-legend button { white-space: nowrap; font-size: inherit; padding: .2em .38em; }
+#warring-legend button::before {
+  content: '';
+  display: inline-block;
+  width: .6rem;
+  height: .6rem;
+  margin-inline-end: .25rem;
+  background: var(--warring-swatch);
+}
+#warring-register-dialog {
+  width: min(510px, 90vw);
+  max-height: 78dvh;
+  color: #e9dbbf;
+  background: #251c16;
+  border: 1px solid #ad8750;
+}
+#warring-register-dialog::backdrop { background: #19140eab; }
+#warring-register-dialog form { float: right; }
+#warring-register-dialog h2 { font-size: 18px; margin: 0 2.5rem .45rem 0; }
+#warring-register-dialog li { margin-bottom: .7rem; }
+#warring-register-dialog li p { margin: .25rem 0; }
+.warring-register-locate { display: block; margin-top: .3rem; }
+#warring-location-list small { margin-inline-start: .65rem; }
+.warring-query {
+  position: sticky;
+  top: 0;
+  background: #251c16;
+  padding: .35rem 0;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: .3rem;
+  border-bottom: 1px solid #785532;
+}
+.warring-query input {
+  min-width: 0;
+  min-height: 36px;
+  border: 1px solid #ad8750;
+  border-radius: 4px;
+  color: #f3dfad;
+  background: #17100c;
+  padding: .35rem;
+}
+.warring-query input::placeholder { color: #c5b59a; }
+.warring-query small { grid-column: 1 / -1; color: #d6b57d; }
+
+/* The same underlying cell is the hit target in every mode. */
+.warring-modes, .warring-toolbar { flex-wrap: nowrap; white-space: nowrap; }
+.warring-toolbar { overflow-x: auto; flex: none; gap: .45rem; scrollbar-width: thin; }
+.warring-modes { display: flex; gap: 3px; }
+.warring-modes button[aria-pressed="true"] { background: #d5b57d; color: #291c0e; text-shadow: none; }
+.warring-polities { display: none; }
+#warring-screen[data-mode="political"] .warring-polities { display: initial; }
+#warring-screen[data-mode="political"] .warring-land { opacity: 0; }
+#warring-screen[data-mode="political"] .warring-lines [data-boundary="administrative"],
+#warring-screen[data-mode="political"] #warring-world .warring-region-name,
+#warring-screen:not(.warring-show-frontiers) .warring-lines :is([data-estimated-border],[data-reconstructed-boundary]) { display: none; }
+#warring-world .warring-country-name[data-name="zou"],
+#warring-world .warring-country-name[data-name="teng"] { font-size: 11px; stroke-width: 1.5; }
+.warring-region-shades { display: none; }
+#warring-screen[data-mode="administrative"] .warring-region-shades { display: initial; }
+#warring-screen[data-mode="administrative"] .warring-lines [data-boundary="administrative"] { stroke-width: 1; stroke: #5a4531; }
+#warring-screen[data-mode="administrative"] #warring-world .warring-country-name { display: none; }
+#warring-screen[data-mode="administrative"]:not(.warring-show-national) #warring-world .warring-region-name { display: initial; font-size: 9px; }
+#warring-screen[data-mode="administrative"] #warring-world .warring-city { display: none; }
+
+.warring-map-frame { background: radial-gradient(ellipse at center,#f8f4e9,#efe9db 72%,#e1d8c4); }
+#warring-surface { width: 100%; height: 100%; display: block; }
+.warring-map-key { position: absolute; left: 1.6%; top: 5%; color: #685845; padding-left: 16px;
+  border-left: 2px solid #a18a5b; display: grid; gap: 7px; font: 14px/1.5 serif; pointer-events:none; }
+.warring-map-key strong { font: 700 22px serif; color: #423220; letter-spacing: .1em; }
+.warring-ground, .warring-geography { display: none; pointer-events: none; }
+#warring-screen:is([data-mode="combined"],[data-mode="natural"]) :is(.warring-ground,.warring-geography) { display: initial; }
+#warring-screen[data-mode="combined"] .warring-land { opacity: .68; }
+#warring-screen[data-mode="natural"] .warring-land { opacity: 0; }
+#warring-screen[data-mode="natural"] :is(.warring-control,.warring-lines [data-boundary]:not([data-boundary="exterior"])) { display: none; }
+#warring-screen[data-mode="natural"] .warring-lines [data-boundary="exterior"] { stroke: #796b51; stroke-width: .9; }
+#warring-screen[data-mode="natural"] #warring-world :is(.warring-region-name,.warring-country-name) { display: none; }
+.warring-geography path { stroke-linejoin: round; stroke-linecap: round; fill: none; }
+.warring-geography [data-type="road"] path { stroke:#885936; stroke-width:1.25; stroke-dasharray: 3 3; }
+.warring-geography [data-type="river"] path { stroke:#4484a4; stroke-width:1.95; }
+.warring-geography [data-type="river"][data-importance="2"] path { stroke-width:1.1; }
+.warring-geography [data-type="ridge"] path { stroke:#71543a; stroke-width:2; opacity:.58; stroke-dasharray:1 4; }
+.warring-geography [data-type="wetland"] path { stroke:#407898; stroke-width:1; fill:#87bbbe; }
+.warring-geography [data-type="pass"] path { fill:#723d23; stroke:#fff0be; stroke-width:1; }
+.warring-geography [data-type="crossing"] path { fill:#165a7a; stroke:#fff4ce; stroke-width:1; }
+#warring-world .warring-geography .warring-feature-hit { stroke:transparent; stroke-width:8; }
+#warring-screen[data-mode="natural"] .warring-geography { pointer-events:visiblePainted; }
+#warring-world .warring-feature-labels text { font: 650 9.2px serif; fill:#523a29; stroke:#f6f1dae6; stroke-width:2.1; }
+#warring-world .warring-feature-labels text:is([data-type="river"],[data-type="wetland"]) { fill:#184763; }
+#warring-world .warring-feature-labels text[data-type="landform"] { font: 700 12px serif; fill:#504128; letter-spacing:1px; }
+#warring-screen[data-mode="natural"] #warring-world .warring-feature-labels text { pointer-events:visiblePainted; }
+#warring-screen[data-mode="combined"] .warring-feature-labels,
+#warring-screen[data-mode="combined"] [data-type="ridge"],
+#warring-screen[data-mode="combined"][data-zoom="country"] .warring-geography [data-type="road"] { display:none; }
+#warring-screen[data-mode="natural"][data-zoom="country"] .warring-feature-labels [data-importance="2"] { display:none; }
+#warring-screen[data-mode="natural"]:not([data-zoom="country"]) #warring-world .warring-feature-labels text { font-size:6px; }
+#warring-screen[data-mode="political"]:not([data-zoom="city"]) #warring-world .warring-country-name { display:initial; }
+#warring-world .warring-country-name { dominant-baseline: central; stroke:#f9efd9; fill:#32281e; }
+#warring-screen[data-mode="combined"] .warring-lines [data-boundary="political"] { stroke:#534632; stroke-width:1.55; }
+#warring-legend { overflow-x:auto; flex-shrink:0; }
+@media (max-width: 1250px), (max-height: 640px) {
+  .warring-map-key, .warring-reign { display:none; }
+  .warring-toolbar { padding-block:.2rem; }
+  .warring-toolbar button { padding-inline:.6rem; }
+}
+#warring-world .warring-region-name { dominant-baseline:central; }
+#warring-world .warring-leader { fill:none; stroke:#50402e; stroke-width:.8; pointer-events:none; display:none; }
+#warring-screen[data-mode="administrative"]:not(.warring-show-national) .warring-leader,
+#warring-screen[data-mode="combined"]:not([data-zoom="country"]):not(.warring-show-national) .warring-leader { display:initial; }
+#warring-screen[data-mode="combined"][data-zoom="city"] .warring-overlaps-city { display:none; }
+.warring-summary-sites { display:none; }
+#warring-screen[data-zoom="country"][data-mode="natural"]:not(.warring-show-national) .physical-only,
+#warring-screen[data-zoom="country"]:is([data-mode="political"],[data-mode="combined"]):not(.warring-show-national) .political-only { display:initial; }
+#warring-world .warring-summary-sites circle { fill:#513528; stroke:#fff3cc; stroke-width:1.2; }
+#warring-world .warring-summary-sites .seat { fill:#852d1b; stroke-width:1.55; }
+#warring-world .warring-summary-sites text { font:650 9.6px serif; dominant-baseline:central; stroke:#fff6df; stroke-width:2; }
+#warring-world .sea-name { font:500 15px serif; fill:#598296; stroke:none; letter-spacing:4px; }
+#warring-screen[data-mode="administrative"] #warring-world .warring-region-name { font-size:8.8px; }
+#warring-screen[data-mode="natural"] .warring-geography .warring-feature-hit { pointer-events:stroke; }
+#warring-screen[data-mode="combined"] .warring-geography * { pointer-events:none; }
